@@ -9,6 +9,12 @@ QtObject {
     property bool videoFill: true          // llenar la pantalla (recortando) o ajustar con bandas
     readonly property var transitionNames: ["Fundido", "Barrido", "Corte"]
 
+    // Qué ve el público cuando no hay karaoke: la mezcla de video o los visuales que siguen a la música.
+    readonly property bool anyVideo: deckA.hasVideo || deckB.hasVideo
+    readonly property bool anyPlaying: deckA.playing || deckB.playing
+    readonly property bool videoOut: anyVideo && visuals.mode !== 1
+    readonly property bool visualsOut: !videoOut && visuals.mode !== 2 && (visuals.mode === 1 || anyPlaying)
+
     // Deck del karaoke: el del turno actual; si no, el que suena con gráficos o letra.
     function karaokeDeck() {
         if (karaoke.karaokeDeck === 0) return deckA

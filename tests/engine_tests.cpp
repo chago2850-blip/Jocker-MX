@@ -18,6 +18,11 @@
 #include "broadcast/Encoders.h"
 #include "broadcast/LocalRadio.h"
 #include "ui/QrItem.h"
+#include "visuals/Spectrum.h"
+#include "visuals/VisualRenderer.h"
+#include "app/VisualController.h"
+#include <QImage>
+#include <QPainter>
 #include "miniaudio.h"
 #include <opus.h>
 #include <QTcpServer>
@@ -1601,6 +1606,171 @@ int main(int argc, char** argv) {
         };
         CHECK(n >= 21 && (n - 17) % 4 == 0 && finder(0, 0) && finder(n - 7, 0) && finder(0, n - 7),
               "código QR válido de %zu×%zu módulos con sus tres marcas de posición", n, n);
+    }
+
+    std::printf("\n[23] Visuales y efectos de video\n");
+    {
+        const int vsr = 48000;
+        auto tone = [&](double hz) {
+            std::vector<float> v(jx::SpectrumAnalysis::kFft);
+            for (size_t i = 0; i < v.size(); ++i) v[i] = float(0.5 * std::sin(2 * M_PI * hz * i / vsr));
+            return v;
+        };
+        auto peakBand = [](const jx::VisualFrame& f) {
+            return int(std::max_element(f.bands.begin(), f.bands.end()) - f.bands.begin());
+        };
+        auto bandOf = [](double hz) { return int(std::floor(std::log(hz / 40.0) / std::log(16000.0 / 40.0) * jx::VisualFrame::kBands)); };
+        {
+            jx::SpectrumAnalysis an;
+            const auto t = tone(1000);
+            an.process(t.data(), int(t.size()), vsr, 1.0 / 30);
+            CHECK(peakBand(an.frame()) == bandOf(1000) && an.frame().bands[bandOf(1000)] > 0.8f,
+                  "espectro: una senoidal de 1 kHz cae en su banda (%d, %.2f)", peakBand(an.frame()), an.frame().bands[peakBand(an.frame())]);
+            jx::SpectrumAnalysis lo, hi;
+            const auto t60 = tone(60), t6k = tone(6000);
+            lo.process(t60.data(), int(t60.size()), vsr, 1.0 / 30);
+            hi.process(t6k.data(), int(t6k.size()), vsr, 1.0 / 30);
+            CHECK(lo.frame().bass > 0.7f && lo.frame().high < 0.3f && hi.frame().high > 0.7f && hi.frame().bass < 0.3f,
+                  "graves y agudos separados (60 Hz: %.2f/%.2f · 6 kHz: %.2f/%.2f)", lo.frame().bass, lo.frame().high, hi.frame().bass, hi.frame().high);
+            std::vector<float> quiet(jx::SpectrumAnalysis::kFft, 0.f);
+            jx::SpectrumAnalysis si;
+            si.process(quiet.data(), int(quiet.size()), vsr, 1.0 / 30);
+            CHECK(si.frame().level < 0.01f && si.frame().bass < 0.01f, "en silencio todo queda en cero");
+        }
+
+        // Pista de bombos a 124 BPM con hi-hat: el golpe del bajo da el tempo
+        auto kicks = [&](double bpm, double secs) {
+            std::vector<float> v(size_t(secs * vsr), 0.f);
+            std::mt19937 rng(7);
+            std::uniform_real_distribution<float> nz(-1, 1);
+            const double beat = 60.0 / bpm;
+            for (double t0 = 0.1; t0 < secs; t0 += beat) {
+                const size_t s0 = size_t(t0 * vsr);
+                for (size_t i = 0; i < size_t(0.15 * vsr) && s0 + i < v.size(); ++i) {
+                    const double tt = double(i) / vsr;
+                    v[s0 + i] += float(0.8 * std::exp(-tt * 25) * std::sin(2 * M_PI * (50 + 80 * std::exp(-tt * 40)) * tt));
+                }
+                const size_t h0 = size_t((t0 + beat / 2) * vsr);   // hi-hat a contratiempo
+                for (size_t i = 0; i < size_t(0.03 * vsr) && h0 + i < v.size(); ++i) v[h0 + i] += 0.15f * nz(rng) * float(std::exp(-double(i) / vsr * 120));
+            }
+            return v;
+        };
+        {
+            const auto k = kicks(124, 10);
+            jx::SpectrumAnalysis an;
+            const int hop = 400;
+            int onsets = 0;
+            for (size_t pos = jx::SpectrumAnalysis::kFft; pos <= k.size(); pos += hop) {
+                an.process(k.data() + pos - jx::SpectrumAnalysis::kFft, jx::SpectrumAnalysis::kFft, vsr, double(hop) / vsr);
+                if (an.onsetNow()) ++onsets;
+            }
+            CHECK(std::abs(an.estimatedBpm() - 124) < 4 && onsets >= 18 && onsets <= 22,
+                  "golpes del bajo: %d en 10 s, tempo estimado %.1f BPM (real 124)", onsets, an.estimatedBpm());
+        }
+
+        // Controlador: sin nadie mirando no analiza; con BPM del bajo, cambia de estilo cada 16 compases
+        {
+            jx::AudioEngine eng(2);
+            eng.prepareOffline(vsr);
+            jx::VisualController vc(&eng, nullptr, nullptr, nullptr);
+            vc.setStyle(0);
+            vc.setAutoCycle(true);
+            vc.setEffect(0);
+            CHECK(!vc.active(), "sin espectadores, el analizador está apagado");
+            vc.addViewer();
+            vc.addViewer();
+            vc.removeViewer();
+            CHECK(vc.active(), "con un espectador se enciende (se cuentan)");
+            const auto k = kicks(124, 34);
+            const int hop = 400;
+            int changes = 0;
+            QObject::connect(&vc, &jx::VisualController::activeStyleChanged, [&]() { ++changes; });
+            double maxBeat = 0, minBeat = 1;
+            for (size_t pos = 0; pos + hop <= k.size(); pos += hop) {
+                std::vector<float> st(hop * 2);
+                for (int i = 0; i < hop; ++i) st[2 * i] = st[2 * i + 1] = k[pos + i];
+                vc.push(st.data(), hop);
+                vc.analyzeNow(double(hop) / vsr);
+                if (pos > size_t(4 * vsr)) { maxBeat = std::max(maxBeat, vc.beat()); minBeat = std::min(minBeat, vc.beat()); }
+            }
+            CHECK(std::abs(vc.bpm() - 124) < 4 && maxBeat > 0.9 && minBeat < 0.2, "pulso al ritmo: %.1f BPM, golpe de %.2f a %.2f", vc.bpm(), minBeat, maxBeat);
+            CHECK(changes == 1 && vc.activeStyle() == 1, "cambio automático de estilo a los 64 golpes (%d cambio, estilo %d)", changes, vc.activeStyle());
+            vc.removeViewer();
+            CHECK(!vc.active(), "al cerrar la vista se apaga");
+            vc.setStyle(3);
+            vc.setEffect(5);
+            jx::VisualController again(&eng, nullptr, nullptr, nullptr);
+            CHECK(again.style() == 3 && again.effect() == 5 && again.styleNames().size() == 5 && again.fxNames().size() == 7,
+                  "estilo y efecto se guardan; 5 estilos y 7 efectos");
+            vc.setStyle(0); vc.setEffect(0);
+        }
+
+        // Renderizador: cada estilo dibuja y reacciona a la energía
+        {
+            auto brightness = [](const QImage& im) {
+                double s = 0;
+                for (int y = 0; y < im.height(); y += 2)
+                    for (int x = 0; x < im.width(); x += 2) { const QRgb c = im.pixel(x, y); s += qRed(c) + qGreen(c) + qBlue(c); }
+                return s / (im.width() * im.height() / 4.0) / 3.0;
+            };
+            QStringList report;
+            bool allReact = true;
+            for (int st = 0; st < jx::VisualRenderer::StyleCount; ++st) {
+                double val[2];
+                for (int loud = 0; loud < 2; ++loud) {
+                    jx::VisualRenderer r;
+                    jx::VisualFrame f;
+                    QImage im(320, 180, QImage::Format_RGB32);
+                    for (int i = 0; i < 12; ++i) {
+                        f.time = i / 30.0;
+                        for (int b = 0; b < jx::VisualFrame::kBands; ++b) f.bands[b] = loud ? 0.85f - b * 0.01f : 0.02f;
+                        for (size_t w = 0; w < f.wave.size(); ++w) f.wave[w] = loud ? float(0.7 * std::sin(w * 0.3)) : 0.f;
+                        f.bass = f.mid = f.high = f.level = loud ? 0.9f : 0.02f;
+                        f.beat = loud ? float(std::exp(-(i % 8) * 0.8)) : 0.f;
+                        f.beatCount = loud ? i / 8 : 0;
+                        QPainter p(&im);
+                        r.render(&p, QRectF(0, 0, 320, 180), f, st);
+                    }
+                    val[loud] = brightness(im);
+                }
+                report << QStringLiteral("%1 %2→%3").arg(jx::VisualRenderer::styleNames()[st]).arg(val[0], 0, 'f', 0).arg(val[1], 0, 'f', 0);
+                if (!(val[1] > val[0] * 1.3 && val[1] > 15)) allReact = false;
+            }
+            CHECK(allReact, "los 5 estilos se encienden con la música (brillo %s)", qPrintable(report.join(", ")));
+        }
+
+        // Efectos de video sobre una imagen de prueba
+        {
+            QImage src(64, 36, QImage::Format_RGB32);
+            for (int y = 0; y < 36; ++y)
+                for (int x = 0; x < 64; ++x) src.setPixel(x, y, qRgb(x * 4, y * 7, 255 - x * 3));
+            auto all = [&](const QImage& im, auto pred) {
+                for (int y = 0; y < im.height(); ++y)
+                    for (int x = 0; x < im.width(); ++x) if (!pred(im, x, y)) return false;
+                return true;
+            };
+            const QImage bn = jx::applyVideoFx(src, int(jx::VideoFx::BlancoNegro), 0);
+            CHECK(all(bn, [](const QImage& im, int x, int y) { const QRgb c = im.pixel(x, y); return qRed(c) == qGreen(c) && qGreen(c) == qBlue(c); }),
+                  "blanco y negro: sin color en ningún píxel");
+            const QImage inv = jx::applyVideoFx(src, int(jx::VideoFx::Invertir), 0);
+            CHECK(all(inv, [&](const QImage& im, int x, int y) { return qRed(im.pixel(x, y)) == 255 - qRed(src.pixel(x, y)) && qBlue(im.pixel(x, y)) == 255 - qBlue(src.pixel(x, y)); }),
+                  "invertir: cada color queda al revés");
+            const QImage mir = jx::applyVideoFx(src, int(jx::VideoFx::Espejo), 0);
+            CHECK(all(mir, [](const QImage& im, int x, int y) { return im.pixel(x, y) == im.pixel(im.width() - 1 - x, y); }) && mir.pixel(5, 5) == src.pixel(5, 5),
+                  "espejo: la mitad izquierda se refleja en la derecha");
+            const QImage kal = jx::applyVideoFx(src, int(jx::VideoFx::Caleidoscopio), 0);
+            CHECK(all(kal, [](const QImage& im, int x, int y) { return im.pixel(x, y) == im.pixel(im.width() - 1 - x, y) && im.pixel(x, y) == im.pixel(x, im.height() - 1 - y); }),
+                  "caleidoscopio: simetría en los dos ejes");
+            const QImage on = jx::applyVideoFx(src, int(jx::VideoFx::Estrobo), 1.f);
+            const QImage off = jx::applyVideoFx(src, int(jx::VideoFx::Estrobo), 0.f);
+            CHECK(on.pixel(10, 10) == qRgb(255, 255, 255) && qRed(off.pixel(40, 30)) < qRed(src.pixel(40, 30)),
+                  "estrobo: destello blanco en el golpe y más oscuro entre golpes");
+            const QImage pz = jx::applyVideoFx(src, int(jx::VideoFx::Pulso), 1.f);
+            const QImage p0 = jx::applyVideoFx(src, int(jx::VideoFx::Pulso), 0.f);
+            CHECK(p0 == src && pz.pixel(0, 0) != src.pixel(0, 0) && std::abs(qRed(pz.pixel(32, 18)) - qRed(src.pixel(32, 18))) <= 8,
+                  "pulso: acerca la imagen en el golpe y la deja igual entre golpes");
+            CHECK(jx::applyVideoFx(src, 0, 1.f) == src, "sin efecto, la imagen no cambia");
+        }
     }
 
     const QByteArray extra = qgetenv("JX_EXTRA_AUDIO");

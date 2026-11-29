@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(JockerMX VERSION 0.15.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
-set(JOCKER_VERSION_STRING "0.15.0-dev")
+project(JockerMX VERSION 0.16.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
+set(JOCKER_VERSION_STRING "0.16.0-dev")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -161,6 +161,10 @@ qt_add_qml_module(jocker-mx
     src/broadcast/LocalRadio.h src/broadcast/LocalRadio.cpp
     src/app/RadioController.h src/app/RadioController.cpp
     src/ui/QrItem.h src/ui/QrItem.cpp
+    src/visuals/Spectrum.h src/visuals/Spectrum.cpp
+    src/visuals/VisualRenderer.h src/visuals/VisualRenderer.cpp
+    src/app/VisualController.h src/app/VisualController.cpp
+    src/ui/VisualItem.h src/ui/VisualItem.cpp
     src/control/MidiManager.h src/control/MidiManager.cpp
     src/app/SamplerController.h src/app/SamplerController.cpp
     src/app/RecordingController.h src/app/RecordingController.cpp
@@ -366,6 +370,9 @@ if(JOCKER_BUILD_TESTS)
     src/broadcast/Broadcaster.h src/broadcast/Broadcaster.cpp
     src/broadcast/LocalRadio.h src/broadcast/LocalRadio.cpp
     src/ui/QrItem.h src/ui/QrItem.cpp
+    src/visuals/Spectrum.h src/visuals/Spectrum.cpp
+    src/visuals/VisualRenderer.h src/visuals/VisualRenderer.cpp
+    src/app/VisualController.h src/app/VisualController.cpp
     src/library/TagReader.cpp src/library/LibraryDb.cpp
     src/stems/StemModel.cpp src/stems/StemSeparator.cpp src/stems/StemsService.h src/stems/StemsService.cpp
     src/app/DeckController.h src/app/DeckController.cpp

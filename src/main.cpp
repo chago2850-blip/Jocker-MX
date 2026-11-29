@@ -10,6 +10,7 @@
 #include "app/BroadcastController.h"
 #include "app/UiPrefs.h"
 #include "app/RadioController.h"
+#include "app/VisualController.h"
 #include "app/SamplerController.h"
 #include "control/MidiManager.h"
 #include "engine/AudioEngine.h"
@@ -61,7 +62,11 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optRadio("radio", "Encender la radio local al iniciar");
     QCommandLineOption optUi("ui", "Interfaz: tactil o escritorio (sin guardar la preferencia)", "modo");
     QCommandLineOption optSize("size", "Tamaño de la ventana, p. ej. 800x400 (pruebas)", "AxB");
-    cli.addOptions({optA, optB, optPlay, optShot, optWait, optLib, optPanel, optQueue, optAutomix, optBroadcast, optUi, optSize, optRadio});
+    QCommandLineOption optVisual("visual", "Estilo de visuales al iniciar (0 espectro, 1 ondas, 2 partículas, 3 túnel, 4 láser)", "n");
+    QCommandLineOption optFx("fx", "Efecto de video al iniciar (0 ninguno … 6 pulso)", "n");
+    QCommandLineOption optAudience("audience", "Abrir la pantalla del público al iniciar (con --screenshot se guarda también como …-publico.png)");
+    cli.addOptions({optA, optB, optPlay, optShot, optWait, optLib, optPanel, optQueue, optAutomix, optBroadcast, optUi, optSize, optRadio,
+                    optVisual, optFx, optAudience});
     cli.process(app);
 
     const int fontId = QFontDatabase::addApplicationFont(QStringLiteral(":/JockerMX/resources/fonts/Montserrat.ttf"));
@@ -91,6 +96,9 @@ int main(int argc, char* argv[]) {
     jx::KaraokeController karaoke(&deckA, &deckB, &mixer);
     jx::BroadcastController broadcast(&engine, &deckA, &deckB, &mixer);
     jx::RadioController radio(&engine, &deckA, &deckB, &mixer);
+    jx::VisualController visuals(&engine, &deckA, &deckB, &mixer);
+    if (cli.isSet(optVisual)) { visuals.setAutoCycle(false); visuals.setStyle(cli.value(optVisual).toInt()); }
+    if (cli.isSet(optFx)) visuals.setEffect(cli.value(optFx).toInt());
     if (cli.isSet(optQueue)) { automix.clear(); automix.add(cli.values(optQueue)); }
     if (cli.isSet(optLib)) library.setFolder(cli.value(optLib));
     QObject::connect(&deckA, &jx::DeckController::trackLoaded, &library, &jx::LibraryModel::setAnalysis);
@@ -127,6 +135,8 @@ int main(int argc, char* argv[]) {
     qml.rootContext()->setContextProperty(QStringLiteral("broadcast"), &broadcast);
     qml.rootContext()->setContextProperty(QStringLiteral("uiPrefs"), &ui);
     qml.rootContext()->setContextProperty(QStringLiteral("radio"), &radio);
+    qml.rootContext()->setContextProperty(QStringLiteral("visuals"), &visuals);
+    qml.rootContext()->setContextProperty(QStringLiteral("startupAudience"), cli.isSet(optAudience));
     qml.rootContext()->setContextProperty(QStringLiteral("startupPanel"), cli.value(optPanel));
     qml.rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(JOCKER_VERSION));
     QObject::connect(&qml, &QQmlApplicationEngine::objectCreationFailed, &app,
@@ -185,6 +195,14 @@ int main(int argc, char* argv[]) {
         QTimer::singleShot(cli.value(optWait).toInt(), &app, [&qml, file]() {
             auto* win = qobject_cast<QQuickWindow*>(qml.rootObjects().first());
             if (win) win->grabWindow().save(file);
+            for (QWindow* w : QGuiApplication::topLevelWindows()) {   // pantalla del público, si está abierta
+                auto* qw = qobject_cast<QQuickWindow*>(w);
+                if (qw && qw != win && qw->isVisible()) {
+                    QString other = file;
+                    other.insert(other.lastIndexOf(QLatin1Char('.')), QStringLiteral("-publico"));
+                    qw->grabWindow().save(other);
+                }
+            }
             QCoreApplication::quit();
         });
     }

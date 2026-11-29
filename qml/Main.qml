@@ -50,7 +50,7 @@ ApplicationWindow {
     Shortcut { sequence: "Right"; onActivated: mixer.crossfader = Math.min(1, mixer.crossfader + 0.1) }
 
     MidiDialog { id: midiDialog }
-    Component.onCompleted: if (startupPanel === "midi") midiDialog.open()
+    Component.onCompleted: { if (startupPanel === "midi") midiDialog.open(); if (startupAudience) Stage.audienceVisible = true }
 
     background: Rectangle {
         gradient: Gradient {

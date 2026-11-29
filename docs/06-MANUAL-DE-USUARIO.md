@@ -141,7 +141,7 @@ En la biblioteca esas canciones llevan 🎤, y en el deck aparece el distintivo 
 - **SIGUIENTE CANTANTE** (o `Ctrl+K`): carga su canción en el deck libre **desde el principio** y con su tono, sin cortar al cantante actual. Con **Reproducir al llamar** activado, además mueve el crossfader a ese deck y la arranca.
 - La rotación se guarda al cerrar la app.
 
-## 5 quinquies. Video
+## 5 quinquies. Video y visuales
 - **Cargar**: los videos (MP4, M4V, MOV, MKV, WebM, AVI…) aparecen en la biblioteca con 🎬 y se cargan como cualquier pista. El deck muestra 🎬 cuando tiene imagen.
 - **Sincronía**: el sonido lo reproduce Jocker-MX (con EQ, efectos, stems, key lock y todo lo demás) y la imagen lo sigue: misma velocidad si cambias el tempo, se detiene en pausa, salta con el cue y los hot cues, y en scratch muestra el cuadro exacto.
 - **Panel 🎬 Video**: arriba a la izquierda, la **mezcla** que verá el público; a la derecha, la imagen de cada deck. La mezcla sigue al **crossfader**:
@@ -149,7 +149,15 @@ En la biblioteca esas canciones llevan 🎤, y en el deck aparece el distintivo 
   - **Barrido**: la imagen del deck B entra de izquierda a derecha.
   - **Corte**: cambia de golpe al pasar el crossfader por el centro.
   Si sólo un deck tiene video, se muestra ese aunque el otro esté sonando. **Llenar pantalla** recorta para no dejar bandas negras; **Ajustar** muestra la imagen completa.
-- **📺 Pantalla del público**: es la misma ventana que la del karaoke. Muestra el karaoke cuando hay un cantante o suena una pista con gráficos/letra; si no, la mezcla de video; si no, la pantalla de espera.
+- **📺 Pantalla del público**: es la misma ventana que la del karaoke. Muestra el karaoke cuando hay un cantante o suena una pista con gráficos/letra; si no, la mezcla de video; si no, los visuales (mientras suena música); si no, la pantalla de espera. Doble clic: pantalla completa.
+- **Visuales** (pestaña *Visuales* del panel): imágenes generadas que se mueven con la música.
+  - **Mostrar visuales**: *Si no hay video* (lo normal), *Siempre* (aunque haya video) o *Apagados*.
+  - **Estilo**: Espectro (barras y forma de onda), Ondas (anillo de espectro y ondas en cada golpe), Partículas (estallan en el golpe), Túnel y Láser. **Siguiente ▸** cambia al momento; con **Cambio automático** pasa al siguiente cada 16 compases.
+  - El golpe sigue el **BPM del deck que más se oye** (según crossfader y volumen); si la pista no tiene BPM, se detecta con el bajo.
+  - **Mostrar canción y DJ**: el título abajo y tu nombre arriba a la derecha (escríbelo en *Nombre del DJ*).
+  - Los medidores de graves, medios, agudos y golpe muestran lo que «oyen» los visuales.
+- **Efectos** (pestaña *Efectos*): se aplican a lo que ve el público, sea video o visuales: Blanco y negro, Invertir, **Estrobo** (destello en cada golpe), Espejo, Caleidoscopio y **Pulso** (acercamiento al ritmo). *Ninguno* los quita.
+- En la interfaz táctil está en **Más → 🎬 Video**.
 - Los videos de karaoke con la letra «quemada» en la imagen se usan como cualquier video; el tono (panel Karaoke) también funciona con ellos.
 
 ## 5 sexies. Transmitir en vivo (radio por internet)

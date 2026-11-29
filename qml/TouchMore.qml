@@ -28,7 +28,7 @@ Item {
                     Layout.minimumHeight: 64
                     fontSize: 17
                 }
-                Tile { text: "🎬  Video"; sub: deckA.hasVideo || deckB.hasVideo ? "hay video cargado" : "mezcla de video"; onClicked: root.sub = 1 }
+                Tile { text: "🎬  Video"; sub: deckA.hasVideo || deckB.hasVideo ? "hay video cargado" : "visuales y efectos"; onClicked: root.sub = 1 }
                 Tile { text: "📡  En vivo"; sub: broadcast.onAir ? broadcast.stateText : "Icecast / SHOUTcast"
                        accent: Theme.red; active: broadcast.onAir; onClicked: root.sub = 2 }
                 Tile { text: "📻  Radio local"; sub: radio.running ? radio.listeners + " escuchando" : "por la Wi-Fi, con QR"

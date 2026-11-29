@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 Santiago Miguel y colaboradores de Jocker-MX
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "VisualItem.h"
+
+#include <QPainter>
+
+namespace jx {
+
+VisualItem::VisualItem(QQuickItem* parent) : QQuickPaintedItem(parent) { setOpaquePainting(true); }
+
+void VisualItem::setSource(VisualController* s) {
+    if (s == m_src) return;
+    if (m_src) disconnect(m_src, nullptr, this, nullptr);
+    m_src = s;
+    if (m_src) connect(m_src, &VisualController::frameUpdated, this, [this]() { update(); });
+    syncViewer();
+    emit changed();
+    update();
+}
+
+void VisualItem::itemChange(ItemChange change, const ItemChangeData& data) {
+    QQuickPaintedItem::itemChange(change, data);
+    if (change == ItemVisibleHasChanged || change == ItemSceneChange) syncViewer();
+}
+
+void VisualItem::paint(QPainter* p) {
+    const QRectF area = boundingRect();
+    if (!m_src) { p->fillRect(area, Qt::black); return; }
+    const VisualFrame& f = m_src->frame();
+    const int style = m_style >= 0 ? m_style : m_src->activeStyle();
+    const int fx = m_effect >= 0 ? m_effect : m_src->effect();
+    const bool title = m_overlay && m_src->showTitle();
+    if (fx <= 0) {
+        m_renderer.render(p, area, f, style);
+        if (title) VisualRenderer::drawTitle(p, area, m_src->title(), m_src->djName(), f.beat);
+        return;
+    }
+    QImage img(area.size().toSize().expandedTo(QSize(1, 1)), QImage::Format_RGB32);
+    {
+        QPainter ip(&img);
+        m_renderer.render(&ip, QRectF(QPointF(0, 0), img.size()), f, style);
+    }
+    p->drawImage(area.topLeft(), applyVideoFx(img, fx, f.beat));
+    if (title) VisualRenderer::drawTitle(p, area, m_src->title(), m_src->djName(), f.beat);
+}
+
+} // namespace jx

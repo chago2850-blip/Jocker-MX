@@ -83,6 +83,8 @@ Las fases se solapan; la columna "Meses" indica la ventana principal.
   - ✅ **0.7.0-dev**: cola de Automix, salto de silencios, salida en compás, sync de tempo y fase, intercambio de graves, fundido para tempos incompatibles, listas de reproducción. 
   - ✅ **0.8.0-dev**: detección de estructura (intro/cuerpo/break/drop/outro), Automix AUTO outro→intro, franja de secciones con salto cuantizado. 
   - ✅ **0.9.0-dev**: estilos de transición (mezcla, filtro, eco, corte, auto) y programador de eventos (Event Scheduler).
+- Visuales y video VJ.
+  - ✅ **0.16.0-dev**: visuales generados que siguen a la música (espectro FFT, energía por zonas, golpe con el BPM del deck o del bajo; 5 estilos con cambio automático cada 16 compases; título y DJ) y 6 efectos de video (blanco y negro, invertir, estrobo, espejo, caleidoscopio, pulso). Pendiente: visuales de terceros (Milkdrop/projectM), logos e imágenes propias.
 - Editores: BPM/beatgrid, POI, Automix, Pads, Samples, Tags, Letras, Track Cleaner, Video.
 - Sandbox (bus de preescucha futuro) con indicador de posición real.
 

@@ -6,7 +6,7 @@ import JockerMX
 // «Más»: video, transmisión en vivo, grabación, MIDI, pantalla del público y modo de interfaz.
 Item {
     id: root
-    property int sub: 0          // 0 menú, 1 video, 2 en vivo, 3 radio local, 4 video en vivo, 5 micrófono, 6 Pide-MX
+    property int sub: 0          // 0 menú, 1 video, 2 en vivo, 3 radio local, 4 video en vivo, 5 micrófono, 6 Pide-MX, 7 asistente
     signal openMidi()
 
     function back() { if (sub !== 0) { sub = 0; return true } return false }
@@ -39,6 +39,8 @@ Item {
                        accent: Theme.green; active: radio.running; onClicked: root.sub = 3 }
                 Tile { text: "🙋  Pide-MX"; sub: requests.running ? requests.pendingCount + " esperando" : "el público pide con QR"
                        accent: Theme.magenta; active: requests.running; onClicked: root.sub = 6 }
+                Tile { text: "🤖  Asistente"; sub: assistant.autoFill ? "Automix sin fin" : "qué tocar después · letras"
+                       accent: Theme.gold; active: assistant.autoFill; onClicked: root.sub = 7 }
                 Tile { text: recorder.recording ? "⏹  Detener" : "⏺  Grabar"
                        sub: recorder.recording ? Theme.formatTime(recorder.seconds).slice(0, 5) : "la mezcla en WAV"
                        accent: Theme.red; active: recorder.recording; onClicked: recorder.toggle() }
@@ -55,5 +57,6 @@ Item {
         StreamPanel {}
         MicPanel {}
         RequestsPanel {}
+        AssistantPanel {}
     }
 }

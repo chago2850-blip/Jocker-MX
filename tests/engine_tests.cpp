@@ -22,6 +22,8 @@
 #include "broadcast/Encoders.h"
 #include "broadcast/LocalRadio.h"
 #include "requests/RequestServer.h"
+#include "assistant/LyricsFinder.h"
+#include "assistant/Suggester.h"
 #include "karaoke/Midi.h"
 #include "stream/Mp4.h"
 #include "ui/QrItem.h"
@@ -2629,6 +2631,116 @@ int main(int argc, char** argv) {
         CHECK(http("GET", "/nada").startsWith("HTTP/1.0 404") && http("DELETE", "/").startsWith("HTTP/1.0 405"), "rutas y métodos desconocidos");
         rs.stop();
         CHECK(!rs.running() && rs.port() == 0, "detener Pide-MX");
+    }
+
+    {
+        std::printf("\n[28] Asistente: qué tocar después y letras sincronizadas\n");
+        using jx::Suggester;
+        int kind = -1;
+        CHECK(Suggester::harmonic("8A", "8A", &kind) == 1.0 && kind == 0, "misma tonalidad");
+        CHECK(Suggester::harmonic("8A", "9A") > 0.8 && Suggester::harmonic("8A", "7A") > 0.8 && Suggester::harmonic("8A", "8B") > 0.8,
+              "vecinas y relativa compatibles");
+        CHECK(Suggester::harmonic("12A", "1A") > 0.8, "la rueda da la vuelta (12A → 1A)");
+        CHECK(Suggester::harmonic("8A", "3B") < 0.3, "tonalidades que chocan");
+        double ratio = 1;
+        CHECK(Suggester::tempo(126, 127, &ratio) == 1.0, "tempo casi igual");
+        CHECK(Suggester::tempo(140, 70, &ratio) == 1.0 && std::abs(ratio - 1.0) < 1e-9, "medio tiempo cuenta como el mismo (140 ↔ 70)");
+        CHECK(Suggester::tempo(126, 160) < 0.1, "tempo muy distinto");
+
+        auto tr = [](const char* p, const char* a, const char* k, double bpm, const char* g = "House", int plays = 0) {
+            jx::SuggestTrack t; t.path = p; t.title = QString(p).section('/', -1); t.artist = a; t.key = k; t.bpm = bpm; t.genre = g; t.playCount = plays; return t;
+        };
+        const jx::SuggestTrack cur = tr("/m/actual.mp3", "DJ Uno", "8A", 126);
+        const QVector<jx::SuggestTrack> lib = {
+            tr("/m/ideal.mp3", "Otra", "8A", 126, "House", 3),
+            tr("/m/vecina.mp3", "Tres", "9A", 127),
+            tr("/m/sube.mp3", "Cuatro", "10A", 129),
+            tr("/m/baja.mp3", "Cinco", "7A", 122),
+            tr("/m/choca.mp3", "Seis", "3B", 126),
+            tr("/m/lenta.mp3", "Siete", "8A", 90, "Balada"),
+            tr("/m/mismoartista.mp3", "DJ Uno", "8A", 126),
+            tr("/m/yasono.mp3", "Ocho", "8A", 126),
+            tr("/m/actual.mp3", "DJ Uno", "8A", 126),
+        };
+        const QSet<QString> excl = {"/m/yasono.mp3"};
+        const auto keep = Suggester::suggest(cur, lib, excl, Suggester::Keep, 10);
+        CHECK(!keep.isEmpty() && keep.first().track.path == "/m/ideal.mp3", "mantener: primero la de misma tonalidad y tempo (%s)",
+              keep.isEmpty() ? "-" : qPrintable(keep.first().track.path));
+        bool noneExcluded = true; int posChoca = -1, posArtista = -1, posVecina = -1;
+        for (int i = 0; i < keep.size(); ++i) {
+            const QString& p = keep[i].track.path;
+            if (p == "/m/yasono.mp3" || p == "/m/actual.mp3") noneExcluded = false;
+            if (p == "/m/choca.mp3") posChoca = i;
+            if (p == "/m/mismoartista.mp3") posArtista = i;
+            if (p == "/m/vecina.mp3") posVecina = i;
+        }
+        CHECK(noneExcluded && keep.size() == 7, "no sugiere lo que ya sonó ni la que suena (%d)", int(keep.size()));
+        CHECK(posVecina >= 0 && posChoca > posVecina, "la que choca queda por debajo de la vecina");
+        CHECK(posArtista > 0, "el mismo artista no va primero");
+        CHECK(keep.first().reasons.join(" ").contains("misma tonalidad") && keep.first().score > 80,
+              "motivos legibles: %s (%.0f)", qPrintable(keep.first().reasons.join(" · ")), keep.first().score);
+        const auto up = Suggester::suggest(cur, lib, excl, Suggester::Up, 3);
+        const auto down = Suggester::suggest(cur, lib, excl, Suggester::Down, 3);
+        auto rank = [](const QVector<jx::Suggestion>& v, const char* p) { for (int i = 0; i < v.size(); ++i) if (v[i].track.path == p) return i; return 99; };
+        CHECK(rank(up, "/m/sube.mp3") < rank(up, "/m/baja.mp3") && rank(up, "/m/sube.mp3") < 3, "subir: prefiere más rápida y +1/+2 en la rueda");
+        CHECK(rank(down, "/m/baja.mp3") < rank(down, "/m/sube.mp3") && rank(down, "/m/baja.mp3") < 3, "bajar: prefiere más lenta");
+        CHECK(Suggester::suggest(cur, lib, excl, Suggester::Keep, 2).size() == 2, "respeta el máximo pedido");
+
+        // LRCLIB falso
+        const QByteArray synced = "[00:01.00]Primera línea\n[00:03.50]Segunda línea\n";
+        const QByteArray searchJson = QByteArray(R"([{"duration":300,"syncedLyrics":"[00:01.00]Otra versión"},)") +
+                                      R"({"duration":200,"syncedLyrics":null,"plainLyrics":"sin tiempos"},)" +
+                                      R"({"duration":181,"syncedLyrics":"[00:01.00]Primera línea\n[00:03.50]Segunda línea\n"}])";
+        CHECK(jx::LyricsFinder::pickSynced(searchJson, 180) == QString::fromUtf8(synced), "elige la letra sincronizada de duración parecida");
+        CHECK(jx::LyricsFinder::pickSynced(searchJson, 240).isEmpty(), "descarta otras versiones (duración distinta)");
+        QTcpServer lrclib;
+        lrclib.listen(QHostAddress::LocalHost, 0);
+        QStringList seen;
+        QObject::connect(&lrclib, &QTcpServer::newConnection, [&]() {
+            QTcpSocket* c = lrclib.nextPendingConnection();
+            QObject::connect(c, &QTcpSocket::readyRead, c, [&, c]() {
+                const QByteArray req = c->readAll();
+                const QByteArray target = req.split(' ').value(1);
+                seen << QString::fromUtf8(QByteArray::fromPercentEncoding(target));
+                QByteArray body, status = "200 OK";
+                if (target.startsWith("/api/get") && target.contains("Exacta")) body = R"({"duration":180,"syncedLyrics":"[00:02.00]Exacta"})";
+                else if (target.startsWith("/api/get")) { status = "404 Not Found"; body = R"({"code":404})"; }
+                else if (target.startsWith("/api/search") && target.contains("Nada")) body = "[]";
+                else body = searchJson;
+                c->write("HTTP/1.1 " + status + "\r\nContent-Type: application/json\r\nContent-Length: " + QByteArray::number(body.size()) +
+                         "\r\nConnection: close\r\n\r\n" + body);
+                c->disconnectFromHost();
+            });
+            QObject::connect(c, &QTcpSocket::disconnected, c, &QObject::deleteLater);
+        });
+        QTemporaryDir lyrDir;
+        jx::LyricsFinder finder;
+        finder.setBaseUrl(QStringLiteral("http://127.0.0.1:%1").arg(lrclib.serverPort()));
+        bool fin = false, ok = false; QString msg;
+        QObject::connect(&finder, &jx::LyricsFinder::finished, [&](const QString&, bool o, const QString& m) { fin = true; ok = o; msg = m; });
+        auto run = [&](const QString& audio, const QString& artist, const QString& title, double dur) {
+            fin = ok = false; msg.clear();
+            finder.find(audio, artist, title, dur);
+            for (int i = 0; i < 300 && !fin; ++i) pump(10);
+        };
+        const QString song = lyrDir.filePath("Artista - Canción.mp3");
+        run(song, "Artista", "Canción", 180);
+        QFile lrcFile(lyrDir.filePath("Artista - Canción.lrc"));
+        CHECK(fin && ok && lrcFile.open(QIODevice::ReadOnly) && lrcFile.readAll() == synced, "sin coincidencia exacta busca y guarda el .lrc junto a la canción (%s)", qPrintable(msg));
+        CHECK(seen.size() == 2 && seen[0].contains("track_name=Canción") && seen[0].contains("artist_name=Artista") && seen[0].contains("duration=180")
+              && seen[1].startsWith("/api/search"), "consulta /api/get y luego /api/search");
+        jx::Lyrics parsed;
+        CHECK(parsed.load(lyrDir.filePath("Artista - Canción.lrc")) && parsed.lines().size() == 2, "la letra descargada se lee como karaoke");
+        run(lyrDir.filePath("Exacta.mp3"), "Artista", "Exacta", 180);
+        CHECK(ok && seen.size() == 3 && QFile::exists(lyrDir.filePath("Exacta.lrc")), "coincidencia exacta en una sola consulta");
+        run(lyrDir.filePath("Nada.mp3"), "", "Nada", 100);
+        CHECK(fin && !ok && msg.contains("No hay letra"), "sin resultados lo dice: %s", qPrintable(msg));
+        lrclib.close();
+        finder.setBaseUrl(QStringLiteral("http://127.0.0.1:1"));
+        run(lyrDir.filePath("Otra.mp3"), "A", "Otra", 100);
+        CHECK(fin && !ok && msg.startsWith("Sin conexión"), "sin internet avisa: %s", qPrintable(msg));
+        CHECK(jx::lyricsCachePath("/solo/lectura/x.mp3").endsWith(".lrc") && jx::lyricsCachePath("/a/x.mp3") != jx::lyricsCachePath("/b/x.mp3"),
+              "caché de letras por canción");
     }
 
     const QByteArray extra = qgetenv("JX_EXTRA_AUDIO");

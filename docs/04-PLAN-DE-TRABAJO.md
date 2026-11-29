@@ -106,6 +106,7 @@ Las fases se solapan; la columna "Meses" indica la ventana principal.
 ### F10 · Inteligencia artificial avanzada (meses 16-21)
 - **Asistente Jocker** (AIPrompt): llama.cpp local con RAG sobre la biblioteca, o endpoint compatible OpenAI/Ollama.
 - **Letras**: whisper.cpp sobre stem de voz, alineación por palabra, editor; karaoke automático.
+  - ✅ **0.23.0-dev**: Asistente Jocker local: sugerencias de la siguiente pista (rueda Camelot, tempo con medio/doble, género, popularidad, historial; rumbo mantener/subir/bajar), «Automix sin fin» que llena la cola, y letras sincronizadas desde LRCLIB guardadas como .lrc. Pendiente: transcripción local con whisper.cpp sobre el stem de voz, asistente conversacional con llama.cpp.
 - **Fluid BeatGrid** y **BPM Stabilizer**.
 - Duplicados por huella (Chromaprint), sugerencias por similitud (embeddings locales).
 - **ShoutOut**: TTS local (Piper) + FX; reemplazo de letras experimental.

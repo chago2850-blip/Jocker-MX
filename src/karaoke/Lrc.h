@@ -14,6 +14,9 @@ struct LrcLine {
     QVector<QPair<double, int>> words;  // (tiempo, índice del carácter donde empieza la palabra)
 };
 
+// Letra descargada para una pista cuya carpeta no se puede escribir: <datos de la app>/letras/<hash>.lrc
+QString lyricsCachePath(const QString& audioPath);
+
 class Lyrics {
 public:
     bool load(const QString& path, QString* error = nullptr);

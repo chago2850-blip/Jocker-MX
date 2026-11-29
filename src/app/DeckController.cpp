@@ -296,6 +296,7 @@ void DeckController::loadKaraoke(const QString& audioPath) {
             if (QFileInfo::exists(base + ext)) { m_cdg.load(base + ext); break; }
         for (const char* ext : {".lrc", ".LRC", ".Lrc"})
             if (QFileInfo::exists(base + ext)) { m_lyrics.load(base + ext); break; }
+        if (m_lyrics.isEmpty() && QFileInfo::exists(lyricsCachePath(audioPath))) m_lyrics.load(lyricsCachePath(audioPath));
         if (m_lyrics.isEmpty() && MidiFile::isMidiFile(audioPath)) {   // .kar: la letra viene dentro del MIDI
             MidiFile midi;
             if (midi.load(audioPath)) m_lyrics.setLines(midi.lyrics(), midi.title(), midi.artist());

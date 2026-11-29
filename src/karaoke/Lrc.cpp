@@ -8,7 +8,15 @@
 #include <cmath>
 #include <algorithm>
 
+#include <QCryptographicHash>
+#include <QStandardPaths>
+
 namespace jx {
+
+QString lyricsCachePath(const QString& audioPath) {
+    const QByteArray h = QCryptographicHash::hash(audioPath.toUtf8(), QCryptographicHash::Sha1).toHex().left(20);
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/letras/") + QString::fromLatin1(h) + QStringLiteral(".lrc");
+}
 
 namespace {
 double parseStamp(const QString& m, const QString& s, const QString& frac) {

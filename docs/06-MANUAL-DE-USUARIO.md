@@ -239,6 +239,18 @@ Los invitados buscan en **tu** música desde su celular y piden canciones; tú d
 - En la barra superior, **🙋 PIDE · n** indica cuántas esperan. El público nunca ve las rutas de tus archivos, sólo título, artista y duración.
 - Funciona junto con la radio local (cada una tiene su propio QR y puerto). Desde la línea de comandos, `--requests` lo enciende al abrir.
 
+## 5 sexies sexies. Asistente Jocker (qué tocar después y letras)
+Te ayuda a elegir la siguiente canción con lo que hay en tu biblioteca, sin internet.
+1. Abre la pestaña **🤖 Asistente** (en la interfaz táctil: **⋯ Más → 🤖 Asistente**).
+2. Pon a sonar una canción: la lista **QUÉ TOCAR DESPUÉS** se actualiza sola. Si el Automix tiene cola, sugiere para después de la última canción de la cola.
+3. Cada sugerencia tiene una calificación (0 a 100) y sus motivos: misma tonalidad o vecina en la rueda Camelot, cuánto hay que mover el pitch, mismo género, «de tus favoritas».
+4. **SIGUIENTE** la manda al Automix como próxima, **+ COLA** al final, **A** / **B** la carga en un deck.
+- **RUMBO**: **MANTENER** la energía, **SUBIR** (prefiere tempo más alto y +1/+2 en la rueda) o **BAJAR**.
+- **AUTOMIX SIN FIN**: con el Automix encendido, cuando quedan menos de 2 canciones en la cola el asistente agrega la mejor sugerencia. Ideal para dejar la música sola durante la cena.
+- Evita lo que ya sonó (historial reciente), lo que está en la cola y en los decks, y no pone dos seguidas del mismo artista.
+- Funciona mejor con la biblioteca **analizada** (BPM y tonalidad); las pistas sin análisis cuentan como neutras.
+- **LETRA DECK A / B**: busca la letra sincronizada de esa canción en **LRCLIB** (base libre y comunitaria; se envían sólo artista, título y duración) y la guarda como **.lrc** junto a la canción, o en la carpeta de datos de la app si la carpeta de la música es de sólo lectura. El deck la muestra al momento como karaoke. Si la canción no tiene artista en sus etiquetas, se toma del nombre del archivo («Artista - Título»).
+
 ## 5 septies. Interfaz táctil (teléfono, tableta y TV Box)
 En Android se abre directamente la **interfaz táctil**. En la computadora puedes probarla con el botón **📱 TÁCTIL** de la barra superior; para volver, **⋯ Más → 🖥 Escritorio**. La elección se recuerda.
 - **Pestañas de abajo**: **🎛 Decks**, **🎵 Música**, **🔁 Automix**, **🥁 Pads** (sampler), **🎤 Karaoke** y **⋯ Más** (video, en vivo, grabar, pantalla del público, MIDI y cambio a escritorio). La barra superior muestra AUTO, REC y EN VIVO cuando están activos (tócalos para ir a su panel).

@@ -197,6 +197,7 @@ bool KaraokeController::hasKaraokeFiles(const QString& audioPath) {
     const QString base = fi.dir().filePath(fi.completeBaseName());
     for (const char* ext : {".cdg", ".CDG", ".lrc", ".LRC"})
         if (QFileInfo::exists(base + ext)) return true;
+    if (QFileInfo::exists(lyricsCachePath(fi.filePath()))) return true;
     if (MidiFile::isMidiFile(fi.filePath())) {   // .kar (o .mid con letra)
         if (fi.suffix().compare(QLatin1String("kar"), Qt::CaseInsensitive) == 0) return true;
         MidiFile m;

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(JockerMX VERSION 0.22.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
-set(JOCKER_VERSION_STRING "0.22.0-dev")
+project(JockerMX VERSION 0.23.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
+set(JOCKER_VERSION_STRING "0.23.0-dev")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -203,6 +203,9 @@ qt_add_qml_module(jocker-mx
     src/app/RadioController.h src/app/RadioController.cpp
     src/requests/RequestServer.h src/requests/RequestServer.cpp
     src/app/RequestsController.h src/app/RequestsController.cpp
+    src/assistant/Suggester.h src/assistant/Suggester.cpp
+    src/assistant/LyricsFinder.h src/assistant/LyricsFinder.cpp
+    src/app/AssistantController.h src/app/AssistantController.cpp
     src/ui/QrItem.h src/ui/QrItem.cpp
     src/visuals/Spectrum.h src/visuals/Spectrum.cpp
     src/visuals/VisualRenderer.h src/visuals/VisualRenderer.cpp
@@ -243,6 +246,7 @@ qt_add_qml_module(jocker-mx
     qml/TouchKaraoke.qml
     qml/RadioPanel.qml
     qml/RequestsPanel.qml
+    qml/AssistantPanel.qml
     qml/StreamPanel.qml
     qml/CameraControls.qml
     qml/MicPanel.qml
@@ -434,6 +438,8 @@ if(JOCKER_BUILD_TESTS)
     src/broadcast/Broadcaster.h src/broadcast/Broadcaster.cpp
     src/broadcast/LocalRadio.h src/broadcast/LocalRadio.cpp
     src/requests/RequestServer.h src/requests/RequestServer.cpp
+    src/assistant/Suggester.h src/assistant/Suggester.cpp
+    src/assistant/LyricsFinder.h src/assistant/LyricsFinder.cpp
     src/ui/QrItem.h src/ui/QrItem.cpp
     src/visuals/Spectrum.h src/visuals/Spectrum.cpp
     src/visuals/VisualRenderer.h src/visuals/VisualRenderer.cpp

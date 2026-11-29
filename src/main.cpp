@@ -11,6 +11,7 @@
 #include "app/UiPrefs.h"
 #include "app/RadioController.h"
 #include "app/RequestsController.h"
+#include "app/AssistantController.h"
 #include "app/VisualController.h"
 #include "app/StreamController.h"
 #include "app/CameraController.h"
@@ -59,7 +60,7 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optShot("screenshot", "Guardar captura de la ventana y salir", "png");
     QCommandLineOption optWait("wait", "Milisegundos antes de la captura", "ms", "2500");
     QCommandLineOption optLib("library", "Carpeta de música para el navegador", "carpeta");
-    QCommandLineOption optPanel("panel", "Abrir un panel al iniciar (midi, sampler, automix, programacion, karaoke, video, camara, envivo, radio, videovivo, mic, pide)", "nombre");
+    QCommandLineOption optPanel("panel", "Abrir un panel al iniciar (midi, sampler, automix, programacion, karaoke, video, camara, envivo, radio, videovivo, mic, pide, asistente)", "nombre");
     QCommandLineOption optQueue("queue", "Agregar un archivo a la cola de Automix (se puede repetir)", "archivo");
     QCommandLineOption optAutomix("automix", "Encender el Automix al iniciar");
     QCommandLineOption optBroadcast("broadcast", "Salir en vivo al iniciar (con la configuración guardada)");
@@ -110,6 +111,7 @@ int main(int argc, char* argv[]) {
     jx::BroadcastController broadcast(&engine, &deckA, &deckB, &mixer);
     jx::RadioController radio(&engine, &deckA, &deckB, &mixer);
     jx::RequestsController requests(&library, &automix, &deckA, &deckB, &mixer);
+    jx::AssistantController assistant(&library, &automix, &deckA, &deckB);
     jx::VisualController visuals(&engine, &deckA, &deckB, &mixer);
     if (cli.isSet(optVisual)) { visuals.setAutoCycle(false); visuals.setStyle(cli.value(optVisual).toInt()); }
     if (cli.isSet(optFx)) visuals.setEffect(cli.value(optFx).toInt());
@@ -157,6 +159,7 @@ int main(int argc, char* argv[]) {
     qml.rootContext()->setContextProperty(QStringLiteral("uiPrefs"), &ui);
     qml.rootContext()->setContextProperty(QStringLiteral("radio"), &radio);
     qml.rootContext()->setContextProperty(QStringLiteral("requests"), &requests);
+    qml.rootContext()->setContextProperty(QStringLiteral("assistant"), &assistant);
     qml.rootContext()->setContextProperty(QStringLiteral("visuals"), &visuals);
     qml.rootContext()->setContextProperty(QStringLiteral("stream"), &stream);
     qml.rootContext()->setContextProperty(QStringLiteral("camera"), &camera);

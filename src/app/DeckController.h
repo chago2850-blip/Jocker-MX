@@ -170,6 +170,7 @@ public:
     bool waitForStems(int ms);            // pruebas
 
     Q_INVOKABLE void load(const QString& pathOrUrl);
+    Q_INVOKABLE void reloadKaraoke() { if (m_track) loadKaraoke(filePath()); }   // p. ej. tras descargar su letra
     Q_INVOKABLE void eject();
     Q_INVOKABLE void playPause();
     Q_INVOKABLE void cueDown();

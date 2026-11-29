@@ -219,6 +219,28 @@ QImage convertFrame(QVideoFrame f) {
         }
         break;
     }
+    case QVideoFrameFormat::Format_YUYV:
+    case QVideoFrameFormat::Format_UYVY: {      // cámaras web (V4L2) suelen entregar 4:2:2 empaquetado
+        const bool uyvy = f.pixelFormat() == QVideoFrameFormat::Format_UYVY;
+        const uchar* P = f.bits(0);
+        const int ps = f.bytesPerLine(0);
+        out = QImage(ow, oh, QImage::Format_RGB32);
+        for (int oy = 0; oy < oh; ++oy) {
+            const uchar* row = P + oy * step * ps;
+            auto* line = reinterpret_cast<QRgb*>(out.scanLine(oy));
+            for (int ox = 0; ox < ow; ++ox) {
+                const int x = ox * step;
+                const uchar* q = row + (x / 2) * 4;
+                const int yv = uyvy ? q[1 + (x & 1) * 2] : q[(x & 1) * 2];
+                const int u = uyvy ? q[0] : q[1], v = uyvy ? q[2] : q[3];
+                line[ox] = yuv(yv, u, v, m);
+            }
+        }
+        break;
+    }
+    case QVideoFrameFormat::Format_Jpeg:
+        out = QImage::fromData(f.bits(0), int(f.mappedBytes(0))).convertToFormat(QImage::Format_RGB32);
+        break;
     case QVideoFrameFormat::Format_BGRA8888:
     case QVideoFrameFormat::Format_BGRA8888_Premultiplied:
     case QVideoFrameFormat::Format_BGRX8888:
@@ -237,6 +259,8 @@ QImage convertFrame(QVideoFrame f) {
     return out;
 }
 } // namespace
+
+QImage DeckVideo::frameToImage(const QVideoFrame& f) { return convertFrame(f); }
 #endif
 
 const QImage& DeckVideo::image() {

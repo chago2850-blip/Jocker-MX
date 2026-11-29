@@ -33,6 +33,8 @@ bool H264Encoder::open(const Config& c, QString* error) {
         m_enc = nullptr;
         return false;
     }
+    int quiet = WELS_LOG_QUIET;
+    m_enc->SetOption(ENCODER_OPTION_TRACE_LEVEL, &quiet);
     SEncParamExt p;
     m_enc->GetDefaultParams(&p);
     p.iUsageType = CAMERA_VIDEO_REAL_TIME;

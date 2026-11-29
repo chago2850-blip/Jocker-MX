@@ -15,6 +15,7 @@
 namespace jx {
 
 class AudioEngine;
+class CameraController;
 class DeckController;
 class KaraokeController;
 class Mixer;
@@ -109,6 +110,7 @@ public:
     const QImage& lastFrame() const { return m_last; }
     VideoStreamer& streamer() { return m_streamer; }
     VisualController* visuals() const { return m_visuals; }
+    void setCamera(CameraController* c);
 
     static QString defaultServer(int service);
 
@@ -132,6 +134,7 @@ private:
     QPointer<KaraokeController> m_karaoke;
     QPointer<VisualController> m_visuals;
     QPointer<RecordingController> m_recorder;
+    QPointer<CameraController> m_camera;
     VideoStreamer m_streamer;
     std::unique_ptr<VisualRenderer> m_renderer;
     QTimer m_frameTimer, m_statsTimer;

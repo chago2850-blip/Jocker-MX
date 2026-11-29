@@ -109,6 +109,9 @@ Rectangle {
                     Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Guardar también una copia en el equipo (.flv, en la carpeta de grabaciones)"
                            color: Theme.text; font.pixelSize: 12 }
                 }
+                Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; height: 1; color: Theme.border }
+                CameraControls { Layout.fillWidth: true; bh: root.bh; fs: root.fs }
+                Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap

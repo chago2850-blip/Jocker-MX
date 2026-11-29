@@ -25,7 +25,7 @@ public:
     // Dibuja un cuadro. Llamar en orden: guarda el estado de las partículas y el giro.
     void render(QPainter* p, const QRectF& area, const VisualFrame& f, int style);
     // Nombre de la pista y del DJ encima de los visuales.
-    static void drawTitle(QPainter* p, const QRectF& area, const QString& title, const QString& dj, float beat);
+    static void drawTitle(QPainter* p, const QRectF& area, const QString& title, const QString& dj, float beat, bool titleRight = false);
     static QColor hue(double h, double s = 0.9, double v = 1.0, double a = 1.0);
 
 private:

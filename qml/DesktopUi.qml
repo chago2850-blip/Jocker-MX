@@ -116,7 +116,7 @@ Item {
             Layout.fillHeight: true
             Layout.margins: 10
             Layout.topMargin: 4
-            currentIndex: startupPanel === "sampler" ? 1 : (startupPanel === "automix" || startupPanel === "programacion" ? 2 : (startupPanel === "karaoke" ? 3 : (startupPanel === "video" ? 4 : (startupPanel === "envivo" ? 5 : (startupPanel === "radio" ? 6 : (startupPanel === "videovivo" ? 7 : 0))))))
+            currentIndex: startupPanel === "sampler" ? 1 : (startupPanel === "automix" || startupPanel === "programacion" ? 2 : (startupPanel === "karaoke" ? 3 : (startupPanel === "video" || startupPanel === "camara" ? 4 : (startupPanel === "envivo" ? 5 : (startupPanel === "radio" ? 6 : (startupPanel === "videovivo" ? 7 : 0))))))
             LibraryPanel {}
             SamplerPanel {}
             AutomixPanel {}

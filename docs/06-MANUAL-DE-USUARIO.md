@@ -187,6 +187,12 @@ Necesitas un servidor **Icecast 2** o **SHOUTcast** (propio o contratado con un 
 - Si se cae internet, se reconecta solo. Si la plataforma rechaza la clave, se detiene y lo dice.
 - **Guardar también una copia** graba lo mismo en un archivo `.flv` en la carpeta de grabaciones (se abre con VLC o cualquier editor de video).
 - Ten en cuenta: YouTube tarda unos segundos en mostrar la señal; en el TV Box, usa 480p.
+- **Tu cámara encima**: en el mismo panel (o en *Video → Cámara*), **📷 Encender cámara**. La primera vez, macOS y Android piden permiso.
+  - *Dónde va*: cualquier esquina o **pantalla completa** (sólo tú, sin visuales; útil para hablar con el público).
+  - *Tamaño y forma*: chica, mediana o grande; rectángulo con esquinas redondeadas o **círculo**; **Espejo** te muestra como en un espejo (lo natural); apágalo si muestras algo escrito.
+  - *Se ve en*: el video en vivo (encendido de fábrica) y/o la **pantalla del público**.
+  - Si tienes varias cámaras, elige cuál. La cámara nunca se enciende sola al abrir Jocker-MX.
+  - Si la canción y el DJ están activados y la cámara va abajo a la izquierda, el título se pasa a la derecha.
 
 ## 5 sexies bis. Radio local (por la Wi-Fi, con código QR)
 Para que los asistentes escuchen la mezcla en su celular **sin internet ni servidor**: en una silent disco, en otro salón, en el estacionamiento o simplemente si están lejos de las bocinas.

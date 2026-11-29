@@ -14,6 +14,10 @@
 #include "karaoke/Cdg.h"
 #include "karaoke/Lrc.h"
 #include "video/DeckVideo.h"
+#ifdef JX_HAVE_VIDEO
+#include <QVideoFrame>
+#include <QVideoFrameFormat>
+#endif
 #include "broadcast/Broadcaster.h"
 #include "broadcast/Encoders.h"
 #include "broadcast/LocalRadio.h"
@@ -22,6 +26,8 @@
 #include "visuals/VisualRenderer.h"
 #include "app/VisualController.h"
 #include "app/StreamController.h"
+#include "app/CameraController.h"
+#include "video/CameraOverlay.h"
 #include "stream/Amf0.h"
 #include "stream/Flv.h"
 #include "stream/MediaEncoders.h"
@@ -2104,6 +2110,92 @@ int main(int argc, char** argv) {
                   && jx::StreamController::defaultServer(2).contains("twitch"), "servidores de YouTube, Facebook (rtmps) y Twitch");
             vcx.setMode(0); vcx.setShowTitle(true); vcx.setEffect(0);
         }
+    }
+
+    std::printf("\n[25] Cámara web encima\n");
+    {
+        jx::CameraLook look;
+        const QRectF area(0, 0, 1280, 720);
+        look.sizePercent = 25; look.shape = jx::CameraLook::Rounded;
+        const QRectF br = jx::cameraRect(area, QSize(1280, 720), look);
+        look.position = jx::CameraLook::TopLeft;
+        const QRectF tl = jx::cameraRect(area, QSize(640, 480), look);
+        look.shape = jx::CameraLook::Circle;
+        const QRectF ci = jx::cameraRect(area, QSize(1280, 720), look);
+        CHECK(std::abs(br.width() - 320) < 0.5 && std::abs(br.height() - 180) < 0.5 && br.right() < 1280 && br.bottom() < 720 && br.left() > 900
+              && tl.left() < 40 && tl.top() < 40 && std::abs(tl.height() - 240) < 0.5 && std::abs(ci.width() - ci.height()) < 0.5,
+              "recuadro: esquina, 16:9 o 4:3 según la cámara, círculo cuadrado");
+
+        QImage cam(160, 90, QImage::Format_RGB32);   // mitad izquierda roja, derecha azul
+        for (int yy = 0; yy < 90; ++yy) for (int xx = 0; xx < 160; ++xx) cam.setPixel(xx, yy, xx < 80 ? qRgb(255, 0, 0) : qRgb(0, 0, 255));
+        auto canvas = [] { QImage c(640, 360, QImage::Format_RGB32); c.fill(Qt::black); return c; };
+        jx::CameraLook l2; l2.sizePercent = 30; l2.mirror = true;
+        QImage c1 = canvas();
+        { QPainter p(&c1); jx::drawCamera(&p, QRectF(0, 0, 640, 360), cam, l2); }
+        const QRectF r1 = jx::cameraRect(QRectF(0, 0, 640, 360), cam.size(), l2);
+        const QRgb leftIn = c1.pixel(int(r1.left() + r1.width() * 0.25), int(r1.center().y()));
+        const QRgb rightIn = c1.pixel(int(r1.left() + r1.width() * 0.75), int(r1.center().y()));
+        l2.mirror = false;
+        QImage c2 = canvas();
+        { QPainter p(&c2); jx::drawCamera(&p, QRectF(0, 0, 640, 360), cam, l2); }
+        CHECK(qBlue(leftIn) > 200 && qRed(rightIn) > 200 && qRed(c2.pixel(int(r1.left() + r1.width() * 0.25), int(r1.center().y()))) > 200
+              && c1.pixel(20, 20) == qRgb(0, 0, 0),
+              "espejo: con espejo la izquierda se ve a la derecha; sin espejo, tal cual; el resto no se toca");
+        jx::CameraLook l3; l3.shape = jx::CameraLook::Circle; l3.sizePercent = 30;
+        QImage c3 = canvas();
+        { QPainter p(&c3); jx::drawCamera(&p, QRectF(0, 0, 640, 360), cam, l3); }
+        const QRectF r3 = jx::cameraRect(QRectF(0, 0, 640, 360), cam.size(), l3);
+        const QRgb corner = c3.pixel(int(r3.left()) + 3, int(r3.top()) + 3), mid = c3.pixel(int(r3.left() + r3.width() * 0.3), int(r3.center().y()));
+        const QRgb edge = c3.pixel(int(r3.center().x()), int(r3.top()) + 1);
+        CHECK(qRed(corner) < 30 && qBlue(corner) < 30 && (qRed(mid) > 200 || qBlue(mid) > 200) && qRed(edge) > 180 && qGreen(edge) > 80,
+              "círculo: las esquinas quedan fuera y lleva borde dorado (esq %06x, centro %06x, borde %06x)", corner & 0xffffff, mid & 0xffffff, edge & 0xffffff);
+        jx::CameraLook l4; l4.fullscreen = true; l4.mirror = false;
+        QImage c4 = canvas();
+        { QPainter p(&c4); jx::drawCamera(&p, QRectF(0, 0, 640, 360), cam, l4); }
+        CHECK(qRed(c4.pixel(5, 5)) > 200 && qBlue(c4.pixel(634, 354)) > 200, "pantalla completa: la cámara ocupa todo");
+
+        // En la imagen del video en vivo
+        jx::AudioEngine eng(2);
+        eng.prepareOffline(48000);
+        jx::VisualController vcx(&eng, nullptr, nullptr, nullptr);
+        vcx.setMode(1); vcx.setShowTitle(false);   // (la pantalla de espera dibuja texto: requiere aplicación gráfica)
+        jx::CameraController camc;
+        camc.setFullscreen(false); camc.setPosition(0); camc.setSizePercent(28); camc.setShape(0); camc.setOnStream(true);
+        jx::StreamController sc(&eng, nullptr, nullptr, nullptr, nullptr, &vcx, nullptr);
+        sc.setCamera(&camc);
+        QImage green(320, 180, QImage::Format_RGB32); green.fill(qRgb(0, 220, 0));
+        const QImage before = sc.composeFrame(QSize(640, 360));
+        camc.setTestFrame(green);
+        const QImage withCam = sc.composeFrame(QSize(640, 360));
+        const QRectF rc = jx::cameraRect(QRectF(0, 0, 640, 360), green.size(), camc.look());
+        const QPoint pc = rc.center().toPoint();
+        camc.setOnStream(false);
+        const QImage hidden = sc.composeFrame(QSize(640, 360));
+        camc.setOnStream(true); camc.setFullscreen(true);
+        const QImage full = sc.composeFrame(QSize(640, 360));
+        auto isGreen = [](QRgb c) { return qRed(c) < 40 && qGreen(c) > 200 && qBlue(c) < 40; };
+        CHECK(camc.active() && isGreen(withCam.pixel(pc)) && !isGreen(before.pixel(pc)) && !isGreen(hidden.pixel(pc))
+              && isGreen(full.pixel(30, 30)) && !isGreen(withCam.pixel(30, 30)),
+              "video en vivo: la cámara sale en su esquina, se puede ocultar y poner a pantalla completa");
+        camc.setFullscreen(false); vcx.setMode(0); vcx.setShowTitle(true);
+#ifdef JX_HAVE_VIDEO
+        // Cuadro YUYV (como el de muchas cámaras web) → RGB
+        QVideoFrame vf(QVideoFrameFormat(QSize(4, 2), QVideoFrameFormat::Format_YUYV));
+        bool yuyvOk = false;
+        if (vf.map(QVideoFrame::WriteOnly)) {
+            uchar* b = vf.bits(0);
+            const int bpl = vf.bytesPerLine(0);
+            for (int yy = 0; yy < 2; ++yy) {
+                uchar* r = b + yy * bpl;
+                const uchar px[8] = {235, 128, 235, 128, 63, 102, 63, 240};   // blanco, blanco, rojo, rojo (BT.601 aprox.)
+                std::memcpy(r, px, 8);
+            }
+            vf.unmap();
+            const QImage im = jx::DeckVideo::frameToImage(vf);
+            yuyvOk = im.width() == 4 && qRed(im.pixel(0, 0)) > 240 && qGreen(im.pixel(0, 0)) > 240 && qRed(im.pixel(3, 1)) > 200 && qGreen(im.pixel(3, 1)) < 90;
+        }
+        CHECK(yuyvOk, "cuadros YUYV de cámara web se convierten a color");
+#endif
     }
 
     const QByteArray extra = qgetenv("JX_EXTRA_AUDIO");

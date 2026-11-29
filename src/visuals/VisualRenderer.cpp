@@ -190,7 +190,7 @@ void VisualRenderer::lasers(QPainter* p, const QRectF& r, const VisualFrame& f) 
     p->fillRect(QRectF(r.left(), r.bottom() - r.height() * 0.3, r.width(), r.height() * 0.3), haze);
 }
 
-void VisualRenderer::drawTitle(QPainter* p, const QRectF& area, const QString& title, const QString& dj, float beat) {
+void VisualRenderer::drawTitle(QPainter* p, const QRectF& area, const QString& title, const QString& dj, float beat, bool titleRight) {
     if (title.isEmpty() && dj.isEmpty()) return;
     p->save();
     const double h = area.height();
@@ -204,7 +204,7 @@ void VisualRenderer::drawTitle(QPainter* p, const QRectF& area, const QString& t
     g.setColorAt(1, QColor(0, 0, 0, 170));
     p->fillRect(band, g);
     p->setPen(QColor(255, 255, 255, 235));
-    p->drawText(band.adjusted(h * 0.04, 0, -h * 0.04, -h * 0.05), Qt::AlignLeft | Qt::AlignBottom, title);
+    p->drawText(band.adjusted(h * 0.04, 0, -h * 0.04, -h * 0.05), (titleRight ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignBottom, title);
     if (!dj.isEmpty()) {
         f.setPixelSize(int(std::max(10.0, h * 0.032 * (1 + 0.08 * beat))));
         f.setLetterSpacing(QFont::PercentageSpacing, 115);

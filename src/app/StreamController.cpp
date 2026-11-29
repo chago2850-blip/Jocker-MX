@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "StreamController.h"
 
+#include "CameraController.h"
 #include "DeckController.h"
 #include "KaraokeController.h"
 #include "Mixer.h"
 #include "RecordingController.h"
 #include "VisualController.h"
 #include "engine/AudioEngine.h"
+#include "video/CameraOverlay.h"
 #include "video/VideoPaint.h"
 #include "visuals/VisualRenderer.h"
 
@@ -143,6 +145,8 @@ QString StreamController::stateText() const {
     }
 }
 
+void StreamController::setCamera(CameraController* c) { m_camera = c; }
+
 bool StreamController::start() { return begin(true, {}); }
 
 bool StreamController::startRecordingOnly(const QString& path) { return begin(false, path); }
@@ -236,7 +240,9 @@ QImage StreamController::composeFrame(const QSize& size) {
     const bool anyPlaying = (m_a && m_a->playing()) || (m_b && m_b->playing());
     const bool videoOut = !showKaraoke && anyVideo && mode != 1;
     const bool visualsOut = !showKaraoke && !videoOut && mode != 2 && (mode == 1 || anyPlaying);
-    {
+    const QImage cam = (m_camera && m_camera->onStream() && m_camera->active()) ? m_camera->frame() : QImage();
+    const bool camFull = !cam.isNull() && m_camera->fullscreen() && !showKaraoke;
+    if (!camFull) {
         QPainter p(&img);
         p.setRenderHint(QPainter::Antialiasing, true);
         if (showKaraoke) drawKaraoke(&p, area, kd);
@@ -244,13 +250,20 @@ QImage StreamController::composeFrame(const QSize& size) {
         else if (visualsOut) m_renderer->render(&p, area, m_visuals->frame(), m_visuals->activeStyle());
         else drawIdle(&p, area);
     }
-    if (m_visuals && !showKaraoke && (videoOut || visualsOut) && m_visuals->effect() > 0)
+    if (m_visuals && !camFull && !showKaraoke && (videoOut || visualsOut) && m_visuals->effect() > 0)
         img = applyVideoFx(img, m_visuals->effect(), float(m_visuals->beat()));
+    if (!cam.isNull()) {                                   // cámara encima (o a pantalla completa)
+        QPainter p(&img);
+        CameraLook look = m_camera->look();
+        look.fullscreen = camFull;
+        drawCamera(&p, area, cam, look);
+    }
     if (m_visuals && !showKaraoke && m_visuals->showTitle()) {
         QPainter p(&img);
         p.setRenderHint(QPainter::Antialiasing, true);
         p.setRenderHint(QPainter::TextAntialiasing, true);
-        VisualRenderer::drawTitle(&p, area, m_visuals->title(), m_visuals->djName(), float(m_visuals->beat()));
+        const bool camLeft = !cam.isNull() && !camFull && m_camera->position() == CameraLook::BottomLeft;
+        VisualRenderer::drawTitle(&p, area, m_visuals->title(), m_visuals->djName(), float(m_visuals->beat()), camLeft);
     }
     return img;
 }

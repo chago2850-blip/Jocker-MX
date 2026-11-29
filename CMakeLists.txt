@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(JockerMX VERSION 0.17.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
-set(JOCKER_VERSION_STRING "0.17.0-dev")
+project(JockerMX VERSION 0.18.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
+set(JOCKER_VERSION_STRING "0.18.0-dev")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -204,6 +204,8 @@ qt_add_qml_module(jocker-mx
     src/app/VisualController.h src/app/VisualController.cpp
     src/ui/VisualItem.h src/ui/VisualItem.cpp
     src/video/VideoPaint.h src/video/VideoPaint.cpp
+    src/video/CameraOverlay.h src/video/CameraOverlay.cpp
+    src/app/CameraController.h src/app/CameraController.cpp
     src/stream/Amf0.h src/stream/Amf0.cpp
     src/stream/Flv.h src/stream/Flv.cpp
     src/stream/Rtmp.h src/stream/Rtmp.cpp
@@ -234,6 +236,7 @@ qt_add_qml_module(jocker-mx
     qml/TouchKaraoke.qml
     qml/RadioPanel.qml
     qml/StreamPanel.qml
+    qml/CameraControls.qml
     qml/TouchButton.qml
     qml/TouchFader.qml
     qml/nav.js
@@ -298,7 +301,8 @@ set_target_properties(jocker-mx PROPERTIES
   MACOSX_BUNDLE_GUI_IDENTIFIER "org.jockermx.app"
   MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
-  MACOSX_BUNDLE_ICON_FILE "jocker-mx.icns")
+  MACOSX_BUNDLE_ICON_FILE "jocker-mx.icns"
+  MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist.in")   # permisos: cámara, red local
 
 if(APPLE)
   set_target_properties(jocker-mx PROPERTIES OUTPUT_NAME "Jocker-MX")
@@ -316,7 +320,7 @@ if(ANDROID)
     QT_ANDROID_PACKAGE_NAME "org.jockermx.app"
     QT_ANDROID_APP_NAME "Jocker-MX"
     QT_ANDROID_VERSION_NAME "${JOCKER_VERSION_STRING}"
-    QT_ANDROID_VERSION_CODE 6
+    QT_ANDROID_VERSION_CODE 7
     QT_ANDROID_TARGET_SDK_VERSION 34
     QT_ANDROID_MIN_SDK_VERSION 28
     QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/android")
@@ -425,6 +429,8 @@ if(JOCKER_BUILD_TESTS)
     src/visuals/VisualRenderer.h src/visuals/VisualRenderer.cpp
     src/app/VisualController.h src/app/VisualController.cpp
     src/video/VideoPaint.h src/video/VideoPaint.cpp
+    src/video/CameraOverlay.h src/video/CameraOverlay.cpp
+    src/app/CameraController.h src/app/CameraController.cpp
     src/stream/Amf0.h src/stream/Amf0.cpp
     src/stream/Flv.h src/stream/Flv.cpp
     src/stream/Rtmp.h src/stream/Rtmp.cpp

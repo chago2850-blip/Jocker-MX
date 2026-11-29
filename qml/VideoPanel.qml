@@ -16,7 +16,7 @@ Rectangle {
     readonly property var dA: deckA      // (dentro de VideoMixItem «deckA» sería su propia propiedad)
     readonly property var dB: deckB
     readonly property var vis: visuals
-    property int tab: Stage.anyVideo ? 0 : 1   // 0 video · 1 visuales · 2 efectos
+    property int tab: startupPanel === "camara" ? 3 : (Stage.anyVideo ? 0 : 1)   // 0 video · 1 visuales · 2 efectos · 3 cámara
 
     GridLayout {
         anchors.fill: parent
@@ -72,6 +72,11 @@ Rectangle {
                         visible: Stage.visualsOut
                         source: root.vis
                     }
+                    CameraOverlayItem {
+                        anchors.fill: parent
+                        visible: camera.onAudience && camera.active
+                        source: camera
+                    }
                 }
                 Text {
                     anchors.centerIn: parent
@@ -100,10 +105,10 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 4
                 Repeater {
-                    model: ["Video", "Visuales", "Efectos"]
+                    model: ["Video", "Visuales", "Efectos", "Cámara"]
                     JxButton {
-                        width: (parent.width - 8) / 3; height: root.bh; fontSize: root.fs
-                        text: modelData + (index === 2 && visuals.effect > 0 ? " ●" : "")
+                        width: (parent.width - 12) / 4; height: root.bh; fontSize: root.fs
+                        text: modelData + ((index === 2 && visuals.effect > 0) || (index === 3 && camera.active) ? " ●" : "")
                         accent: Theme.cyan; active: root.tab === index; onClicked: root.tab = index
                     }
                 }
@@ -237,6 +242,9 @@ Rectangle {
                             text: "Estrobo y Pulso van al ritmo: usan el BPM del deck que suena (o el golpe del bajo)."
                         }
                     }
+
+                    // ----- Cámara web
+                    CameraControls { bh: root.bh; fs: root.fs }
                 }
             }
         }

@@ -92,7 +92,8 @@ Las fases se solapan; la columna "Meses" indica la ventana principal.
 - Grabación audio/video, *split* automático, cue sheet.
 - Icecast/Shoutcast, servidor de radio integrado, RTMP/SRT/WHIP con overlays.
   - ✅ **0.12.0-dev**: transmisión a Icecast 2 (PUT/SOURCE) y SHOUTcast v1/v2 en Opus (Ogg) o MP3, reconexión automática, títulos, estadísticas. Pendiente: RTMP/SRT/WHIP (video).
-  - ✅ **0.17.0-dev**: video en vivo por RTMP/RTMPS (YouTube, Facebook, Twitch y servidores propios) con H.264 (OpenH264) + AAC (FAAC), imagen del programa del público, reconexión, descarte de cuadros por red lenta y copia .flv. Pendiente: SRT/WHIP, cámara web encima, varias plataformas a la vez.
+  - ✅ **0.17.0-dev**: video en vivo por RTMP/RTMPS (YouTube, Facebook, Twitch y servidores propios) con H.264 (OpenH264) + AAC (FAAC), imagen del programa del público, reconexión, descarte de cuadros por red lenta y copia .flv. Pendiente: SRT/WHIP, varias plataformas a la vez.
+  - ✅ **0.18.0-dev**: cámara web encima del video en vivo y de la pantalla del público (esquina, tamaño, círculo, espejo, pantalla completa).
   - ✅ **0.15.0-dev**: servidor de radio integrado en la red local (MP3 y Opus por HTTP, página para el celular, código QR, varios oyentes).
 - Ableton Link, JACK/PipeWire, micrófono con *talkover*, line-in con análisis en vivo.
 - **Jocker Remote** (Android + PWA) y **Pide-MX** (peticiones del público con QR).

@@ -3,6 +3,7 @@
 #include "VisualItem.h"
 
 #include "app/StreamController.h"
+#include "video/CameraOverlay.h"
 #include "video/VideoPaint.h"
 
 #include <QPainter>
@@ -45,6 +46,30 @@ void VisualItem::paint(QPainter* p) {
     }
     p->drawImage(area.topLeft(), applyVideoFx(img, fx, f.beat));
     if (title) VisualRenderer::drawTitle(p, area, m_src->title(), m_src->djName(), f.beat);
+}
+
+// ------------------------------------------------------------------ cámara encima
+CameraOverlayItem::CameraOverlayItem(QQuickItem* parent) : QQuickPaintedItem(parent) {
+    setOpaquePainting(false);
+    setFillColor(Qt::transparent);
+}
+
+void CameraOverlayItem::setSource(CameraController* s) {
+    if (s == m_src) return;
+    if (m_src) disconnect(m_src, nullptr, this, nullptr);
+    m_src = s;
+    if (m_src) {
+        connect(m_src, &CameraController::frameChanged, this, [this]() { if (isVisible()) update(); });
+        connect(m_src, &CameraController::settingsChanged, this, [this]() { update(); });
+        connect(m_src, &CameraController::stateChanged, this, [this]() { update(); });
+    }
+    emit changed();
+    update();
+}
+
+void CameraOverlayItem::paint(QPainter* p) {
+    if (!m_src || !m_src->active()) return;
+    drawCamera(p, boundingRect(), m_src->frame(), m_src->look());
 }
 
 // ------------------------------------------------------------------ vista previa del video en vivo

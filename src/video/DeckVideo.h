@@ -9,6 +9,7 @@
 
 class QMediaPlayer;
 class QVideoSink;
+class QVideoFrame;
 
 namespace jx {
 
@@ -28,6 +29,10 @@ public:
     static bool isVideoFile(const QString& path);  // por extensión
     // Peso del deck B (0..1) en la mezcla de video. transition: 0 fundido, 1 barrido, 2 corte.
     static double mixWeightB(double crossfader, int transition);
+#ifdef JX_HAVE_VIDEO
+    // Cuadro de Qt Multimedia → QImage RGB32 (YUV 4:2:0 y 4:2:2, NV12, JPEG, BGRA/RGBA).
+    static QImage frameToImage(const QVideoFrame& f);
+#endif
 
     void open(const QString& path);                // vacío = cerrar
     void close() { open(QString()); }

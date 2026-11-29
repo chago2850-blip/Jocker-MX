@@ -12,6 +12,7 @@
 #include "app/RadioController.h"
 #include "app/VisualController.h"
 #include "app/StreamController.h"
+#include "app/CameraController.h"
 #include "app/SamplerController.h"
 #include "control/MidiManager.h"
 #include "engine/AudioEngine.h"
@@ -70,9 +71,10 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optStreamKey("stream-key", "Clave de transmisión (se guarda)", "clave");
     QCommandLineOption optStreamRecord("stream-record", "Guardar el programa (video + audio) en un .flv, sin servidor", "archivo");
     QCommandLineOption optStreamQuality("stream-quality", "Calidad del video en vivo: 480, 720 o 1080 (se guarda)", "p");
+    QCommandLineOption optCamera("camera", "Encender la cámara web al iniciar (JX_FAKE_CAMERA=1: cámara de prueba)");
     QCommandLineOption optAudience("audience", "Abrir la pantalla del público al iniciar (con --screenshot se guarda también como …-publico.png)");
     cli.addOptions({optA, optB, optPlay, optShot, optWait, optLib, optPanel, optQueue, optAutomix, optBroadcast, optUi, optSize, optRadio,
-                    optVisual, optFx, optAudience, optStream, optStreamUrl, optStreamKey, optStreamRecord, optStreamQuality});
+                    optVisual, optFx, optAudience, optStream, optStreamUrl, optStreamKey, optStreamRecord, optStreamQuality, optCamera});
     cli.process(app);
 
     const int fontId = QFontDatabase::addApplicationFont(QStringLiteral(":/JockerMX/resources/fonts/Montserrat.ttf"));
@@ -106,6 +108,8 @@ int main(int argc, char* argv[]) {
     if (cli.isSet(optVisual)) { visuals.setAutoCycle(false); visuals.setStyle(cli.value(optVisual).toInt()); }
     if (cli.isSet(optFx)) visuals.setEffect(cli.value(optFx).toInt());
     jx::StreamController stream(&engine, &deckA, &deckB, &mixer, &karaoke, &visuals, &recorder);
+    jx::CameraController camera;
+    stream.setCamera(&camera);
     if (cli.isSet(optStreamUrl)) { stream.setService(3); stream.setServer(cli.value(optStreamUrl)); }
     if (cli.isSet(optStreamKey)) stream.setStreamKey(cli.value(optStreamKey));
     if (cli.isSet(optStreamQuality)) { const int q = cli.value(optStreamQuality).toInt(); stream.setQuality(q >= 1080 ? 2 : q >= 720 ? 1 : 0); }
@@ -147,6 +151,7 @@ int main(int argc, char* argv[]) {
     qml.rootContext()->setContextProperty(QStringLiteral("radio"), &radio);
     qml.rootContext()->setContextProperty(QStringLiteral("visuals"), &visuals);
     qml.rootContext()->setContextProperty(QStringLiteral("stream"), &stream);
+    qml.rootContext()->setContextProperty(QStringLiteral("camera"), &camera);
     qml.rootContext()->setContextProperty(QStringLiteral("startupAudience"), cli.isSet(optAudience));
     qml.rootContext()->setContextProperty(QStringLiteral("startupPanel"), cli.value(optPanel));
     qml.rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(JOCKER_VERSION));
@@ -176,6 +181,7 @@ int main(int argc, char* argv[]) {
     if (cli.isSet(optAutomix)) automix.setEnabled(true);
     if (cli.isSet(optBroadcast)) broadcast.start();
     if (cli.isSet(optRadio)) radio.start();
+    if (cli.isSet(optCamera)) camera.setEnabled(true);
     if (cli.isSet(optStream)) stream.start();
     if (cli.isSet(optStreamRecord)) stream.startRecordingOnly(cli.value(optStreamRecord));
     if (cli.isSet(optPlay)) {
@@ -221,6 +227,7 @@ int main(int argc, char* argv[]) {
     }
     const int rc = app.exec();
     stream.stop();     // cierra el video en vivo (y su copia .flv)
+    camera.setEnabled(false);
     recorder.stop();   // cierra el WAV y escribe la lista de canciones
     engine.stop();
     return rc;

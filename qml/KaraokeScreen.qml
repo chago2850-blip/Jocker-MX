@@ -41,6 +41,11 @@ Window {
         deck: win.showKaraoke ? win.kdeck : null
         scale: Math.max(1.4, Math.min(win.width / 480, win.height / 300))
     }
+    CameraOverlayItem {                 // cámara web del DJ, si se pidió en la pantalla del público
+        anchors.fill: parent
+        visible: win.visible && camera.onAudience && camera.active
+        source: camera
+    }
     MouseArea {
         anchors.fill: parent
         onDoubleClicked: win.visibility = (win.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen)

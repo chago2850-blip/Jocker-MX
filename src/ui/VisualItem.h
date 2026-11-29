@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "app/CameraController.h"
 #include "app/StreamController.h"
 #include "app/VisualController.h"
 #include "visuals/VisualRenderer.h"
@@ -63,6 +64,22 @@ private:
 
 
 // Vista previa del programa que sale en el video en vivo (lo enviado, o un ensayo a 10 cps si no se transmite).
+// Cámara encima de lo que haya debajo (pantalla del público y vistas previas). Fondo transparente.
+class CameraOverlayItem : public QQuickPaintedItem {
+    Q_OBJECT
+    QML_ELEMENT
+    Q_PROPERTY(jx::CameraController* source READ source WRITE setSource NOTIFY changed)
+public:
+    explicit CameraOverlayItem(QQuickItem* parent = nullptr);
+    CameraController* source() const { return m_src; }
+    void setSource(CameraController* s);
+    void paint(QPainter* p) override;
+signals:
+    void changed();
+private:
+    QPointer<CameraController> m_src;
+};
+
 class StreamPreviewItem : public QQuickPaintedItem {
     Q_OBJECT
     QML_ELEMENT

@@ -214,6 +214,24 @@ Para que los asistentes escuchen la mezcla en su celular **sin internet ni servi
 - Si los celulares no abren la página: comprueba que estén en la misma Wi-Fi (no en datos móviles) y que el cortafuegos de la computadora permita el puerto. Algunas redes de hoteles o «Wi-Fi de invitados» aíslan a los dispositivos entre sí; ahí no funciona.
 - Puedes tener la radio local y la transmisión a Icecast/SHOUTcast al mismo tiempo. Desde la línea de comandos, `--radio` la enciende al abrir.
 
+## 5 sexies quinquies. Pide-MX (el público pide canciones con QR)
+Los invitados buscan en **tu** música desde su celular y piden canciones; tú decides qué suena. Sin internet, sin apps ni cuentas.
+1. Abre la pestaña **🙋 Pide-MX** (en la interfaz táctil: **⋯ Más → 🙋 Pide-MX**).
+2. Escribe el título que verán en el celular (p. ej. «Boda de Ana y Luis») y, si quieres, cambia el puerto (8090).
+3. Pulsa **ENCENDER PIDE-MX** y muestra el **código QR** (en una pantalla, impreso en las mesas o en la pantalla del público).
+4. Quien esté **en la misma Wi-Fi** lo escanea, escribe su nombre (opcional), busca por título o artista y toca **Pedir**. Puede votar ♥ por lo que pidieron otros; si pide algo que ya está en la lista, cuenta como voto.
+5. En tu lista aparecen las peticiones ordenadas por votos, con quién la pidió y su mensaje. Para cada una:
+   - **SIGUIENTE**: entra al Automix como la próxima canción. **+ COLA**: al final del Automix. **A** / **B**: la carga en ese deck.
+   - **✕**: la rechaza (sólo quien la pidió lo ve).
+   - Las canciones que **no están en tu biblioteca** (texto libre, marcadas con ✍) se **ACEPTAN** y se marcan como **TOCADA** a mano.
+   - Cuando una petición suena en un deck, se marca sola como **tocada** y el público lo ve.
+- **PAUSAR PETICIONES**: el público ya no puede pedir (sí votar); útil durante el vals o los discursos.
+- **TEXTO LIBRE**: permite o no pedir canciones que no tienes.
+- **DIRECTO AL AUTOMIX**: cada petición que sí tienes entra sola al final del Automix, sin que la aceptes.
+- **MÁX.**: cuántas peticiones puede tener esperando cada persona (1, 2, 3 o 5). Además hay que esperar 30 s entre una petición y otra, para evitar abusos.
+- En la barra superior, **🙋 PIDE · n** indica cuántas esperan. El público nunca ve las rutas de tus archivos, sólo título, artista y duración.
+- Funciona junto con la radio local (cada una tiene su propio QR y puerto). Desde la línea de comandos, `--requests` lo enciende al abrir.
+
 ## 5 septies. Interfaz táctil (teléfono, tableta y TV Box)
 En Android se abre directamente la **interfaz táctil**. En la computadora puedes probarla con el botón **📱 TÁCTIL** de la barra superior; para volver, **⋯ Más → 🖥 Escritorio**. La elección se recuerda.
 - **Pestañas de abajo**: **🎛 Decks**, **🎵 Música**, **🔁 Automix**, **🥁 Pads** (sampler), **🎤 Karaoke** y **⋯ Más** (video, en vivo, grabar, pantalla del público, MIDI y cambio a escritorio). La barra superior muestra AUTO, REC y EN VIVO cuando están activos (tócalos para ir a su panel).

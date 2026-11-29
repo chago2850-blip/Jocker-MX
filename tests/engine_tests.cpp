@@ -21,6 +21,7 @@
 #include "broadcast/Broadcaster.h"
 #include "broadcast/Encoders.h"
 #include "broadcast/LocalRadio.h"
+#include "requests/RequestServer.h"
 #include "ui/QrItem.h"
 #include "visuals/Spectrum.h"
 #include "visuals/VisualRenderer.h"
@@ -2325,6 +2326,113 @@ int main(int argc, char** argv) {
             CHECK(!mc.on() && !mc.capturing(), "al cerrar el micrófono se libera la entrada");
             qunsetenv("JX_FAKE_MIC");
         }
+    }
+
+    std::printf("\n[27] Pide-MX: peticiones del público\n");
+    {
+        jx::RequestServer rs;
+        qint64 clock = 1'000'000;
+        rs.setClock([&]() { return clock; });
+        rs.setSearch([](const QString& q, int limit) {
+            QList<jx::RequestServer::Track> all = {
+                {11, "/musica/sube.mp3", "Sube", "Jocker", 200, 126},
+                {12, "/musica/baja.mp3", "Baja <b>", "Los Ñ", 185, 98},
+                {13, "/musica/canción.mp3", "Canción", "Árbol", 230, 120}};
+            QList<jx::RequestServer::Track> out;
+            for (const auto& t : all)
+                if (t.title.contains(q, Qt::CaseInsensitive) || t.artist.contains(q, Qt::CaseInsensitive)) out << t;
+            return out.mid(0, limit);
+        });
+        jx::RequestServer::Config cfg;
+        cfg.port = 0;
+        cfg.name = "Boda <Ana>";
+        cfg.maxPending = 2;
+        cfg.cooldownSec = 30;
+        QString err;
+        CHECK(rs.start(cfg, &err) && rs.port() > 0, "servidor de peticiones en el puerto %d %s", rs.port(), qPrintable(err));
+        rs.setNowPlaying("Jocker - Sube");
+        auto http = [&](const QByteArray& method, const QByteArray& path, const QByteArray& guest = {}, const QByteArray& body = {}) {
+            QTcpSocket s;
+            s.connectToHost(QHostAddress::LocalHost, quint16(rs.port()));
+            s.waitForConnected(3000);
+            QByteArray req = method + " " + path + " HTTP/1.1\r\nHost: x\r\n";
+            if (!guest.isEmpty()) req += "X-Guest: " + guest + "\r\n";
+            if (!body.isEmpty()) req += "Content-Type: application/json\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n";
+            req += "\r\n";
+            // El cuerpo llega en otro paquete, como pasa a veces en la red real
+            s.write(req);
+            s.flush();
+            pump(30);
+            if (!body.isEmpty()) s.write(body);
+            QByteArray r;
+            QElapsedTimer t; t.start();
+            while (t.elapsed() < 3000) {
+                pump(10);
+                if (s.waitForReadyRead(20)) r += s.readAll();
+                if (s.state() != QAbstractSocket::ConnectedState) { r += s.readAll(); break; }
+            }
+            return r;
+        };
+        auto bodyJson = [](const QByteArray& r) { return QJsonDocument::fromJson(r.mid(r.indexOf("\r\n\r\n") + 4)).object(); };
+
+        const QByteArray page = http("GET", "/");
+        CHECK(page.startsWith("HTTP/1.0 200 OK") && page.contains("text/html") && page.contains("Boda &lt;Ana&gt;") &&
+              page.contains("/api/search") && !page.contains("%1"), "página para el celular (título escapado)");
+        const QJsonObject st = bodyJson(http("GET", "/api/status"));
+        CHECK(st.value("open").toBool() && st.value("now").toString() == "Jocker - Sube" && st.value("allowText").toBool(), "estado: abierto y qué suena");
+        const QJsonArray found = bodyJson(http("GET", "/api/search?q=sub", "aaaaaaaa1")).value("results").toArray();
+        CHECK(found.size() == 1 && found[0].toObject().value("title").toString() == "Sube" && found[0].toObject().value("id").toString() == "11" &&
+              !http("GET", "/api/search?q=sub").contains("/musica/"), "búsqueda: devuelve la pista sin revelar rutas");
+        http("GET", "/api/search?q=a", "aaaaaaaa1");   // el público "ve" las tres
+
+        QJsonObject r1 = bodyJson(http("POST", "/api/request", "aaaaaaaa1", R"({"track":"11","name":"Ana","message":"¡para los novios!"})"));
+        CHECK(r1.value("ok").toBool() && r1.value("position").toInt() == 1, "pedir una canción de la biblioteca (lugar %d)", r1.value("position").toInt());
+        QJsonObject r2 = bodyJson(http("POST", "/api/request", "aaaaaaaa1", R"({"track":"12"})"));
+        CHECK(!r2.value("ok").toBool() && r2.value("error").toString().contains("Espera"), "hay que esperar entre peticiones: «%s»",
+              qPrintable(r2.value("error").toString()));
+        clock += 31'000;
+        r2 = bodyJson(http("POST", "/api/request", "aaaaaaaa1", R"({"text":"  La   Bamba – Ritchie Valens "})"));
+        CHECK(r2.value("ok").toBool(), "pedir una canción que no está en la biblioteca (texto libre)");
+        clock += 31'000;
+        QJsonObject r3 = bodyJson(http("POST", "/api/request", "aaaaaaaa1", R"({"track":"13"})"));
+        CHECK(!r3.value("ok").toBool() && r3.value("error").toString().contains("2 peticiones"), "límite de peticiones pendientes por persona");
+        // Otro invitado pide la misma: cuenta como voto y sube en la lista
+        QJsonObject r4 = bodyJson(http("POST", "/api/request", "bbbbbbbb2", R"({"text":"la bamba - ritchie valens"})"));
+        CHECK(r4.value("ok").toBool() && r4.value("id").toInt() == r2.value("id").toInt() && rs.find(r2.value("id").toInt())->votes() == 2,
+              "pedir otra vez la misma suma un voto (sin acentos ni mayúsculas)");
+        QJsonObject v = bodyJson(http("POST", "/api/vote", "cccccccc3", "{\"id\":" + QByteArray::number(r2.value("id").toInt()) + "}"));
+        QJsonObject v2 = bodyJson(http("POST", "/api/vote", "cccccccc3", "{\"id\":" + QByteArray::number(r2.value("id").toInt()) + "}"));
+        CHECK(v.value("ok").toBool() && !v2.value("ok").toBool(), "un voto por persona");
+        QList<jx::RequestServer::Request> list = rs.requests();
+        CHECK(list.size() == 2 && list[0].votes() == 3 && list[0].trackId == 0 && list[0].title == "La Bamba – Ritchie Valens",
+              "la más votada va primero (%d votos)", list.value(0).votes());
+        const QJsonArray q1 = bodyJson(http("GET", "/api/queue", "aaaaaaaa1")).value("requests").toArray();
+        CHECK(q1.size() == 2 && q1[1].toObject().value("mine").toBool() && q1[1].toObject().value("by").toString() == "Ana", "lista pública: marca las mías");
+        CHECK(bodyJson(http("POST", "/api/request", "dddddddd4", R"({"track":"999"})")).value("error").toString().contains("biblioteca") &&
+              !bodyJson(http("POST", "/api/request", "dddddddd4", "no es json")).value("ok").toBool(), "pistas inventadas o datos rotos: rechazados");
+
+        // Lado del DJ
+        const int sube = r1.value("id").toInt();
+        rs.setStatus(sube, jx::RequestServer::Status::Accepted);
+        CHECK(rs.markPlayed("/musica/sube.mp3") == 1 && rs.find(sube)->status == jx::RequestServer::Status::Played,
+              "al sonar en un deck se marca como tocada");
+        rs.setStatus(r2.value("id").toInt(), jx::RequestServer::Status::Rejected);
+        const QJsonArray q2 = bodyJson(http("GET", "/api/queue", "bbbbbbbb2")).value("requests").toArray();
+        const QJsonArray q3 = bodyJson(http("GET", "/api/queue", "aaaaaaaa1")).value("requests").toArray();
+        CHECK(q2.size() == 1 && q3.size() == 2, "las rechazadas sólo las ve quien las pidió (%d / %d)", int(q2.size()), int(q3.size()));
+        rs.setOpen(false);
+        CHECK(bodyJson(http("POST", "/api/request", "eeeeeeee5", R"({"track":"12"})")).value("error").toString().contains("no está recibiendo"),
+              "con las peticiones en pausa no entran nuevas");
+        rs.setOpen(true);
+        rs.clearFinished();
+        CHECK(rs.requests().isEmpty() && rs.pendingCount() == 0, "limpiar tocadas y rechazadas");
+        jx::RequestServer::Config noText = cfg;
+        noText.allowText = false;
+        rs.setConfig(noText);
+        CHECK(!bodyJson(http("POST", "/api/request", "ffffffff6", R"({"text":"algo"})")).value("ok").toBool(), "texto libre desactivado");
+        CHECK(http("GET", "/nada").startsWith("HTTP/1.0 404") && http("DELETE", "/").startsWith("HTTP/1.0 405"), "rutas y métodos desconocidos");
+        rs.stop();
+        CHECK(!rs.running() && rs.port() == 0, "detener Pide-MX");
     }
 
     const QByteArray extra = qgetenv("JX_EXTRA_AUDIO");

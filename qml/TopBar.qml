@@ -2,6 +2,7 @@
 import QtQuick
 import JockerMX
 import QtQuick.Layouts
+import QtQuick.Controls
 
 Rectangle {
     id: root
@@ -29,6 +30,17 @@ Rectangle {
             radius: 6
             color: Qt.rgba(0.33, 0.88, 0.54, 0.15); border.color: Theme.green
             Text { id: rTxt; anchors.centerIn: parent; text: "📻 RADIO · " + radio.listeners; color: Theme.green; font.pixelSize: 11; font.weight: Font.Black }
+        }
+        Rectangle {     // Pide-MX: peticiones del público esperando
+            visible: requests.running
+            Layout.preferredHeight: 28; Layout.preferredWidth: pTxt.implicitWidth + 20
+            radius: 6
+            color: requests.pendingCount > 0 ? Qt.rgba(1, 0.18, 0.55, 0.18) : "transparent"
+            border.color: Theme.magenta
+            Text { id: pTxt; anchors.centerIn: parent; text: "🙋 PIDE · " + requests.pendingCount; color: Theme.magenta; font.pixelSize: 11; font.weight: Font.Black }
+            ToolTip.visible: pMa.containsMouse && requests.lastText.length > 0
+            ToolTip.text: "Última: " + requests.lastText
+            MouseArea { id: pMa; anchors.fill: parent; hoverEnabled: true }
         }
         Rectangle {     // Micrófono (clic: abrir/cerrar)
             Layout.preferredHeight: 28; Layout.preferredWidth: micTxt.implicitWidth + 20

@@ -98,6 +98,7 @@ Las fases se solapan; la columna "Meses" indica la ventana principal.
 - Ableton Link, JACK/PipeWire, micrófono con *talkover*, line-in con análisis en vivo.
   - ✅ **0.19.0-dev**: micrófono del DJ con talkover automático, filtro de graves, compuerta de ruido, compresor, eco y destinos (bocinas / transmisión).
 - **Jocker Remote** (Android + PWA) y **Pide-MX** (peticiones del público con QR).
+  - ✅ **0.20.0-dev**: Pide-MX integrado: servidor en la red local con QR, búsqueda en la biblioteca desde el celular, texto libre, votos, límite por persona y espera entre peticiones, pausa, aceptar al Automix o a un deck, rechazar y marcado automático al sonar. Pendiente: mensajes/dedicatorias en la pantalla del público, propinas por enlace externo y Jocker Remote.
 - DMX: OS2L, Art-Net, sACN.
 
 ### F10 · Inteligencia artificial avanzada (meses 16-21)

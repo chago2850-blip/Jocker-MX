@@ -20,6 +20,25 @@ Mixer::Mixer(AudioEngine* engine, QList<DeckController*> decks, QObject* parent)
     m_engine->externalMixer.store(st.value("mixer/external", false).toBool() && m_engine->outputChannels() >= 4);
 }
 
+int Mixer::audioPeriod() const { return m_engine->blockSize(); }
+
+void Mixer::refreshAudioDevices() {
+    m_audioDevices = AudioEngine::playbackDevices();
+    emit audioChanged();
+}
+
+bool Mixer::setAudioOutput(const QString& device, int period) {
+    const bool ok = m_engine->restart(device, period);
+    QSettings st;
+    st.setValue("audio/device", device);
+    st.setValue("audio/period", period);
+    if (m_engine->outputChannels() < 4) m_engine->externalMixer.store(false);
+    m_audioDevices = AudioEngine::playbackDevices();
+    emit audioChanged();
+    emit changed();
+    return ok && m_engine->deviceName() == (device.isEmpty() ? m_engine->deviceName() : device);
+}
+
 void Mixer::setCrossfaderCurve(int c) {
     c = std::clamp(c, 0, 2);
     if (c == crossfaderCurve()) return;

@@ -10,6 +10,7 @@
 #include "Sampler.h"
 
 #include <QString>
+#include <QStringList>
 #include <atomic>
 #include <memory>
 #include <vector>
@@ -46,7 +47,9 @@ public:
     explicit AudioEngine(int numDecks = 2);
     ~AudioEngine();
 
-    bool start();          // abre el dispositivo por defecto (o el nulo si no hay audio)
+    bool start(const QString& device = {}, int periodFrames = 256);   // vacío = el del sistema (o el nulo si no hay audio)
+    bool restart(const QString& device, int periodFrames);            // cambia de tarjeta sin cerrar la app
+    static QStringList playbackDevices();                             // nombres de las salidas de audio
     void stop();
     void prepareOffline(double sampleRate, int outChannels = 2);   // pruebas / render sin dispositivo
 

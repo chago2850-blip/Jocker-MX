@@ -33,6 +33,7 @@
 #include <QQuickWindow>
 #include <QKeyEvent>
 #include <QTimer>
+#include <QSettings>
 #ifdef Q_OS_ANDROID
 #include <QtCore/private/qandroidextras_p.h>
 #include <QJniObject>
@@ -65,7 +66,7 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optShot("screenshot", "Guardar captura de la ventana y salir", "png");
     QCommandLineOption optWait("wait", "Milisegundos antes de la captura", "ms", "2500");
     QCommandLineOption optLib("library", "Carpeta de música para el navegador", "carpeta");
-    QCommandLineOption optPanel("panel", "Abrir un panel al iniciar (midi, sampler, automix, programacion, karaoke, video, camara, envivo, radio, videovivo, mic, pide, asistente, dvs, atajos)", "nombre");
+    QCommandLineOption optPanel("panel", "Abrir un panel al iniciar (midi, sampler, automix, programacion, karaoke, video, camara, envivo, radio, videovivo, mic, pide, asistente, dvs, atajos, audio)", "nombre");
     QCommandLineOption optQueue("queue", "Agregar un archivo a la cola de Automix (se puede repetir)", "archivo");
     QCommandLineOption optAutomix("automix", "Encender el Automix al iniciar");
     QCommandLineOption optBroadcast("broadcast", "Salir en vivo al iniciar (con la configuración guardada)");
@@ -100,7 +101,7 @@ int main(int argc, char* argv[]) {
     if (!jx::LibraryDb::open()) qWarning("No se pudo abrir la base de datos de la biblioteca.");
 
     jx::AudioEngine engine(4);   // A y B siempre; C y D al activar 4 decks
-    if (!engine.start()) qWarning("Sin dispositivo de audio: la interfaz funcionará en silencio.");
+    if (!engine.start(QSettings().value("audio/device").toString(), QSettings().value("audio/period", 256).toInt())) qWarning("Sin dispositivo de audio: la interfaz funcionará en silencio.");
 
     jx::DeckController deckA(&engine, 0), deckB(&engine, 1);
     deckA.setPartner(&deckB);

@@ -24,7 +24,7 @@ class Mixer : public QObject {
     Q_PROPERTY(bool layerC READ layerC WRITE setLayerC NOTIFY layersChanged)   // con 4 decks: el lado izquierdo muestra/controla C
     Q_PROPERTY(bool layerD READ layerD WRITE setLayerD NOTIFY layersChanged)   // el lado derecho muestra/controla D
     Q_PROPERTY(bool externalMixer READ externalMixer WRITE setExternalMixer NOTIFY changed)   // cada deck a su propia salida
-    Q_PROPERTY(bool externalMixerAvailable READ externalMixerAvailable CONSTANT)
+    Q_PROPERTY(bool externalMixerAvailable READ externalMixerAvailable NOTIFY audioChanged)
     Q_PROPERTY(double masterVolume READ masterVolume WRITE setMasterVolume NOTIFY changed)
     Q_PROPERTY(double cueMix READ cueMix WRITE setCueMix NOTIFY changed)
     Q_PROPERTY(double headphoneVolume READ headphoneVolume WRITE setHeadphoneVolume NOTIFY changed)
@@ -32,13 +32,13 @@ class Mixer : public QObject {
     Q_PROPERTY(double levelL READ levelL NOTIFY levelsChanged)
     Q_PROPERTY(double levelR READ levelR NOTIFY levelsChanged)
     Q_PROPERTY(bool limiting READ limiting NOTIFY levelsChanged)
-    Q_PROPERTY(QString deviceName READ deviceName CONSTANT)
-    Q_PROPERTY(QString backend READ backend CONSTANT)
-    Q_PROPERTY(double sampleRate READ sampleRate CONSTANT)
-    Q_PROPERTY(int outputChannels READ outputChannels CONSTANT)
-    Q_PROPERTY(double latencyMs READ latencyMs CONSTANT)
-    Q_PROPERTY(bool noAudioDevice READ noAudioDevice CONSTANT)
-    Q_PROPERTY(bool headphonesAvailable READ headphonesAvailable CONSTANT)
+    Q_PROPERTY(QString deviceName READ deviceName NOTIFY audioChanged)
+    Q_PROPERTY(QString backend READ backend NOTIFY audioChanged)
+    Q_PROPERTY(double sampleRate READ sampleRate NOTIFY audioChanged)
+    Q_PROPERTY(int outputChannels READ outputChannels NOTIFY audioChanged)
+    Q_PROPERTY(double latencyMs READ latencyMs NOTIFY audioChanged)
+    Q_PROPERTY(bool noAudioDevice READ noAudioDevice NOTIFY audioChanged)
+    Q_PROPERTY(bool headphonesAvailable READ headphonesAvailable NOTIFY audioChanged)
 
 public:
     Mixer(AudioEngine* engine, QList<DeckController*> decks, QObject* parent = nullptr);
@@ -50,6 +50,12 @@ public:
     QStringList curveNames() const;
     int deckCount() const { return m_deckCount; }
     Q_INVOKABLE void setDeckCount(int n);
+    Q_PROPERTY(QStringList audioDevices READ audioDevices NOTIFY audioChanged)
+    Q_PROPERTY(int audioPeriod READ audioPeriod NOTIFY audioChanged)            // cuadros por bloque (latencia)
+    QStringList audioDevices() const { return m_audioDevices; }
+    int audioPeriod() const;
+    Q_INVOKABLE void refreshAudioDevices();
+    Q_INVOKABLE bool setAudioOutput(const QString& device, int period);         // cambia de tarjeta al momento y lo recuerda
     bool layerC() const { return m_deckCount == 4 && m_layer[0]; }
     void setLayerC(bool v) { if (v != m_layer[0]) { m_layer[0] = v; emit layersChanged(); } }
     bool layerD() const { return m_deckCount == 4 && m_layer[1]; }
@@ -83,6 +89,7 @@ signals:
     void changed();
     void levelsChanged();
     void layersChanged();
+    void audioChanged();
 
 private:
     void tick();
@@ -92,6 +99,7 @@ private:
     double m_l = 0, m_r = 0;
     bool m_limiting = false;
     int m_deckCount = 2;
+    QStringList m_audioDevices;
     bool m_layer[2] = {false, false};
 };
 

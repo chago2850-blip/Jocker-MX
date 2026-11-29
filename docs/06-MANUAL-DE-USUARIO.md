@@ -1,7 +1,14 @@
-# 06 · Manual de usuario — Jocker-MX 0.15.0-dev
+# 06 · Manual de usuario — Jocker-MX 1.0
+
+## 0. Instalar
+Descarga el archivo de tu sistema en [Releases](https://github.com/chago2850-blip/Jocker-MX/releases):
+- **Windows 10/11**: instalador `.exe` (o `.zip` portátil). Si Windows muestra «Windows protegió su PC», pulsa **Más información → Ejecutar de todas formas** (pasa mientras el instalador no tenga firma digital).
+- **macOS 12+**: `.dmg`; arrastra Jocker-MX a Aplicaciones. Si macOS no la deja abrir, ve a *Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos*.
+- **Linux**: `.deb` (Ubuntu/Debian: `sudo apt install ./jocker-mx_*.deb`) o `.rpm` (Fedora: `sudo dnf install ./jocker-mx-*.rpm`).
+- **Android 9+**: `.apk` (permite instalar apps de orígenes desconocidos).
 
 ## 1. Primer arranque
-1. Abre **Jocker-MX**. En la barra superior verás tu tarjeta de sonido, la frecuencia, la latencia y el número de canales de salida.
+1. Abre **Jocker-MX**. En la barra superior verás tu tarjeta de sonido, la frecuencia, la latencia y el número de canales de salida. **Haz clic ahí (🔊)** para elegir otra tarjeta (por ejemplo la de tu controlador, para usar sus audífonos) y el tamaño de bloque: menos latencia responde más rápido al scratch; si oyes cortes o chasquidos, súbelo. Se aplica al momento y se recuerda.
 2. Pulsa **📁 Carpeta** (abajo) y elige dónde está tu música. Se aceptan **MP3, WAV, FLAC, OGG, AAC/M4A y AIFF**.
 3. Carga una pista con los botones **A** o **B** de cada fila, con **doble clic** (va al deck libre) o **arrastrándola** sobre un deck. También puedes arrastrar archivos desde el explorador de tu sistema.
 4. Al cargar, la pista se **analiza** (BPM, beatgrid y forma de onda). El BPM queda guardado y aparece en el navegador.
@@ -319,10 +326,10 @@ Usa tus tocadiscos o CDJ con discos de control para mover las pistas de Jocker-M
 - **Controla el deck**: desactívalo para usar ese deck con el ratón o el controlador mientras el otro va con vinilo. Un tocadiscos sin disco no toma el control de su deck.
 - Desde la línea de comandos, `--dvs` lo enciende al abrir y `--panel dvs` abre esta pestaña.
 
-## Android (alfa)
+## Android
 - Instala el archivo `.apk` (Ajustes → permitir instalar apps de orígenes desconocidos para tu navegador o administrador de archivos).
 - Al abrirla por primera vez, acepta el permiso de **música y audio**; la biblioteca usa la carpeta **Music** del dispositivo.
-- La interfaz es la misma del escritorio: se ve mejor en **tableta en horizontal**; en teléfono puedes desplazarla hacia arriba y abajo. Una interfaz táctil dedicada llegará más adelante.
+- Se abre con la **interfaz táctil** (ver sección 5 septies), en teléfono, tableta o TV Box.
 - Las grabaciones se guardan en la carpeta privada de la app.
 
 ## 8. Atajos de teclado
@@ -359,9 +366,14 @@ La interfaz está en **español** e **inglés**. Al abrirla por primera vez usa 
 El cambio es inmediato y se recuerda. Algunos datos que ya estaban en pantalla (por ejemplo el nombre de la tonalidad de una pista cargada) se actualizan al cargar la siguiente pista.
 
 ## 9. Solución de problemas
-- **"Sin dispositivo de audio"**: el sistema no encontró tarjeta de sonido; la interfaz funciona pero en silencio. Conecta una salida de audio y reinicia la app.
+- **"Sin dispositivo de audio"**: el sistema no encontró tarjeta de sonido; la interfaz funciona pero en silencio. Conecta una salida de audio y elígela con un clic en 🔊 (barra superior).
+- **Se oyen cortes o chasquidos**: clic en 🔊 y sube el bloque (512 o 1024). Cierra otros programas pesados; en Windows, usa el plan de energía «Alto rendimiento».
+- **No oigo los audífonos del controlador**: clic en 🔊 y elige la tarjeta del controlador; si tiene 4 salidas, los audífonos salen por 3-4 (aparece 🎧). Con tarjetas estéreo usa **SPLIT** y un cable divisor.
+- **El controlador no responde**: comprueba que el botón **MIDI** de arriba esté verde (si no, desconéctalo, vuelve a conectarlo y espera unos segundos). Si la plantilla beta no mueve algún control, asígnalo con **Aprender**.
+- **El DVS no tiene señal**: revisa que el tocadiscos esté en la entrada correcta, sube la ganancia de la tarjeta y, si la pista va al revés, usa **Invertir izquierda/derecha**.
+- **Los celulares no abren Pide-MX o la radio**: deben estar en la misma Wi-Fi que la computadora (no en datos móviles) y el cortafuegos debe permitir el puerto (8090 y 8000).
 - **Una pista no carga**: se leen MP3, WAV, FLAC, OGG, AAC/M4A y AIFF. Los archivos con protección de copia (DRM, p. ej. compras antiguas de iTunes o descargas de Apple Music/Spotify) no se pueden abrir. En Linux, AAC/M4A requiere las bibliotecas de FFmpeg (se instalan con el paquete). En Android, por ahora, sólo MP3, WAV, FLAC y OGG.
 - **macOS dice que no puede abrir la app**: intenta abrirla una vez, luego ve a *Ajustes del Sistema → Privacidad y seguridad* y pulsa **Abrir de todos modos** (pasa con las compilaciones que no están notarizadas por Apple; las oficiales lo estarán en cuanto el proyecto configure sus certificados).
 
-## 10. Próximamente
-Más efectos, guardar stems en disco, video y karaoke, transmisión en vivo e interfaz táctil para teléfono. Ver el [plan de trabajo](04-PLAN-DE-TRABAJO.md).
+## 10. Después de la 1.0
+Probar las plantillas beta con cada controlador real y agregar más (capas SHIFT, controladores HID como Traktor y Rane), DVS en modo absoluto, más efectos, guardar stems en disco y transcripción automática de letras. Ver el [plan de trabajo](04-PLAN-DE-TRABAJO.md).

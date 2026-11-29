@@ -47,18 +47,51 @@ AudioEngine::AudioEngine(int numDecks) {
 
 AudioEngine::~AudioEngine() { m_recorder.stop(); stop(); }
 
-bool AudioEngine::start() {
+QStringList AudioEngine::playbackDevices() {
+    QStringList out;
+    ma_context ctx;
+    if (ma_context_init(nullptr, 0, nullptr, &ctx) != MA_SUCCESS) return out;
+    ma_device_info* infos = nullptr;
+    ma_uint32 count = 0;
+    if (ma_context_get_devices(&ctx, &infos, &count, nullptr, nullptr) == MA_SUCCESS)
+        for (ma_uint32 i = 0; i < count; ++i) out << QString::fromUtf8(infos[i].name);
+    ma_context_uninit(&ctx);
+    out.removeDuplicates();
+    return out;
+}
+
+bool AudioEngine::restart(const QString& device, int periodFrames) {
+    stop();   // la grabación sigue: escribe desde su propio hilo y no depende del dispositivo
+    m_null = false;
+    if (start(device, periodFrames)) return true;
+    return start({}, 256);   // si la tarjeta elegida falla, vuelve a la del sistema
+}
+
+bool AudioEngine::start(const QString& device, int periodFrames) {
     if (m_dev) return true;
     m_ctx = new ma_context;
     m_dev = new ma_device;
+    const bool firstStart = m_deviceName.isEmpty();
+    const QByteArray wanted = device.toUtf8();
 
     auto tryInit = [&](const ma_backend* backends, ma_uint32 count) -> bool {
         if (ma_context_init(backends, count, nullptr, m_ctx) != MA_SUCCESS) return false;
         ma_device_config cfg = ma_device_config_init(ma_device_type_playback);
+        // Tarjeta elegida por nombre (si no aparece, la del sistema)
+        ma_device_id chosen{};
+        bool haveId = false;
+        if (!wanted.isEmpty()) {
+            ma_device_info* infos = nullptr;
+            ma_uint32 n = 0;
+            if (ma_context_get_devices(m_ctx, &infos, &n, nullptr, nullptr) == MA_SUCCESS)
+                for (ma_uint32 i = 0; i < n && !haveId; ++i)
+                    if (wanted == infos[i].name) { chosen = infos[i].id; haveId = true; }
+        }
+        if (haveId) cfg.playback.pDeviceID = &chosen;
         cfg.playback.format = ma_format_f32;
         cfg.playback.channels = 0;            // canales nativos (4+ habilita audífonos)
-        cfg.sampleRate = 0;                   // frecuencia nativa
-        cfg.periodSizeInFrames = 256;
+        cfg.sampleRate = firstStart ? 0 : static_cast<ma_uint32>(m_sr);   // al cambiar de tarjeta se conserva (las pistas ya están a esa frecuencia)
+        cfg.periodSizeInFrames = static_cast<ma_uint32>(std::clamp(periodFrames, 64, 4096));
         cfg.performanceProfile = ma_performance_profile_low_latency;
         cfg.dataCallback = dataCallback;
         cfg.pUserData = this;

@@ -11,6 +11,7 @@ Rectangle {
     property int fontSize: 12
     property bool bold: true
     property bool enabledLook: true
+    property bool elideText: false   // textos largos (p. ej. nombres de tarjetas de sonido)
     signal clicked()
     signal pressed()
     signal released()
@@ -38,6 +39,8 @@ Rectangle {
         font.pixelSize: root.fontSize
         font.weight: root.bold ? Font.DemiBold : Font.Normal
         font.letterSpacing: 0.5
+        width: root.elideText ? Math.min(implicitWidth, root.width - 8) : implicitWidth
+        elide: root.elideText ? Text.ElideRight : Text.ElideNone
     }
     MouseArea {
         id: area

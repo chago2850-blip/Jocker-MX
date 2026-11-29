@@ -685,5 +685,11 @@
  "Cambiar idioma (español / inglés)": "Switch language (Spanish / English)",
  "Esta ayuda": "This help",
  "ATAJOS DE TECLADO": "KEYBOARD SHORTCUTS",
- "Con 4 decks, los atajos actúan sobre los decks que se ven.": "With 4 decks, shortcuts act on the decks on screen."
+ "Con 4 decks, los atajos actúan sobre los decks que se ven.": "With 4 decks, shortcuts act on the decks on screen.",
+ "SALIDA DE AUDIO": "AUDIO OUTPUT",
+ "No se encontraron salidas de audio.": "No audio outputs found.",
+ "BLOQUE (LATENCIA)": "BUFFER (LATENCY)",
+ "Menos latencia responde más rápido al scratch; si se oyen cortes o chasquidos, sube el bloque. Elige la tarjeta de tu controlador para usar sus audífonos (4 salidas).": "Lower latency makes scratching more responsive; if you hear dropouts or clicks, raise the buffer. Pick your controller's sound card to use its headphone output (4 outputs).",
+ "APLICAR": "APPLY",
+ "CERRAR": "CLOSE"
 }

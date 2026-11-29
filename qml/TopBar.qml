@@ -10,6 +10,8 @@ Rectangle {
     implicitHeight: 48
     color: Theme.bg2
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
+    AudioSettings { id: audioPopup; x: root.width - width - 10; y: root.height + 4 }
+    Component.onCompleted: if (startupPanel === "audio") { mixer.refreshAudioDevices(); audioPopup.open() }
 
     RowLayout {
         anchors.fill: parent
@@ -173,9 +175,12 @@ Rectangle {
             Layout.preferredHeight: 26; Layout.preferredWidth: noDev.implicitWidth + 20
             Text { id: noDev; anchors.centerIn: parent; text: qsTr("Sin dispositivo de audio"); color: Theme.red; font.pixelSize: 11; font.weight: Font.DemiBold }
         }
-        Text {
-            text: (mixer.noAudioDevice ? "" : mixer.backend + " · ") + (mixer.sampleRate / 1000).toFixed(1) + qsTr(" kHz · ") + mixer.latencyMs.toFixed(1) + qsTr(" ms · ") + mixer.outputChannels + qsTr(" canales") + (mixer.headphonesAvailable ? " · 🎧" : "")
-            color: Theme.dim; font.pixelSize: 11
+        Text {     // clic = elegir la tarjeta de sonido y la latencia
+            id: audioInfo
+            text: "🔊 " + (mixer.noAudioDevice ? "" : mixer.backend + " · ") + (mixer.sampleRate / 1000).toFixed(1) + qsTr(" kHz · ") + mixer.latencyMs.toFixed(1) + qsTr(" ms · ") + mixer.outputChannels + qsTr(" canales") + (mixer.headphonesAvailable ? " · 🎧" : "")
+            color: audioMa.containsMouse ? Theme.text : Theme.dim; font.pixelSize: 11
+            MouseArea { id: audioMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: { mixer.refreshAudioDevices(); audioPopup.open() } }
         }
         Rectangle { width: 1; Layout.preferredHeight: 24; color: Theme.border }
         Column {     // VU maestro horizontal compacto

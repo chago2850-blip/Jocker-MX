@@ -230,6 +230,7 @@ Para que los asistentes escuchen la mezcla en su celular **sin internet ni servi
 - Se transmite lo mismo que sale por el master. Cada persona tiene unos segundos de retraso respecto a las bocinas (normal en cualquier radio por internet).
 - También funciona en VLC, en una bocina inteligente o en otra computadora: abre la dirección y agrega `stream.mp3` (o `stream.ogg` para Opus).
 - Si los celulares no abren la página: comprueba que estén en la misma Wi-Fi (no en datos móviles) y que el cortafuegos de la computadora permita el puerto. Algunas redes de hoteles o «Wi-Fi de invitados» aíslan a los dispositivos entre sí; ahí no funciona.
+- La página sale en el idioma del celular de cada persona (español o inglés).
 - Puedes tener la radio local y la transmisión a Icecast/SHOUTcast al mismo tiempo. Desde la línea de comandos, `--radio` la enciende al abrir.
 
 ## 5 sexies quinquies. Pide-MX (el público pide canciones con QR)
@@ -248,6 +249,7 @@ Los invitados buscan en **tu** música desde su celular y piden canciones; tú d
 - **DIRECTO AL AUTOMIX**: cada petición que sí tienes entra sola al final del Automix, sin que la aceptes.
 - **MÁX.**: cuántas peticiones puede tener esperando cada persona (1, 2, 3 o 5). Además hay que esperar 30 s entre una petición y otra, para evitar abusos.
 - En la barra superior, **🙋 PIDE · n** indica cuántas esperan. El público nunca ve las rutas de tus archivos, sólo título, artista y duración.
+- **Idioma**: la página sale en el idioma del celular de cada invitado (español, o inglés para todos los demás). Si dejas el título de fábrica «Pide tu canción», en inglés aparece «Request your song».
 - Funciona junto con la radio local (cada una tiene su propio QR y puerto). Desde la línea de comandos, `--requests` lo enciende al abrir.
 
 ## 5 sexies sexies. Asistente Jocker (qué tocar después y letras)
@@ -324,21 +326,31 @@ Usa tus tocadiscos o CDJ con discos de control para mover las pistas de Jocker-M
 - Las grabaciones se guardan en la carpeta privada de la app.
 
 ## 8. Atajos de teclado
+Pulsa **F1** (o `?`) para ver esta lista dentro de la app. Con 4 decks, los atajos de deck actúan sobre los decks que se ven (izquierda = A o C, derecha = B o D).
+
 | Tecla | Acción |
 |---|---|
-| `Q` / `P` | Play/pausa deck A / B |
-| `W` / `O` | Sync deck A / B |
-| `1 2 3 4` | Hot cues 1-4 del deck A |
-| `7 8 9 0` | Hot cues 1-4 del deck B |
-| `A` / `L` | Loop de 4 beats en A / B |
+| `Q` / `P` | Play/pausa deck izquierdo / derecho |
+| `W` / `O` | Sync |
+| `1 2 3 4` / `7 8 9 0` | Hot cues 1-4 (o tramos del slicer) del deck izquierdo / derecho |
+| `A` / `L` | Loop de 4 beats |
+| `E` / `I` | Reversa |
+| `S` / `K` | Slip |
+| `R` / `U` | Freno |
+| `Shift+R` / `Shift+U` | Backspin |
+| `Shift+S` / `Shift+K` | Pads: hot cues ↔ slicer |
+| `Shift+Q` / `Shift+O` | Acapella (sólo voz) |
+| `Shift+W` / `Shift+P` | Instrumental (sin voz) |
 | `←` / `→` | Mover el crossfader |
-| `Shift+←` / `Shift+→` | Con 4 decks: cambiar el lado izquierdo (A ↔ C) / derecho (B ↔ D). Los atajos de deck actúan sobre la capa visible |
+| `Shift+←` / `Shift+→` | Con 4 decks: cambiar el lado izquierdo (A ↔ C) / derecho (B ↔ D) |
 | `Z X C V B N M ,` | Pads 1-8 del sampler |
 | `Ctrl+R` | Iniciar / detener la grabación |
 | `Ctrl+M` | Encender / apagar el Automix |
-| `Ctrl+T` | Abrir/cerrar el micrófono |
-| `Ctrl+K` | Karaoke: siguiente cantante |
 | `Ctrl+Intro` | Automix: mezclar en el siguiente compás |
+| `Ctrl+K` | Karaoke: siguiente cantante |
+| `Ctrl+T` | Abrir/cerrar el micrófono |
+| `Ctrl+L` | Cambiar el idioma (español / inglés) |
+| `F1` | Ayuda de atajos |
 
 ## 8 bis. Idioma
 La interfaz está en **español** e **inglés**. Al abrirla por primera vez usa el idioma de tu sistema (si no es español, inglés). Para cambiarlo:

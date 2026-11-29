@@ -53,11 +53,62 @@ ApplicationWindow {
     Shortcut { sequence: "Right"; onActivated: mixer.crossfader = Math.min(1, mixer.crossfader + 0.1) }
     Shortcut { sequence: "Shift+Left"; onActivated: mixer.layerC = !mixer.layerC }
     Shortcut { sequence: "Shift+Right"; onActivated: mixer.layerD = !mixer.layerD }
+    Shortcut { sequence: "E"; onActivated: win.leftDeck.reverse = !win.leftDeck.reverse }
+    Shortcut { sequence: "I"; onActivated: win.rightDeck.reverse = !win.rightDeck.reverse }
+    Shortcut { sequence: "S"; onActivated: win.leftDeck.slip = !win.leftDeck.slip }
+    Shortcut { sequence: "K"; onActivated: win.rightDeck.slip = !win.rightDeck.slip }
+    Shortcut { sequence: "R"; onActivated: win.leftDeck.brake() }
+    Shortcut { sequence: "U"; onActivated: win.rightDeck.brake() }
+    Shortcut { sequence: "Shift+R"; onActivated: win.leftDeck.backspin() }
+    Shortcut { sequence: "Shift+U"; onActivated: win.rightDeck.backspin() }
+    Shortcut { sequence: "Shift+S"; onActivated: win.leftDeck.padMode = win.leftDeck.padMode === 1 ? 0 : 1 }
+    Shortcut { sequence: "Shift+K"; onActivated: win.rightDeck.padMode = win.rightDeck.padMode === 1 ? 0 : 1 }
+    Shortcut { sequence: "Ctrl+L"; onActivated: i18n.cycle() }
+    Shortcut { sequences: ["F1", "?"]; onActivated: shortcutHelp.visible ? shortcutHelp.close() : shortcutHelp.open() }
+
+    // Ayuda de atajos (F1)
+    Popup {
+        id: shortcutHelp
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(win.width - 40, 760); padding: 18
+        modal: true; focus: true
+        background: Rectangle { color: Theme.panel2; radius: 12; border.color: Theme.gold }
+        readonly property var rows: [
+            ["Q / P", qsTr("Play / pausa del deck izquierdo / derecho")], ["W / O", qsTr("Sync")],
+            ["1 2 3 4 / 7 8 9 0", qsTr("Hot cues 1-4 (o slicer)")], ["A / L", qsTr("Loop de 4 beats")],
+            ["E / I", qsTr("Reversa")], ["S / K", qsTr("Slip")], ["R / U", qsTr("Freno")],
+            ["Shift+R / Shift+U", qsTr("Backspin")], ["Shift+S / Shift+K", qsTr("Pads: hot cues ↔ slicer")],
+            ["Shift+Q / Shift+O", qsTr("Acapella")], ["Shift+W / Shift+P", qsTr("Instrumental")],
+            ["← / →", qsTr("Mover el crossfader")], ["Shift+← / Shift+→", qsTr("4 decks: cambiar A ↔ C / B ↔ D")],
+            ["Z X C V B N M ,", qsTr("Pads 1-8 del sampler")], ["Ctrl+R", qsTr("Grabar la mezcla")],
+            ["Ctrl+M", qsTr("Automix")], ["Ctrl+Intro", qsTr("Automix: mezclar ya")], ["Ctrl+K", qsTr("Karaoke: siguiente cantante")],
+            ["Ctrl+T", qsTr("Micrófono")], ["Ctrl+L", qsTr("Cambiar idioma (español / inglés)")], ["F1", qsTr("Esta ayuda")]
+        ]
+        ColumnLayout {
+            width: parent.width; spacing: 10
+            Text { text: qsTr("ATAJOS DE TECLADO"); color: Theme.gold; font.pixelSize: 14; font.weight: Font.Black; font.letterSpacing: 1 }
+            GridLayout {
+                Layout.fillWidth: true; columns: 4; columnSpacing: 14; rowSpacing: 6
+                Repeater {
+                    model: shortcutHelp.rows.length * 2
+                    Text {
+                        readonly property var row: shortcutHelp.rows[Math.floor(index / 2)]
+                        Layout.fillWidth: index % 2 === 1
+                        text: index % 2 === 0 ? row[0] : row[1]
+                        color: index % 2 === 0 ? Theme.cyan : Theme.text
+                        font.pixelSize: 12; font.weight: index % 2 === 0 ? Font.Bold : Font.Normal
+                        wrapMode: index % 2 === 1 ? Text.WordWrap : Text.NoWrap
+                    }
+                }
+            }
+            Text { text: qsTr("Con 4 decks, los atajos actúan sobre los decks que se ven."); color: Theme.faint; font.pixelSize: 11 }
+        }
+    }
 
     MidiDialog { id: midiDialog }
     Binding { target: stream; property: "transition"; value: Stage.videoTransition }
     Binding { target: stream; property: "fill"; value: Stage.videoFill }
-    Component.onCompleted: { if (startupPanel === "midi") midiDialog.open(); if (startupPanel === "dvs") { midiDialog.tab = 1; midiDialog.open() } if (startupAudience) Stage.audienceVisible = true }
+    Component.onCompleted: { if (startupPanel === "midi") midiDialog.open(); if (startupPanel === "atajos") shortcutHelp.open(); if (startupPanel === "dvs") { midiDialog.tab = 1; midiDialog.open() } if (startupAudience) Stage.audienceVisible = true }
 
     background: Rectangle {
         gradient: Gradient {

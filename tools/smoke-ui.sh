@@ -11,7 +11,7 @@ TMP="$(mktemp -d)"
 export XDG_CONFIG_HOME="$TMP/cfg" XDG_DATA_HOME="$TMP/data" HOME="$TMP"
 fail=0; runs=0
 for ui in escritorio tactil; do
-  for panel in "" midi sampler automix karaoke video envivo radio pide videovivo mic asistente dvs; do
+  for panel in "" midi sampler automix karaoke video envivo radio pide videovivo mic asistente dvs atajos; do
     for lang in es en; do
       runs=$((runs + 1))
       out="$(JX_LANG=$lang timeout 60 "$APP" --ui "$ui" ${panel:+--panel "$panel"} --wait 1200 --screenshot "$TMP/shot.png" 2>&1)"

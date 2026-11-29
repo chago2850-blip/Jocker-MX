@@ -372,21 +372,56 @@ QByteArray RequestServer::pageHtml(const QString& name) {
   footer { margin-top:24px; color:#6f6a92; font-size:.8rem; text-align:center; }
 </style></head><body><main>
 <header><img src="/logo.png" alt=""><div><h1>%1</h1><div class="now" id="now"></div></div></header>
-<div class="closed" id="closed">El DJ pausó las peticiones por ahora. Puedes votar por las que ya están en la lista.</div>
-<h2>TU NOMBRE (OPCIONAL)</h2>
-<input id="name" maxlength="30" placeholder="Para que el DJ sepa quién pidió" autocomplete="nickname">
-<h2>BUSCA TU CANCIÓN</h2>
-<input id="q" type="search" placeholder="Título o artista" autocomplete="off">
+<div class="closed" id="closed" data-t>El DJ pausó las peticiones por ahora. Puedes votar por las que ya están en la lista.</div>
+<h2 data-t>TU NOMBRE (OPCIONAL)</h2>
+<input id="name" maxlength="30" data-tp placeholder="Para que el DJ sepa quién pidió" autocomplete="nickname">
+<h2 data-t>BUSCA TU CANCIÓN</h2>
+<input id="q" type="search" data-tp placeholder="Título o artista" autocomplete="off">
 <div id="results"></div>
 <div id="free" style="display:none">
-  <h2>¿NO ESTÁ? ESCRÍBELA</h2>
-  <div class="row"><input id="text" maxlength="120" placeholder="Canción – artista"><button id="sendText">Pedir</button></div>
+  <h2 data-t>¿NO ESTÁ? ESCRÍBELA</h2>
+  <div class="row"><input id="text" maxlength="120" data-tp placeholder="Canción – artista"><button id="sendText" data-t>Pedir</button></div>
 </div>
-<h2>LA LISTA</h2>
-<div id="queue"><div class="empty">Todavía nadie ha pedido nada. ¡Sé el primero!</div></div>
-<footer>Pide-MX · Hecho con Jocker-MX · software libre</footer>
+<h2 data-t>LA LISTA</h2>
+<div id="queue"><div class="empty" data-t>Todavía nadie ha pedido nada. ¡Sé el primero!</div></div>
+<footer data-t>Pide-MX · Hecho con Jocker-MX · software libre</footer>
 </main><div class="toast" id="toast"></div>
 <script>
+// Idioma: el del teléfono de cada invitado (español o inglés); ?lang=en / ?lang=es lo fuerza
+const LANG = (new URLSearchParams(location.search).get('lang') || navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
+const EN = {
+  'El DJ pausó las peticiones por ahora. Puedes votar por las que ya están en la lista.': 'The DJ has paused requests for now. You can still vote for the ones already on the list.',
+  'TU NOMBRE (OPCIONAL)': 'YOUR NAME (OPTIONAL)', 'Para que el DJ sepa quién pidió': 'So the DJ knows who asked',
+  'BUSCA TU CANCIÓN': 'FIND YOUR SONG', 'Título o artista': 'Title or artist', '¿NO ESTÁ? ESCRÍBELA': 'NOT THERE? TYPE IT',
+  'Canción – artista': 'Song – artist', 'Pedir': 'Request', 'LA LISTA': 'THE LIST',
+  'Todavía nadie ha pedido nada. ¡Sé el primero!': 'Nobody has requested anything yet. Be the first!',
+  'Pide-MX · Hecho con Jocker-MX · software libre': 'Pide-MX · Made with Jocker-MX · free software',
+  'Sin conexión con el DJ': 'No connection to the DJ', 'No se pudo enviar': 'Could not send',
+  'No la encontramos en la música del DJ.': "We couldn't find it in the DJ's music.", '(sin título)': '(untitled)',
+  'Escribe la canción y el artista': 'Type the song and the artist', '♪ Suena: ': '♪ Now playing: ', 'pidió ': 'requested by ',
+  'pendiente': 'pending', 'aceptada': 'accepted', 'tocada': 'played', 'rechazada': 'declined',
+  'El DJ no está recibiendo peticiones en este momento': "The DJ isn't taking requests right now",
+  'Esa canción ya no está en la biblioteca': 'That song is no longer in the library', 'Elige una canción de la lista': 'Pick a song from the list',
+  'Esa petición ya no está en la lista': 'That request is no longer on the list', 'Ya votaste por esta': 'You already voted for this one',
+  'No existe esa petición': "That request doesn't exist",
+};
+const EN_RE = [
+  [/^¡Listo! Tu canción va en el lugar (\d+) de la lista$/, 'Done! Your song is number $1 on the list'],
+  [/^Ya tienes (\d+) peticiones esperando; espera a que suene alguna$/, 'You already have $1 requests waiting; wait until one plays'],
+  [/^Espera (\d+) s para pedir otra$/, 'Wait $1 s before requesting another'],
+];
+function t(s) {
+  if (LANG === 'es' || !s) return s;
+  if (EN[s]) return EN[s];
+  for (const [re, out] of EN_RE) if (re.test(s)) return s.replace(re, out);
+  return s;
+}
+document.documentElement.lang = LANG;
+document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.textContent));
+if (LANG === 'en' && document.querySelector('h1').textContent === 'Pide tu canción') {   // el nombre de fábrica
+  document.querySelector('h1').textContent = document.title = 'Request your song';
+}
+document.querySelectorAll('[data-tp]').forEach(e => e.placeholder = t(e.placeholder));
 const $ = (id) => document.getElementById(id);
 let guest = '';
 try { guest = localStorage.getItem('jxGuest') || ''; } catch (e) {}
@@ -397,7 +432,7 @@ if (!/^[A-Za-z0-9_-]{8,64}$/.test(guest)) {
 try { $('name').value = localStorage.getItem('jxName') || ''; } catch (e) {}
 $('name').addEventListener('change', () => { try { localStorage.setItem('jxName', $('name').value); } catch (e) {} });
 const H = { 'X-Guest': guest, 'Content-Type': 'application/json' };
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3500); }
+function toast(msg) { const b = $('toast'); b.textContent = t(msg); b.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => b.style.display = 'none', 3500); }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 function fmt(s) { return s > 0 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : ''; }
 async function post(url, data) {
@@ -417,12 +452,12 @@ async function search() {
   if (q.length < 2) { box.replaceChildren(); return; }
   let r; try { r = await (await fetch('/api/search?q=' + encodeURIComponent(q), { headers: H })).json(); } catch (e) { return; }
   box.replaceChildren();
-  if (!r.results.length) { box.append(el('div', 'empty', 'No la encontramos en la música del DJ.')); return; }
-  for (const t of r.results) {
+  if (!r.results.length) { box.append(el('div', 'empty', t('No la encontramos en la música del DJ.'))); return; }
+  for (const tr of r.results) {
     const it = el('div', 'item'); const tx = el('div', 't');
-    tx.append(el('b', '', t.title || '(sin título)'), el('span', '', [t.artist, fmt(t.duration)].filter(Boolean).join(' · ')));
-    const b = el('button', '', 'Pedir');
-    b.onclick = async () => { b.disabled = true; if (await ask({ track: t.id })) { $('q').value = ''; box.replaceChildren(); } b.disabled = false; };
+    tx.append(el('b', '', tr.title || t('(sin título)')), el('span', '', [tr.artist, fmt(tr.duration)].filter(Boolean).join(' · ')));
+    const b = el('button', '', t('Pedir'));
+    b.onclick = async () => { b.disabled = true; if (await ask({ track: tr.id })) { $('q').value = ''; box.replaceChildren(); } b.disabled = false; };
     it.append(tx, b); box.append(it);
   }
 }
@@ -430,14 +465,14 @@ $('sendText').onclick = async () => { const v = $('text').value.trim(); if (v.le
   if (await ask({ text: v })) $('text').value = ''; };
 async function loadQueue() {
   let r; try { r = await (await fetch('/api/queue', { headers: H })).json(); } catch (e) { return; }
-  $('now').textContent = r.now ? '♪ Suena: ' + r.now : '';
+  $('now').textContent = r.now ? t('♪ Suena: ') + r.now : '';
   $('closed').style.display = r.open ? 'none' : 'block';
   const box = $('queue'); box.replaceChildren();
-  if (!r.requests.length) { box.append(el('div', 'empty', 'Todavía nadie ha pedido nada. ¡Sé el primero!')); return; }
+  if (!r.requests.length) { box.append(el('div', 'empty', t('Todavía nadie ha pedido nada. ¡Sé el primero!'))); return; }
   for (const q of r.requests) {
     const it = el('div', 'item' + (q.mine ? ' mine' : '')); const tx = el('div', 't');
-    tx.append(el('b', '', q.title), el('span', '', [q.artist, q.by ? 'pidió ' + q.by : ''].filter(Boolean).join(' · ')));
-    it.append(tx, el('span', 'tag ' + q.status, q.status));
+    tx.append(el('b', '', q.title), el('span', '', [q.artist, q.by ? t('pidió ') + q.by : ''].filter(Boolean).join(' · ')));
+    it.append(tx, el('span', 'tag ' + q.status, t(q.status)));
     const live = q.status === 'pendiente' || q.status === 'aceptada';
     const v = el('button', q.voted ? 'voted' : 'ghost', '♥ ' + q.votes);
     v.disabled = q.voted || !live;

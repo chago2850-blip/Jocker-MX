@@ -341,12 +341,20 @@ QByteArray LocalRadio::pageHtml(const QString& name) {
 </style></head><body>
 <img src="/logo.png" alt="">
 <h1>%1</h1>
-<div class="live">● EN VIVO</div>
+<div class="live" id="live">● EN VIVO</div>
 <div class="now" id="now">&nbsp;</div>
 <button id="b" aria-label="Escuchar">▶</button>
-<div class="info"><span id="l">—</span> escuchando · <a href="/stream.mp3">MP3</a> · <a href="/stream.ogg">Opus</a></div>
-<div class="info">Hecho con Jocker-MX · software libre</div>
+<div class="info"><span id="l">—</span> <span id="lw">escuchando</span> · <a href="/stream.mp3">MP3</a> · <a href="/stream.ogg">Opus</a></div>
+<div class="info" id="made">Hecho con Jocker-MX · software libre</div>
 <script>
+// Inglés si el teléfono no está en español (?lang=en / ?lang=es lo fuerza)
+if (!(new URLSearchParams(location.search).get('lang') || navigator.language || 'es').toLowerCase().startsWith('es')) {
+  document.documentElement.lang = 'en';
+  document.getElementById('live').textContent = '● LIVE';
+  document.getElementById('lw').textContent = 'listening';
+  document.getElementById('made').textContent = 'Made with Jocker-MX · free software';
+  document.getElementById('b').setAttribute('aria-label', 'Listen');
+}
 const a = new Audio(); const b = document.getElementById('b');
 b.onclick = () => {
   if (a.paused) { a.src = '/stream.mp3?t=' + Date.now(); a.play(); b.textContent = '❚❚'; b.classList.add('on'); }

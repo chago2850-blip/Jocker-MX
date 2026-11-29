@@ -193,6 +193,12 @@ void DeckController::eject() {
 void DeckController::playPause() {
     if (!m_track) return;
     m_cuePreview = false;
+    if (m_deck.spin.load() != 0) {   // play durante el freno o el backspin: sigue tocando
+        m_deck.spin.store(0);
+        m_deck.playing.store(true);
+        emit playingChanged();
+        return;
+    }
     if (m_deck.reachedEnd.load()) { m_deck.reachedEnd.store(false); m_deck.requestSeek(m_cue); }
     m_deck.playing.store(!m_deck.playing.load());
     if (m_deck.playing.load() && !m_historyLogged) {
@@ -532,6 +538,90 @@ void DeckController::loopExit() {
     emit loopChanged();
 }
 
+// ------------------------------------------------------------------ interpretación
+void DeckController::applySlip() { m_deck.slip.store(m_slipUser || m_slipHold > 0 || m_slipRelease); }
+void DeckController::holdSlip() { ++m_slipHold; m_slipRelease = false; applySlip(); }
+void DeckController::releaseSlip() {
+    if (m_slipHold > 0) --m_slipHold;
+    // El motor regresa a la posición de slip en el siguiente bloque; hasta entonces el slip sigue encendido
+    if (m_slipHold == 0 && !m_slipUser) m_slipRelease = true;
+    applySlip();
+}
+
+void DeckController::setReverse(bool on) {
+    if (on == m_deck.reverse.load()) return;
+    m_deck.reverse.store(on);
+    emit performChanged();
+}
+
+void DeckController::setSlip(bool on) {
+    if (on == m_slipUser) return;
+    m_slipUser = on;
+    applySlip();
+    emit performChanged();
+}
+
+void DeckController::setPadMode(int m) {
+    m = std::clamp(m, 0, 1);
+    if (m == m_padMode) return;
+    if (m_activeSlice >= 0) sliceRelease();
+    m_padMode = m;
+    emit performChanged();
+}
+
+void DeckController::setBrakeSeconds(double s) {
+    m_deck.brakeSeconds.store(static_cast<float>(std::clamp(s, 0.1, 5.0)));
+    emit performChanged();
+}
+
+void DeckController::brake() {
+    if (!m_track || !m_deck.playing.load()) return;
+    m_deck.spin.store(1);
+}
+
+void DeckController::backspin() {
+    if (!m_track) return;
+    m_deck.spin.store(2);
+}
+
+void DeckController::censor(bool down) {
+    if (!m_track) return;
+    if (down) { holdSlip(); setReverse(true); }
+    else { setReverse(false); releaseSlip(); }
+}
+
+int DeckController::currentSlice() const {
+    if (!m_track || m_track->bpm <= 0) return -1;
+    const double bl = m_track->beatLength();
+    const double beats = (m_deck.slipPosition.load() - m_track->firstBeat) / bl;
+    if (beats < 0) return -1;
+    return static_cast<int>(std::floor(beats)) % 8;
+}
+
+void DeckController::slicePress(int i) {
+    if (!m_track || i < 0 || i > 7) return;
+    const double bl = m_track->bpm > 0 ? m_track->beatLength() : m_track->sampleRate * 0.5;
+    const double fb = m_track->bpm > 0 ? m_track->firstBeat : 0.0;
+    // Ventana de 8 beats alrededor de donde va la pista (la posición de slip, si está repitiendo un tramo)
+    const double ref = m_deck.slipPosition.load();
+    const double window = fb + std::floor((ref - fb) / bl / 8.0) * 8.0 * bl;
+    const double start = std::max(0.0, window + i * bl);
+    if (!m_deck.playing.load()) { m_deck.requestSeek(start); return; }
+    if (m_activeSlice < 0) holdSlip();
+    m_activeSlice = i;
+    setLoop(start, 1.0);          // primero el loop (así el slip guarda la posición actual) y luego el salto
+    m_deck.requestSeek(start);
+    emit performChanged();
+}
+
+void DeckController::sliceRelease() {
+    if (m_activeSlice < 0) return;
+    m_activeSlice = -1;
+    loopExit();
+    releaseSlip();
+    emit performChanged();
+}
+
 void DeckController::beatJump(double beats) {
     if (!m_track) return;
     const double bl = m_track->bpm > 0 ? m_track->beatLength() : m_track->sampleRate * 0.5;
@@ -698,6 +788,10 @@ void DeckController::tick() {
     }
     const bool pl = m_deck.playing.load();
     if (pl != m_lastPlaying) { m_lastPlaying = pl; emit playingChanged(); }
+    if (m_slipRelease && !m_deck.slipping.load()) { m_slipRelease = false; applySlip(); }
+    if (m_deck.reverse.load() != m_lastReverse || (m_deck.spin.load() != 0) != m_lastSpin) {
+        m_lastReverse = m_deck.reverse.load(); m_lastSpin = m_deck.spin.load() != 0; emit performChanged();
+    }
 
     const double pk = m_ch.peak.load();
     const double nl = std::max(pk, m_level * 0.86);

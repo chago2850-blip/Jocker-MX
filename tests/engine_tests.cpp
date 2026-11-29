@@ -2994,6 +2994,90 @@ int main(int argc, char** argv) {
         CHECK(!m4.layerC() && m4.sideDeck(0) == 0, "al volver a 2 decks, la capa se apaga");
     }
 
+    std::printf("\n[32] Reversa, slip, freno, backspin, censura y slicer\n");
+    {
+        jx::AudioEngine e5(2);
+        e5.prepareOffline(sr);
+        jx::DeckController p(&e5, 0), q(&e5, 1);
+        p.setPartner(&q); q.setPartner(&p);
+        p.load(tmp.filePath("t124.wav"));
+        CHECK(waitLoaded(p), "pista cargada");
+        std::vector<float> o5(512 * 2);
+        auto run = [&](double secs) { for (int i = 0; i < int(secs * sr / 512); ++i) e5.render(o5.data(), 512); };
+        const double bl = sr * 60.0 / p.bpm();
+        run(0.05);
+        p.beatJump(16);
+        run(0.05);
+        p.playPause();
+        run(1.0);
+        double p0 = p.positionFrames();
+        p.setReverse(true);
+        run(0.6);
+        CHECK(p.positionFrames() < p0 - 0.3 * sr, "reversa: la pista va hacia atrás (%.2f s)", (p.positionFrames() - p0) / sr);
+        p.setReverse(false);
+        run(0.3);
+        // Slip con scratch: el plato se detiene 1 s, pero al soltar la pista sigue donde iba
+        p.setSlip(true);
+        p0 = p.positionFrames();
+        p.scratchBegin(); p.scratchMove(0);
+        run(1.0);
+        CHECK(p.slipping(), "slip activo mientras se detiene el plato");
+        p.scratchEnd();
+        run(0.1);
+        double expect = p0 + 1.1 * sr;
+        CHECK(std::abs(p.positionFrames() - expect) < 0.08 * sr, "slip: vuelve a la posición que llevaba (%.3f s de diferencia)",
+              (p.positionFrames() - expect) / sr);
+        p.setSlip(false);
+        // Censura: reversa momentánea con slip
+        p0 = p.positionFrames();
+        p.censor(true);
+        run(0.5);
+        CHECK(p.reverse() && p.positionFrames() < p0, "censura: reversa mientras se mantiene");
+        p.censor(false);
+        run(0.1);
+        expect = p0 + 0.6 * sr;
+        CHECK(std::abs(p.positionFrames() - expect) < 0.08 * sr && !p.slip(), "censura: al soltar sigue a tempo (%.3f s)", (p.positionFrames() - expect) / sr);
+        // Slicer: el pad 3 repite el tercer beat de la ventana de 8; al soltar, vuelve con slip
+        p.setPadMode(1);
+        p0 = p.positionFrames();
+        p.slicePress(2);
+        run(1.2);
+        const double rel = p.positionFrames() - p.loopStart() * sr;
+        CHECK(p.loopActive() && rel >= -1 && rel <= bl + 1, "slicer: repite su tramo de 1 beat");
+        CHECK(p.activeSlice() == 2 && p.currentSlice() >= 0, "slicer: pad 3 activo");
+        p.sliceRelease();
+        run(0.1);
+        expect = p0 + 1.3 * sr;
+        CHECK(!p.loopActive() && std::abs(p.positionFrames() - expect) < 0.08 * sr, "slicer: al soltar vuelve a donde iba la pista (%.3f s)",
+              (p.positionFrames() - expect) / sr);
+        p.setPadMode(0);
+        // Freno: se detiene en el tiempo configurado y queda en pausa
+        p.setBrakeSeconds(0.5);
+        p0 = p.positionFrames();
+        p.brake();
+        run(0.25);
+        CHECK(p.playing() && p.spinning(), "freno: todavía girando a la mitad");
+        run(0.5);
+        const double stopped = p.positionFrames();
+        CHECK(!p.playing() && !p.spinning() && stopped - p0 > 0.15 * sr && stopped - p0 < 0.4 * sr,
+              "freno: se detiene solo (avanzó %.2f s en vez de 0.5)", (stopped - p0) / sr);
+        // Backspin: gira hacia atrás y para
+        p.playPause();
+        run(0.3);
+        p0 = p.positionFrames();
+        p.backspin();
+        run(1.2);
+        CHECK(!p.playing() && p.positionFrames() < p0 - 0.3 * sr, "backspin: gira hacia atrás y se detiene (%.2f s)", (p.positionFrames() - p0) / sr);
+        // Play durante el freno: sigue tocando
+        p.playPause();
+        run(0.2);
+        p.brake();
+        run(0.1);
+        p.playPause();
+        run(0.8);
+        CHECK(p.playing() && !p.spinning(), "play durante el freno: sigue tocando");
+    }
+
     const QByteArray extra = qgetenv("JX_EXTRA_AUDIO");
     if (!extra.isEmpty()) {
         std::printf("\n[10] Archivos externos (%s)\n", extra.constData());

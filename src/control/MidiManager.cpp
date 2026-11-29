@@ -49,6 +49,10 @@ const ActionDef kDeckActions[] = {
     {"fx5", "Efecto: crush"}, {"fx6", "Efecto: gate"}, {"fxwet", "Cantidad del efecto"},
     {"stem1", "Stem: voz"}, {"stem2", "Stem: batería"}, {"stem3", "Stem: bajo"}, {"stem4", "Stem: melodía"},
     {"acapella", "Acapella (sólo voz)"}, {"instrumental", "Instrumental (sin voz)"},
+    {"reverse", "Reversa"}, {"slip", "Slip"}, {"censor", "Censura (reversa momentánea)"},
+    {"brake", "Freno"}, {"backspin", "Backspin"}, {"padmode", "Pads: hot cues / slicer"},
+    {"slice1", "Slicer 1"}, {"slice2", "Slicer 2"}, {"slice3", "Slicer 3"}, {"slice4", "Slicer 4"},
+    {"slice5", "Slicer 5"}, {"slice6", "Slicer 6"}, {"slice7", "Slicer 7"}, {"slice8", "Slicer 8"},
 };
 const ActionDef kGlobalActions[] = {
     {"xfader", "Crossfader"}, {"master", "Volumen master"}, {"cuemix", "Mezcla cue / master"},
@@ -320,6 +324,10 @@ void MidiManager::dispatch(const QString& action, int type, int value, double v,
     if (a == "cue") { pressed ? d->cueDown() : d->cueUp(); return; }
     if (a == "nudgeminus") { d->nudge(pressed ? -0.04 : 0.0); return; }
     if (a == "nudgeplus") { d->nudge(pressed ? 0.04 : 0.0); return; }
+    if (a == "censor") { d->censor(pressed); return; }
+    if (a.startsWith("slice")) { pressed ? d->slicePress(a.mid(5).toInt() - 1) : d->sliceRelease(); return; }
+    // Con los pads en modo slicer, los botones de hot cue tocan los tramos
+    if (a.startsWith("hotcue") && d->padMode() == 1) { pressed ? d->slicePress(a.mid(6).toInt() - 1) : d->sliceRelease(); return; }
     if (!pressed) return;
     if (a == "play") d->playPause();
     else if (a == "sync") d->sync();
@@ -338,6 +346,11 @@ void MidiManager::dispatch(const QString& action, int type, int value, double v,
     else if (a.startsWith("stem")) d->toggleStem(a.mid(4).toInt() - 1);
     else if (a == "acapella") d->acapella();
     else if (a == "instrumental") d->instrumental();
+    else if (a == "reverse") d->setReverse(!d->reverse());
+    else if (a == "slip") d->setSlip(!d->slip());
+    else if (a == "brake") d->brake();
+    else if (a == "backspin") d->backspin();
+    else if (a == "padmode") d->setPadMode(d->padMode() == 0 ? 1 : 0);
 }
 
 void MidiManager::jogTick() {
@@ -458,6 +471,12 @@ int MidiManager::ledState(const QString& action) const {
     if (a == "keylock") return d->keyLock() ? 1 : 0;
     if (a == "quantize") return d->quantize() ? 1 : 0;
     if (a == "pfl") return d->pfl() ? 1 : 0;
+    if (a.startsWith("hotcue") && d->padMode() == 1) return d->currentSlice() == a.mid(6).toInt() - 1 ? 1 : 0;
+    if (a.startsWith("slice")) return d->currentSlice() == a.mid(5).toInt() - 1 ? 1 : 0;
+    if (a == "reverse" || a == "censor") return d->reverse() ? 1 : 0;
+    if (a == "slip") return d->slip() || d->slipping() ? 1 : 0;
+    if (a == "brake" || a == "backspin") return d->spinning() ? 1 : 0;
+    if (a == "padmode") return d->padMode();
     if (a.startsWith("hotcue")) return d->hotCues().value(a.mid(6).toInt() - 1).toDouble() >= 0 ? 1 : 0;
     if (a.startsWith("loop") && a.mid(4).toInt() > 0)
         return d->loopActive() && std::abs(d->loopBeats() - a.mid(4).toInt()) < 1e-6 ? 1 : 0;

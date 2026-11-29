@@ -37,6 +37,12 @@ public:
     std::atomic<float>  stemGain[4] = {1.f, 1.f, 1.f, 1.f};   // voz, batería, bajo, otros
 
     std::atomic<bool>   loopActive{false};
+    std::atomic<bool>   reverse{false};      // reproduce hacia atrás
+    std::atomic<bool>   slip{false};         // slip: la pista sigue corriendo "por debajo" durante scratch/loop/reversa
+    std::atomic<bool>   slipping{false};     // (salida) hay una posición de slip pendiente
+    std::atomic<double> slipPosition{0.0};   // (salida) dónde volverá al soltar
+    std::atomic<int>    spin{0};             // 1 = freno, 2 = backspin; el motor lo regresa a 0 y pausa al terminar
+    std::atomic<float>  brakeSeconds{0.8f};  // duración del freno (y del backspin ×1.5)
     std::atomic<double> loopStart{0.0};
     std::atomic<double> loopEnd{0.0};
 
@@ -64,6 +70,10 @@ private:
     const Track* m_cur = nullptr;
     double m_pos = 0.0;
     double m_rate = 0.0;
+    double m_slipPos = 0.0;
+    bool m_slipActive = false;
+    int m_spinState = 0;
+    double m_spinStep = 0.0;
     bool m_wasStretching = false;
     std::unique_ptr<RubberBand::RubberBandStretcher> m_rb;
     double m_lastPitchScale = 1.0;

@@ -243,6 +243,20 @@ Rectangle {
                                root.deck.pitchRange = r[(i + 1) % r.length]
                            } }
             }
+            ColumnLayout {   // interpretación
+                spacing: 6
+                Layout.alignment: Qt.AlignTop
+                JxButton { text: qsTr("REV"); Layout.preferredWidth: 70; accent: Theme.orange; active: root.deck.reverse
+                           onClicked: root.deck.reverse = !root.deck.reverse }
+                JxButton { text: qsTr("SLIP"); Layout.preferredWidth: 70; accent: Theme.green; active: root.deck.slip || root.deck.slipping
+                           onClicked: root.deck.slip = !root.deck.slip }
+                JxButton { text: qsTr("FRENO"); Layout.preferredWidth: 70; accent: Theme.magenta; active: root.deck.spinning
+                           onClicked: root.deck.brake() }
+                JxButton { text: qsTr("⟲ SPIN"); Layout.preferredWidth: 70; accent: Theme.magenta
+                           onClicked: root.deck.backspin() }
+                JxButton { text: qsTr("CENSURA"); Layout.preferredWidth: 70; accent: Theme.orange; bold: false
+                           onPressed: root.deck.censor(true); onReleased: root.deck.censor(false) }
+            }
             Item { Layout.fillWidth: true }
             ColumnLayout {
                 spacing: 4
@@ -266,18 +280,28 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Text { text: qsTr("HOT CUE"); color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46 }
+            Text {   // clic = cambiar los pads entre hot cues y slicer
+                text: root.deck.padMode === 1 ? qsTr("SLICER") : qsTr("HOT CUE")
+                color: root.deck.padMode === 1 ? Theme.orange : Theme.faint
+                font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46
+                font.underline: padModeArea.containsMouse
+                MouseArea { id: padModeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: root.deck.padMode = root.deck.padMode === 1 ? 0 : 1 }
+            }
             Repeater {
                 model: 8
                 JxButton {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 30
+                    readonly property bool slicer: root.deck.padMode === 1
                     readonly property bool isSet: root.deck.hotCues.length > index && root.deck.hotCues[index] >= 0
                     text: (index + 1)
-                    accent: Theme.hotColors[index]
-                    active: isSet
-                    onClicked: root.deck.hotCue(index)
-                    onRightClicked: root.deck.clearHotCue(index)
+                    accent: slicer ? Theme.orange : Theme.hotColors[index]
+                    active: slicer ? (root.deck.activeSlice === index || (root.deck.activeSlice < 0 && root.deck.playing && root.deck.currentSlice === index)) : isSet
+                    onPressed: if (slicer) root.deck.slicePress(index)
+                    onReleased: if (slicer) root.deck.sliceRelease()
+                    onClicked: if (!slicer) root.deck.hotCue(index)
+                    onRightClicked: if (!slicer) root.deck.clearHotCue(index)
                 }
             }
         }

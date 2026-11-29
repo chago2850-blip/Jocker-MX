@@ -52,6 +52,14 @@ class DeckController : public QObject {
     Q_PROPERTY(double cuePoint READ cuePoint NOTIFY cuesChanged)
     Q_PROPERTY(QVariantList hotCues READ hotCues NOTIFY cuesChanged)
     Q_PROPERTY(bool loopActive READ loopActive NOTIFY loopChanged)
+    Q_PROPERTY(bool reverse READ reverse WRITE setReverse NOTIFY performChanged)
+    Q_PROPERTY(bool slip READ slip WRITE setSlip NOTIFY performChanged)
+    Q_PROPERTY(bool slipping READ slipping NOTIFY positionChanged)
+    Q_PROPERTY(int padMode READ padMode WRITE setPadMode NOTIFY performChanged)        // 0 hot cues, 1 slicer
+    Q_PROPERTY(int activeSlice READ activeSlice NOTIFY performChanged)
+    Q_PROPERTY(int currentSlice READ currentSlice NOTIFY positionChanged)              // tramo (0-7) que suena en la ventana de 8 beats
+    Q_PROPERTY(bool spinning READ spinning NOTIFY performChanged)   // frenando o en backspin
+    Q_PROPERTY(double brakeSeconds READ brakeSeconds WRITE setBrakeSeconds NOTIFY performChanged)
     Q_PROPERTY(double loopBeats READ loopBeats NOTIFY loopChanged)
     Q_PROPERTY(double loopStart READ loopStart NOTIFY loopChanged)
     Q_PROPERTY(double loopEnd READ loopEnd NOTIFY loopChanged)
@@ -208,6 +216,24 @@ public:
     Q_INVOKABLE void loopHalve();
     Q_INVOKABLE void loopDouble();
     Q_INVOKABLE void loopExit();
+    // Interpretación: reversa, slip, freno, backspin, censura y slicer
+    bool reverse() const { return m_deck.reverse.load(); }
+    void setReverse(bool on);
+    bool slip() const { return m_slipUser; }
+    void setSlip(bool on);
+    bool slipping() const { return m_deck.slipping.load(); }
+    int padMode() const { return m_padMode; }
+    void setPadMode(int m);
+    int activeSlice() const { return m_activeSlice; }
+    int currentSlice() const;
+    double brakeSeconds() const { return m_deck.brakeSeconds.load(); }
+    void setBrakeSeconds(double s);
+    bool spinning() const { return m_deck.spin.load() != 0; }
+    Q_INVOKABLE void brake();                // frena como un tocadiscos al apagarlo
+    Q_INVOKABLE void backspin();             // gira hacia atrás y se detiene
+    Q_INVOKABLE void censor(bool down);      // reversa momentánea con slip: al soltar, la pista sigue donde iba
+    Q_INVOKABLE void slicePress(int i);      // repite el tramo i (de 8) de la ventana de 8 beats; al soltar, vuelve con slip
+    Q_INVOKABLE void sliceRelease();
     Q_INVOKABLE void beatJump(double beats);
     Q_INVOKABLE void nudge(double amount);  // 0 para soltar
     Q_INVOKABLE void scratchBegin();
@@ -234,6 +260,7 @@ signals:
     void syncLockChanged();
     void cuesChanged();
     void loopChanged();
+    void performChanged();
     void quantizeChanged();
     void mixerChanged();
     void levelChanged();
@@ -258,6 +285,15 @@ private:
     AudioEngine* m_engine;
     int m_index;
     Deck& m_deck;
+    bool m_slipUser = false;
+    bool m_lastReverse = false, m_lastSpin = false;
+    int m_slipHold = 0;
+    bool m_slipRelease = false;
+    int m_padMode = 0;
+    int m_activeSlice = -1;
+    void applySlip();
+    void holdSlip();
+    void releaseSlip();
     ChannelParams& m_ch;
     EffectUnit& m_fx;
     DeckController* m_partner = nullptr;

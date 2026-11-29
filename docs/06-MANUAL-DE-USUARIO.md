@@ -19,7 +19,13 @@
 | **Fader de pitch** | Arriba = más lento, abajo = más rápido. Doble clic = 0 % |
 | **− / +** | Empujón temporal para corregir la fase a mano |
 | **Plato** | Arrastra el **centro** para hacer *scratch*; arrastra el **aro** para empujar o frenar; la rueda del ratón salta ¼ de beat |
-| **HOT CUE 1-8** | Clic: crea el hot cue (si está vacío) o salta a él. **Clic derecho**: borrarlo. Se guardan por pista |
+| **HOT CUE 1-8** | Clic: crea el hot cue (si está vacío) o salta a él. **Clic derecho**: borrarlo. Se guardan por pista. Clic en la palabra **HOT CUE** cambia los pads a **SLICER** |
+| **SLICER 1-8** | La frase de 8 beats donde va la pista se parte en 8 tramos (el que suena se ilumina). **Mantén** un pad y ese beat se repite; **suelta** y la pista sigue donde iba, a tempo |
+| **REV** | Reversa: la pista suena hacia atrás hasta que lo apagues |
+| **SLIP** | Con SLIP encendido, haz scratch, loops o reversa: la pista sigue corriendo "por debajo" y, al soltar, continúa donde habría ido. Se ilumina mientras hay un regreso pendiente |
+| **FRENO** | Frena la pista como un tocadiscos al apagarlo (▶ durante el freno = sigue tocando) |
+| **⟲ SPIN** | *Backspin*: el plato gira rápido hacia atrás y se detiene |
+| **CENSURA** | Mientras lo mantienes, reversa; al soltar, la pista sigue a tempo (para tapar una grosería) |
 | **LOOP ½…16** | Loop automático de N beats (otro clic lo quita). **÷2 / ×2** acortan o alargan. **◀ / ▶** saltan 4 beats |
 | **Vista general** | Clic o arrastre para ir a cualquier parte de la pista |
 

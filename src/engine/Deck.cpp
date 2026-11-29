@@ -73,11 +73,8 @@ void Deck::process(float* out, int n) {
         position.store(0.0, std::memory_order_relaxed);
     }
     const double seek = m_seekRequest.exchange(-1.0, std::memory_order_acq_rel);
-    if (seek >= 0.0) {
-        m_pos = seek;
-        if (m_rb) m_rb->reset();
-    }
     if (!t || t->frames == 0) {
+        if (seek >= 0.0) m_pos = seek;
         std::memset(out, 0, sizeof(float) * n * 2);
         return;
     }
@@ -93,14 +90,44 @@ void Deck::process(float* out, int n) {
     if (!m_stemMix) for (float& g : m_g) g = m_sd ? g : 1.f;
 
     const bool scratch = scratchActive.load(std::memory_order_relaxed);
+    const bool isPlaying = playing.load(std::memory_order_relaxed);
+    const bool rev = reverse.load(std::memory_order_relaxed);
+    const double normal = baseRate() * (1.0 + nudge.load(std::memory_order_relaxed));
+
+    // Slip: mientras se hace scratch, loop o reversa, una posición "fantasma" sigue a tempo; al soltar se vuelve a ella.
+    const bool diverted = scratch || rev || loopActive.load(std::memory_order_relaxed);
+    if (slip.load(std::memory_order_relaxed) && isPlaying) {
+        if (diverted && !m_slipActive) { m_slipActive = true; m_slipPos = m_pos; }
+    } else if (m_slipActive && !diverted) {
+        m_slipActive = false;   // slip apagado o deck en pausa: se queda donde está
+    }
+    if (seek >= 0.0) {
+        m_pos = seek;
+        if (!diverted) m_slipActive = false;   // un salto normal (hot cue, beat jump) cancela el slip; el slicer no
+        if (m_rb) m_rb->reset();
+    }
+    if (m_slipActive && !diverted) {
+        m_slipActive = false;
+        m_pos = std::clamp(m_slipPos, 0.0, static_cast<double>(t->frames));
+        if (m_rb) m_rb->reset();
+    }
+
+    // Freno y backspin: la velocidad baja sola hasta parar y el deck queda en pausa
+    const int sp = spin.load(std::memory_order_relaxed);
+    if (sp != m_spinState) {
+        m_spinState = sp;
+        const double secs = std::max(0.05f, brakeSeconds.load(std::memory_order_relaxed)) * (sp == 2 ? 1.5 : 1.0);
+        if (sp == 1) m_spinStep = std::max(std::abs(m_rate), 0.1) / (secs * m_sr);
+        if (sp == 2) { m_rate = -3.0 * baseRate(); m_spinStep = 3.0 * baseRate() / (secs * m_sr); }
+    }
+
     double target = 0.0;
     if (scratch) target = scratchRate.load(std::memory_order_relaxed);
-    else if (playing.load(std::memory_order_relaxed))
-        target = baseRate() * (1.0 + nudge.load(std::memory_order_relaxed));
+    else if (isPlaying) target = rev ? -normal : normal;
 
     const int shift = keyShift.load(std::memory_order_relaxed);
     const bool lock = keyLock.load(std::memory_order_relaxed);
-    const bool stretch = !scratch && (lock || shift != 0) && target > 0.2 && m_rb && n <= m_maxBlock;
+    const bool stretch = !scratch && m_spinState == 0 && (lock || shift != 0) && target > 0.2 && m_rb && n <= m_maxBlock;
     if (stretch) {
         // Cambio de tono: con key lock sólo los semitonos; sin él, también sube/baja con el tempo (como un vinilo).
         const double scale = std::pow(2.0, shift / 12.0) * (lock ? 1.0 : target);
@@ -115,6 +142,9 @@ void Deck::process(float* out, int n) {
         m_wasStretching = false;
         processResample(t, out, n, target);
     }
+    if (m_slipActive && isPlaying) m_slipPos = std::min(m_slipPos + normal * n, static_cast<double>(t->frames));
+    slipping.store(m_slipActive, std::memory_order_relaxed);
+    slipPosition.store(m_slipActive ? m_slipPos : m_pos, std::memory_order_relaxed);
     position.store(m_pos, std::memory_order_relaxed);
 }
 
@@ -126,7 +156,17 @@ void Deck::processResample(const Track* t, float* out, int n, double targetRate)
     const double le = loopEnd.load(std::memory_order_relaxed);
     for (int i = 0; i < n; ++i) {
         if (m_stemMix) stepStemGains();
-        m_rate += (targetRate - m_rate) * coef;
+        if (m_spinState != 0) {
+            m_rate = m_rate > 0 ? std::max(0.0, m_rate - m_spinStep) : std::min(0.0, m_rate + m_spinStep);
+            if (m_rate == 0.0) {
+                m_spinState = 0;
+                spin.store(0, std::memory_order_relaxed);
+                playing.store(false, std::memory_order_relaxed);
+                targetRate = 0.0;
+            }
+        } else {
+            m_rate += (targetRate - m_rate) * coef;
+        }
         if (std::abs(m_rate) < 1e-5 && targetRate == 0.0) {
             m_rate = 0.0;
             out[2 * i] = out[2 * i + 1] = 0.f;
@@ -140,6 +180,7 @@ void Deck::processResample(const Track* t, float* out, int n, double targetRate)
         }
         m_pos += m_rate;
         if (loop && m_rate > 0 && le > ls && m_pos >= le) m_pos -= (le - ls);
+        if (loop && m_rate < 0 && le > ls && m_pos < ls && m_pos > ls - (le - ls)) m_pos += (le - ls);
         if (m_pos < 0) m_pos = 0;
         if (m_pos >= static_cast<double>(t->frames)) {
             m_pos = static_cast<double>(t->frames);

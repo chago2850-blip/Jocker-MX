@@ -255,7 +255,8 @@ jobs:
             echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           else
             V=$(grep -oP 'JOCKER_VERSION_STRING "\K[^"]+' CMakeLists.txt)
-            echo "tag=v${V}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+            # Versiones de prueba (0.30.0-dev) llevan el número de compilación; las estables (1.0.0) su propio nombre
+            if [[ "$V" == *-* ]]; then echo "tag=v${V}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"; else echo "tag=v${V}" >> "$GITHUB_OUTPUT"; fi
           fi
       - uses: actions/download-artifact@v4
         with:
@@ -268,8 +269,9 @@ jobs:
         id: notes
         run: |
           V=$(grep -oP 'JOCKER_VERSION_STRING "\K[^"]+' CMakeLists.txt)
-          # Versión estable (etiqueta sin guion, p. ej. v1.0.0): no es «prerelease» y usa sus notas
-          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != *-* ]]; then
+          # Versión estable (sin guion, p. ej. v1.0.0): no es «prerelease» y usa sus notas
+          T="${{ steps.ver.outputs.tag }}"
+          if [[ "$T" != *-* ]]; then
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           else
             echo "prerelease=true" >> "$GITHUB_OUTPUT"

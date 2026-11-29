@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Suggester.h"
 
+#include <QCoreApplication>
+
 #include <algorithm>
 #include <cmath>
 
@@ -91,20 +93,20 @@ QVector<Suggestion> Suggester::suggest(const SuggestTrack& cur, const QVector<Su
 
         // Motivos legibles
         switch (hk) {
-        case 0: s.reasons << QStringLiteral("misma tonalidad %1").arg(t.key); break;
-        case 1: case 2: s.reasons << QStringLiteral("tonalidad vecina %1").arg(t.key); break;
-        case 3: s.reasons << QStringLiteral("relativa %1").arg(t.key); break;
-        case 4: s.reasons << QStringLiteral("%1: sube la energía").arg(t.key); break;
-        default: if (h < 0.3 && !t.key.isEmpty()) s.reasons << QStringLiteral("tonalidad %1 choca").arg(t.key); break;
+        case 0: s.reasons << QCoreApplication::translate("jx", "misma tonalidad %1").arg(t.key); break;
+        case 1: case 2: s.reasons << QCoreApplication::translate("jx", "tonalidad vecina %1").arg(t.key); break;
+        case 3: s.reasons << QCoreApplication::translate("jx", "relativa %1").arg(t.key); break;
+        case 4: s.reasons << QCoreApplication::translate("jx", "%1: sube la energía").arg(t.key); break;
+        default: if (h < 0.3 && !t.key.isEmpty()) s.reasons << QCoreApplication::translate("jx", "tonalidad %1 choca").arg(t.key); break;
         }
         if (t.bpm > 0 && cur.bpm > 0) {
             const int pct = int(std::lround((ratio - 1.0) * 100));
-            s.reasons << (pct == 0 ? QStringLiteral("%1 BPM, mismo tempo").arg(int(std::lround(t.bpm)))
-                                             : QStringLiteral("%1 BPM (%2%3 %)").arg(int(std::lround(t.bpm))).arg(pct > 0 ? "+" : "").arg(pct));
+            s.reasons << (pct == 0 ? QCoreApplication::translate("jx", "%1 BPM, mismo tempo").arg(int(std::lround(t.bpm)))
+                                             : QCoreApplication::translate("jx", "%1 BPM (%2%3 %)").arg(int(std::lround(t.bpm))).arg(pct > 0 ? "+" : "").arg(pct));
         }
-        if (sameGenre) s.reasons << QStringLiteral("mismo género");
-        if (sameArtist) s.reasons << QStringLiteral("mismo artista");
-        if (t.playCount > 0 && pop > 0.6) s.reasons << QStringLiteral("de tus favoritas");
+        if (sameGenre) s.reasons << QCoreApplication::translate("jx", "mismo género");
+        if (sameArtist) s.reasons << QCoreApplication::translate("jx", "mismo artista");
+        if (t.playCount > 0 && pop > 0.6) s.reasons << QCoreApplication::translate("jx", "de tus favoritas");
         out << s;
     }
     std::stable_sort(out.begin(), out.end(), [](const Suggestion& a, const Suggestion& b) { return a.score > b.score; });

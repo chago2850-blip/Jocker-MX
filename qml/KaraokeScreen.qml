@@ -7,7 +7,7 @@ import JockerMX
 // (con su efecto) o los visuales que siguen a la música; si no hay nada, la pantalla de espera. Doble clic: pantalla completa · Esc: salir de ella.
 Window {
     id: win
-    title: "Jocker-MX · Pantalla del público"
+    title: qsTr("Jocker-MX · Pantalla del público")
     width: 960; height: 540
     color: "black"
     visible: Stage.audienceVisible

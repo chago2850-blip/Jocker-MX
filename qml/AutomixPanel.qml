@@ -35,7 +35,7 @@ Rectangle {
     }
     JxMenu {
         id: playlistPick
-        JxMenuItem { text: "(no tienes listas: créalas en la biblioteca)"; enabled: false; visible: library.playlists.length === 0; height: visible ? implicitHeight : 0 }
+        JxMenuItem { text: qsTr("(no tienes listas: créalas en la biblioteca)"); enabled: false; visible: library.playlists.length === 0; height: visible ? implicitHeight : 0 }
         Instantiator {
             model: library.playlists
             delegate: JxMenuItem { text: modelData.name + "  (" + modelData.count + ")"; onTriggered: scheduler.setEventParam(root.editRow, modelData.id) }
@@ -47,7 +47,7 @@ Rectangle {
         id: fadePick
         Repeater {
             model: [10, 20, 30, 60, 120]
-            JxMenuItem { text: "Fundido de " + modelData + " s"; onTriggered: scheduler.setEventParam(root.editRow, modelData) }
+            JxMenuItem { text: qsTr("Fundido de ") + modelData + qsTr(" s"); onTriggered: scheduler.setEventParam(root.editRow, modelData) }
         }
     }
 
@@ -70,25 +70,25 @@ Rectangle {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
-                JxButton { text: "COLA"; fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 70; accent: Theme.gold
+                JxButton { text: qsTr("COLA"); fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 70; accent: Theme.gold
                            active: root.leftView === 0; onClicked: root.leftView = 0 }
-                JxButton { text: "⏰  PROGRAMACIÓN" + (scheduler.events.length ? "  " + scheduler.events.length : ""); fontSize: 11
+                JxButton { text: qsTr("⏰  PROGRAMACIÓN") + (scheduler.events.length ? "  " + scheduler.events.length : ""); fontSize: 11
                            Layout.preferredHeight: 26; Layout.preferredWidth: 150; accent: Theme.gold
                            active: root.leftView === 1; onClicked: root.leftView = 1 }
                 Text { visible: root.leftView === 0
-                       text: automix.queue.count + (automix.queue.count === 1 ? " pista" : " pistas") + (automix.queueSeconds > 0 ? " · " + root.fmtLong(automix.queueSeconds) : ""); color: Theme.dim; font.pixelSize: 11 }
+                       text: automix.queue.count + (automix.queue.count === 1 ? qsTr(" pista") : qsTr(" pistas")) + (automix.queueSeconds > 0 ? " · " + root.fmtLong(automix.queueSeconds) : ""); color: Theme.dim; font.pixelSize: 11 }
                 Text { visible: root.leftView === 1; Layout.fillWidth: true; elide: Text.ElideRight
                        text: scheduler.nextText; color: Theme.dim; font.pixelSize: 11 }
                 Item { Layout.fillWidth: true; visible: root.leftView === 0 }
-                JxButton { visible: root.leftView === 1; text: "➕  Nuevo evento"; fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 132
+                JxButton { visible: root.leftView === 1; text: qsTr("➕  Nuevo evento"); fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 132
                            accent: Theme.green; onClicked: scheduler.addEvent() }
-                JxButton { visible: root.leftView === 0; text: "➕  Agregar lo visible"; fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 150
+                JxButton { visible: root.leftView === 0; text: qsTr("➕  Agregar lo visible"); fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 150
                            onClicked: automix.add(library.visiblePaths()) }
-                JxButton { visible: root.leftView === 0; text: "🔀  Al azar"; fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 92; onClicked: automix.shuffle() }
-                JxButton { visible: root.leftView === 0; text: "💾  Guardar lista"; fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 124
+                JxButton { visible: root.leftView === 0; text: qsTr("🔀  Al azar"); fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 92; onClicked: automix.shuffle() }
+                JxButton { visible: root.leftView === 0; text: qsTr("💾  Guardar lista"); fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 124
                            enabledLook: automix.queue.count > 0
                            onClicked: if (automix.queue.count) savePrompt.ask("Guardar la cola como lista", "Automix " + Qt.formatDate(new Date(), "dd/MM"), "Guardar") }
-                JxButton { visible: root.leftView === 0; text: "Vaciar"; fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 70; accent: Theme.red
+                JxButton { visible: root.leftView === 0; text: qsTr("Vaciar"); fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 70; accent: Theme.red
                            onClicked: automix.clear() }
             }
 
@@ -176,7 +176,7 @@ Rectangle {
                         anchors.centerIn: parent
                         visible: queueList.count === 0
                         horizontalAlignment: Text.AlignHCenter
-                        text: "La cola está vacía.\nArrastra pistas aquí, usa «＋» en la biblioteca o «Agregar lo visible»."
+                        text: qsTr("La cola está vacía.\nArrastra pistas aquí, usa «＋» en la biblioteca o «Agregar lo visible».")
                         color: Theme.faint; font.pixelSize: 13
                     }
                 }
@@ -204,7 +204,7 @@ Rectangle {
                         height: visible ? 26 : 0
                         verticalAlignment: Text.AlignVCenter
                         leftPadding: 6
-                        text: "Último disparo: " + scheduler.lastMessage
+                        text: qsTr("Último disparo: ") + scheduler.lastMessage
                         color: Theme.green; font.pixelSize: 11
                     }
                     delegate: Rectangle {
@@ -255,7 +255,7 @@ Rectangle {
                                 text: ev.modelData.paramLabel + "  ▾"; fontSize: 11; accent: Theme.cyan
                                 onClicked: { root.editRow = ev.index; (ev.modelData.action === 2 ? playlistPick : fadePick).popup() }
                             }
-                            JxButton { Layout.preferredWidth: 58; Layout.preferredHeight: 26; text: ev.modelData.once ? "1 vez" : "diario"; fontSize: 10
+                            JxButton { Layout.preferredWidth: 58; Layout.preferredHeight: 26; text: ev.modelData.once ? qsTr("1 vez") : qsTr("diario"); fontSize: 10
                                        accent: Theme.gold; active: ev.modelData.once; onClicked: scheduler.setEventOnce(ev.index, !ev.modelData.once) }
                             JxButton { Layout.preferredWidth: 30; Layout.preferredHeight: 26; text: "▶"; fontSize: 11; accent: Theme.green
                                        onClicked: scheduler.runNow(ev.index) }
@@ -267,7 +267,7 @@ Rectangle {
                         anchors.centerIn: parent
                         visible: evList.count === 0
                         horizontalAlignment: Text.AlignHCenter
-                        text: "No hay eventos programados.\nEj.: 21:00 reproducir la lista «Cena» · 23:30 empezar a grabar · 02:00 bajar volumen y parar.\nPulsa «Nuevo evento» para crear uno."
+                        text: qsTr("No hay eventos programados.\nEj.: 21:00 reproducir la lista «Cena» · 23:30 empezar a grabar · 02:00 bajar volumen y parar.\nPulsa «Nuevo evento» para crear uno.")
                         color: Theme.faint; font.pixelSize: 13
                     }
                 }
@@ -305,7 +305,7 @@ Rectangle {
                                 color: automix.enabled ? Theme.green : Theme.faint
                                 SequentialAnimation on opacity { running: automix.mixing; loops: Animation.Infinite
                                     NumberAnimation { to: 0.3; duration: 300 } NumberAnimation { to: 1; duration: 300 } } }
-                    Text { text: "AUTOMIX"; color: automix.enabled ? Theme.green : Theme.text; font.pixelSize: 18; font.weight: Font.Black; font.letterSpacing: 2 }
+                    Text { text: qsTr("AUTOMIX"); color: automix.enabled ? Theme.green : Theme.text; font.pixelSize: 18; font.weight: Font.Black; font.letterSpacing: 2 }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: automix.toggle() }
             }
@@ -326,23 +326,23 @@ Rectangle {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
-                JxButton { Layout.fillWidth: true; Layout.preferredHeight: 30; text: "⏩  Mezclar ya"; accent: Theme.gold
+                JxButton { Layout.fillWidth: true; Layout.preferredHeight: 30; text: qsTr("⏩  Mezclar ya"); accent: Theme.gold
                            enabledLook: automix.enabled && !automix.mixing; onClicked: automix.mixNow() }
-                JxButton { Layout.preferredWidth: 80; Layout.preferredHeight: 30; text: "Saltar"; fontSize: 11
+                JxButton { Layout.preferredWidth: 80; Layout.preferredHeight: 30; text: qsTr("Saltar"); fontSize: 11
                            enabledLook: automix.enabled; onClicked: automix.skipNext() }
             }
 
-            Text { text: "DURACIÓN DE LA MEZCLA"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2; Layout.topMargin: 4 }
+            Text { text: qsTr("DURACIÓN DE LA MEZCLA"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2; Layout.topMargin: 4 }
             Row {
                 spacing: 4
                 Repeater {
                     model: [0, 8, 16, 32]
-                    JxButton { width: 54; height: 26; fontSize: 11; text: modelData === 0 ? "AUTO" : modelData + " b"; accent: Theme.cyan
+                    JxButton { width: 54; height: 26; fontSize: 11; text: modelData === 0 ? qsTr("AUTO") : modelData + qsTr(" b"); accent: Theme.cyan
                                active: automix.transitionBeats === modelData; onClicked: automix.transitionBeats = modelData }
                 }
             }
 
-            Text { text: "ESTILO DE TRANSICIÓN"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2; Layout.topMargin: 2 }
+            Text { text: qsTr("ESTILO DE TRANSICIÓN"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2; Layout.topMargin: 2 }
             Grid {
                 columns: 3
                 spacing: 4
@@ -371,17 +371,17 @@ Rectangle {
                        text: tg.label; color: Theme.text; font.pixelSize: 12 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: tg.toggled() }
             }
-            Toggle { label: "Intercambiar graves"; on: automix.bassSwap; onToggled: automix.bassSwap = !automix.bassSwap }
-            Toggle { label: "Volver al tempo original"; on: automix.tempoReturn; onToggled: automix.tempoReturn = !automix.tempoReturn }
-            Toggle { label: "Repetir la cola"; on: automix.repeat; onToggled: automix.repeat = !automix.repeat }
+            Toggle { label: qsTr("Intercambiar graves"); on: automix.bassSwap; onToggled: automix.bassSwap = !automix.bassSwap }
+            Toggle { label: qsTr("Volver al tempo original"); on: automix.tempoReturn; onToggled: automix.tempoReturn = !automix.tempoReturn }
+            Toggle { label: qsTr("Repetir la cola"); on: automix.repeat; onToggled: automix.repeat = !automix.repeat }
 
             Text {
                 Layout.fillWidth: true
                 Layout.bottomMargin: 6
                 wrapMode: Text.WordWrap
-                text: ["Auto: mezcla si los tempos encajan; si no, eco.", "Mezcla: crossfade sincronizado con intercambio de graves.",
-                       "Filtro: la que sale se queda sin graves mientras la nueva se abre.", "Eco: la que sale se repite un compás y la nueva entra de golpe.",
-                       "Corte: cambio seco en el compás justo."][automix.style] + "  Ctrl+M on/off · Ctrl+Intro mezclar ya."
+                text: [qsTr("Auto: mezcla si los tempos encajan; si no, eco."), qsTr("Mezcla: crossfade sincronizado con intercambio de graves."),
+                       qsTr("Filtro: la que sale se queda sin graves mientras la nueva se abre."), qsTr("Eco: la que sale se repite un compás y la nueva entra de golpe."),
+                       qsTr("Corte: cambio seco en el compás justo.")][automix.style] + "  Ctrl+M on/off · Ctrl+Intro mezclar ya."
                 color: Theme.faint; font.pixelSize: 10
             }
         }

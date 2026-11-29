@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Broadcaster.h"
 
+#include <QCoreApplication>
+
 #include "miniaudio.h"
 
 #include <QDateTime>
@@ -57,13 +59,13 @@ Broadcaster::~Broadcaster() { stop(); }
 QString Broadcaster::describeHttpStatus(int code) {
     switch (code) {
     case 200: return QStringLiteral("Conectado");
-    case 400: return QStringLiteral("El servidor no entendió la conexión (¿es Icecast 2?)");
-    case 401: return QStringLiteral("Usuario o contraseña incorrectos");
-    case 403: return QStringLiteral("El punto de montaje está en uso o no está permitido");
-    case 404: return QStringLiteral("El punto de montaje no existe");
-    case 405: return QStringLiteral("El servidor no acepta este método de envío");
-    case 500: return QStringLiteral("Error interno del servidor");
-    default: return QStringLiteral("El servidor respondió %1").arg(code);
+    case 400: return QCoreApplication::translate("jx", "El servidor no entendió la conexión (¿es Icecast 2?)");
+    case 401: return QCoreApplication::translate("jx", "Usuario o contraseña incorrectos");
+    case 403: return QCoreApplication::translate("jx", "El punto de montaje está en uso o no está permitido");
+    case 404: return QCoreApplication::translate("jx", "El punto de montaje no existe");
+    case 405: return QCoreApplication::translate("jx", "El servidor no acepta este método de envío");
+    case 500: return QCoreApplication::translate("jx", "Error interno del servidor");
+    default: return QCoreApplication::translate("jx", "El servidor respondió %1").arg(code);
     }
 }
 
@@ -88,9 +90,9 @@ bool Broadcaster::start(const Config& cfg, double engineRate, QString* error) {
     stop();
     m_cfg = cfg;
     m_engineRate = engineRate;
-    if (cfg.host.trimmed().isEmpty()) { if (error) *error = QStringLiteral("Falta el servidor"); return false; }
+    if (cfg.host.trimmed().isEmpty()) { if (error) *error = QCoreApplication::translate("jx", "Falta el servidor"); return false; }
     if (cfg.server == Shoutcast && cfg.format == StreamEncoder::Opus) {
-        if (error) *error = QStringLiteral("SHOUTcast sólo acepta MP3: elige el formato MP3");
+        if (error) *error = QCoreApplication::translate("jx", "SHOUTcast sólo acepta MP3: elige el formato MP3");
         return false;
     }
     QString err;
@@ -184,7 +186,7 @@ bool Broadcaster::connectAndHandshake(QTcpSocket& s, QString* err) {
         s.abort();
         s.connectToHost(m_cfg.host.trimmed(), quint16(port));
         if (!s.waitForConnected(6000)) {
-            *err = QStringLiteral("No se pudo conectar a %1:%2 (%3)").arg(m_cfg.host).arg(port).arg(s.errorString());
+            *err = QCoreApplication::translate("jx", "No se pudo conectar a %1:%2 (%3)").arg(m_cfg.host).arg(port).arg(s.errorString());
             return false;
         }
         s.setSocketOption(QAbstractSocket::LowDelayOption, 1);
@@ -199,8 +201,8 @@ bool Broadcaster::connectAndHandshake(QTcpSocket& s, QString* err) {
             const QByteArray r = readReply(s, 6000);
             { QMutexLocker l(&m_mutex); m_reply = QString::fromUtf8(r.left(200)).trimmed(); }
             if (!r.startsWith("OK2")) {
-                *err = r.toLower().contains("invalid") ? QStringLiteral("Contraseña incorrecta")
-                     : r.isEmpty() ? QStringLiteral("El servidor no respondió") : QStringLiteral("Respuesta inesperada del servidor");
+                *err = r.toLower().contains("invalid") ? QCoreApplication::translate("jx", "Contraseña incorrecta")
+                     : r.isEmpty() ? QCoreApplication::translate("jx", "El servidor no respondió") : QCoreApplication::translate("jx", "Respuesta inesperada del servidor");
                 return false;
             }
             QByteArray h;
@@ -224,8 +226,8 @@ bool Broadcaster::connectAndHandshake(QTcpSocket& s, QString* err) {
         const int code = parts.size() >= 2 ? parts[1].toInt() : 0;
         if (code == 200 || code == 100) return true;
         if (!legacy && (code == 405 || code == 400 || code == 501)) continue;   // Icecast antiguo: probar SOURCE
-        *err = code ? describeHttpStatus(code) : (r.isEmpty() ? QStringLiteral("El servidor no respondió")
-                                                              : QStringLiteral("Respuesta inesperada: %1").arg(QString::fromUtf8(first)));
+        *err = code ? describeHttpStatus(code) : (r.isEmpty() ? QCoreApplication::translate("jx", "El servidor no respondió")
+                                                              : QCoreApplication::translate("jx", "Respuesta inesperada: %1").arg(QString::fromUtf8(first)));
         return false;
     }
     return false;
@@ -332,7 +334,7 @@ void Broadcaster::loop() {
             if (s.state() != QAbstractSocket::UnconnectedState) s.waitForDisconnected(1000);
         }
         if (lost && !m_stop.load()) {
-            setError(QStringLiteral("Se perdió la conexión con el servidor; reconectando…"));
+            setError(QCoreApplication::translate("jx", "Se perdió la conexión con el servidor; reconectando…"));
             m_state.store(Error);
             m_reconnects.fetch_add(1);
             sleepMs(1000);

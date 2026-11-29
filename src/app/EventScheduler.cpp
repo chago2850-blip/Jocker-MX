@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "EventScheduler.h"
 
+#include <QCoreApplication>
+
 #include "AutomixController.h"
 #include "DeckController.h"
 #include "Mixer.h"
@@ -43,13 +45,13 @@ EventScheduler::EventScheduler(AutomixController* automix, DeckController* a, De
 
 QString EventScheduler::actionName(int a) {
     switch (a) {
-    case AutomixOn: return QStringLiteral("Encender Automix");
-    case AutomixOff: return QStringLiteral("Apagar Automix");
-    case PlayPlaylist: return QStringLiteral("Reproducir lista en Automix");
-    case MixNow: return QStringLiteral("Automix: mezclar ya");
-    case RecStart: return QStringLiteral("Empezar a grabar");
-    case RecStop: return QStringLiteral("Detener la grabación");
-    case FadeOutStop: return QStringLiteral("Bajar volumen y parar");
+    case AutomixOn: return QCoreApplication::translate("jx", "Encender Automix");
+    case AutomixOff: return QCoreApplication::translate("jx", "Apagar Automix");
+    case PlayPlaylist: return QCoreApplication::translate("jx", "Reproducir lista en Automix");
+    case MixNow: return QCoreApplication::translate("jx", "Automix: mezclar ya");
+    case RecStart: return QCoreApplication::translate("jx", "Empezar a grabar");
+    case RecStop: return QCoreApplication::translate("jx", "Detener la grabación");
+    case FadeOutStop: return QCoreApplication::translate("jx", "Bajar volumen y parar");
     default: return {};
     }
 }
@@ -65,7 +67,7 @@ QString EventScheduler::describe(const Event& e) const {
     if (e.action == PlayPlaylist) {
         QString name;
         for (const PlaylistInfo& p : LibraryDb::playlists()) if (p.id == e.param) name = p.name;
-        s += name.isEmpty() ? QStringLiteral(" (elige una lista)") : QStringLiteral(" «%1»").arg(name);
+        s += name.isEmpty() ? QCoreApplication::translate("jx", " (elige una lista)") : QStringLiteral(" «%1»").arg(name);
     } else if (e.action == FadeOutStop) {
         s += QStringLiteral(" (%1 s)").arg(e.param > 0 ? e.param : 20);
     }
@@ -78,7 +80,7 @@ QVariantList EventScheduler::events() const {
         QString paramLabel;
         if (e.action == PlayPlaylist) {
             for (const PlaylistInfo& p : LibraryDb::playlists()) if (p.id == e.param) paramLabel = p.name;
-            if (paramLabel.isEmpty()) paramLabel = QStringLiteral("Elegir lista…");
+            if (paramLabel.isEmpty()) paramLabel = QCoreApplication::translate("jx", "Elegir lista…");
         } else if (e.action == FadeOutStop) {
             paramLabel = QStringLiteral("%1 s").arg(e.param > 0 ? e.param : 20);
         }
@@ -100,8 +102,8 @@ QString EventScheduler::nextText() const {
         const qint64 d = now.secsTo(at);
         if (best < 0 || d < best) { best = d; next = &e; }
     }
-    if (!next) return QStringLiteral("Sin eventos activos");
-    return QStringLiteral("Próximo: %1 · %2").arg(next->time.toString("HH:mm"), describe(*next));
+    if (!next) return QCoreApplication::translate("jx", "Sin eventos activos");
+    return QCoreApplication::translate("jx", "Próximo: %1 · %2").arg(next->time.toString("HH:mm"), describe(*next));
 }
 
 // ------------------------------------------------------------------ edición
@@ -192,7 +194,7 @@ void EventScheduler::fire(Event& e) {
         if (m_automix) {
             const QStringList paths = LibraryDb::playlistPaths(e.param);
             if (paths.isEmpty()) {
-                m_lastMessage = QStringLiteral("%1 · la lista está vacía o ya no existe").arg(e.time.toString("HH:mm"));
+                m_lastMessage = QCoreApplication::translate("jx", "%1 · la lista está vacía o ya no existe").arg(e.time.toString("HH:mm"));
                 emit fired(m_lastMessage);
                 return;
             }

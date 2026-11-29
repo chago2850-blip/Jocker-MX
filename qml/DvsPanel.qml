@@ -28,11 +28,11 @@ Item {
             anchors.fill: parent; anchors.margins: 12; spacing: 8
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: "DECK " + tt.deckName; color: tt.accent; font.pixelSize: 16; font.weight: Font.Black; font.letterSpacing: 1.5 }
-                Text { text: tt.deckName === "A" ? "entradas 1-2" : "entradas 3-4"; color: Theme.faint; font.pixelSize: 11 }
+                Text { text: qsTr("DECK ") + tt.deckName; color: tt.accent; font.pixelSize: 16; font.weight: Font.Black; font.letterSpacing: 1.5 }
+                Text { text: tt.deckName === "A" ? qsTr("entradas 1-2") : qsTr("entradas 3-4"); color: Theme.faint; font.pixelSize: 11 }
                 Item { Layout.fillWidth: true }
                 JxButton { Layout.preferredWidth: 120; Layout.preferredHeight: 26; fontSize: 10; accent: tt.accent; active: tt.use
-                           text: tt.use ? "CONTROLA EL DECK" : "SIN USAR"; onClicked: tt.toggleUse() }
+                           text: tt.use ? qsTr("CONTROLA EL DECK") : qsTr("SIN USAR"); onClicked: tt.toggleUse() }
             }
             // Disco que gira con la velocidad leída
             Item {
@@ -60,20 +60,20 @@ Item {
             }
             GridLayout {
                 Layout.fillWidth: true; columns: 2; columnSpacing: 10; rowSpacing: 4
-                Text { text: "SEÑAL"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
+                Text { text: qsTr("SEÑAL"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
                 Rectangle {
                     Layout.fillWidth: true; height: 8; radius: 4; color: Theme.panel2
                     Rectangle { width: parent.width * Math.min(1, tt.level * 2.5); height: parent.height; radius: 4
                                 color: tt.signal ? Theme.green : Theme.gold }
                 }
-                Text { text: "VELOCIDAD"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
+                Text { text: qsTr("VELOCIDAD"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
                 Text { color: Theme.text; font.pixelSize: 14; font.weight: Font.Bold
-                       text: !tt.present ? "la tarjeta no tiene estas entradas"
-                             : tt.signal ? ((tt.speed >= 0 ? "+" : "") + ((tt.speed - (tt.speed >= 0 ? 1 : -1)) * 100).toFixed(1) + " %   (" + (tt.speed >= 0 ? "adelante" : "atrás") + ")")
-                             : "sin aguja / sin disco" }
+                       text: !tt.present ? qsTr("la tarjeta no tiene estas entradas")
+                             : tt.signal ? ((tt.speed >= 0 ? "+" : "") + ((tt.speed - (tt.speed >= 0 ? 1 : -1)) * 100).toFixed(1) + " %   (" + (tt.speed >= 0 ? qsTr("adelante") : qsTr("atrás")) + ")")
+                             : qsTr("sin aguja / sin disco") }
             }
             JxButton { Layout.fillWidth: true; Layout.preferredHeight: 26; fontSize: 10; active: tt.swap
-                       text: tt.swap ? "⇄ IZQUIERDA/DERECHA INVERTIDAS" : "⇄ ¿VA AL REVÉS? INVERTIR IZQUIERDA/DERECHA"
+                       text: tt.swap ? qsTr("⇄ IZQUIERDA/DERECHA INVERTIDAS") : qsTr("⇄ ¿VA AL REVÉS? INVERTIR IZQUIERDA/DERECHA")
                        onClicked: tt.toggleSwap() }
         }
     }
@@ -85,17 +85,17 @@ Item {
             Layout.fillWidth: true; spacing: 8
             TouchButton {
                 Layout.preferredWidth: 300; Layout.preferredHeight: 50
-                text: dvs.on ? "💿  DVS ENCENDIDO" : "💿  ENCENDER DVS"
-                sub: dvs.on ? (dvs.deviceName || "tocadiscos de prueba") + " · " + dvs.channels + " canales" : "vinilos o CD de control"
+                text: dvs.on ? qsTr("💿  DVS ENCENDIDO") : qsTr("💿  ENCENDER DVS")
+                sub: dvs.on ? (dvs.deviceName || qsTr("tocadiscos de prueba")) + " · " + dvs.channels + qsTr(" canales") : qsTr("vinilos o CD de control")
                 fontSize: 15; accent: Theme.cyan; active: dvs.on
                 onClicked: dvs.toggle()
             }
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 4
-                Text { text: "ENTRADA DE AUDIO"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
+                Text { text: qsTr("ENTRADA DE AUDIO"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
                 Flow {
                     Layout.fillWidth: true; spacing: 5
-                    JxButton { height: 24; width: 120; fontSize: 10; text: "LA DEL SISTEMA"; active: dvs.device < 0; onClicked: dvs.device = -1 }
+                    JxButton { height: 24; width: 120; fontSize: 10; text: qsTr("LA DEL SISTEMA"); active: dvs.device < 0; onClicked: dvs.device = -1 }
                     Repeater {
                         model: dvs.devices
                         JxButton { height: 24; width: Math.min(260, text.length * 6.5 + 24); clip: true; fontSize: 10; text: modelData
@@ -105,7 +105,7 @@ Item {
             }
             ColumnLayout {
                 spacing: 4
-                Text { text: "DISCO DE CONTROL"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
+                Text { text: qsTr("DISCO DE CONTROL"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
                 RowLayout {
                     spacing: 5
                     Repeater {
@@ -128,9 +128,9 @@ Item {
         }
         Text {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.faint; font.pixelSize: 11
-            text: "Modo relativo: conecta los tocadiscos (o CDJ) con discos de control Serato o Traktor a una tarjeta con dos entradas estéreo " +
-                  "(o una sola para el deck A). El disco mueve la pista: velocidad, sentido, scratch y frenar con la mano; al levantar la aguja, la pista se queda donde estaba. " +
-                  "Usa la entrada de línea (o un previo phono) y que la señal quede en verde."
+            text: qsTr("Modo relativo: conecta los tocadiscos (o CDJ) con discos de control Serato o Traktor a una tarjeta con dos entradas estéreo ") +
+                  qsTr("(o una sola para el deck A). El disco mueve la pista: velocidad, sentido, scratch y frenar con la mano; al levantar la aguja, la pista se queda donde estaba. ") +
+                  qsTr("Usa la entrada de línea (o un previo phono) y que la señal quede en verde.")
         }
     }
 }

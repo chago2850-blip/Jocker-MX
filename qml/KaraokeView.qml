@@ -84,13 +84,13 @@ Rectangle {
         spacing: 10 * kv.scale
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "🎤  JOCKER-MX  KARAOKE"
+            text: qsTr("🎤  JOCKER-MX  KARAOKE")
             color: Theme.gold; font.pixelSize: 26 * kv.scale; font.weight: Font.Black; font.letterSpacing: 3 * kv.scale
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: kv.deck && kv.deck.loaded ? "Esta canción no tiene gráficos ni letra (.cdg / .lrc)"
-                  : (kv.next ? "Prepárate, " + kv.next.name + "…" : "Pide tu canción al DJ")
+            text: kv.deck && kv.deck.loaded ? qsTr("Esta canción no tiene gráficos ni letra (.cdg / .lrc)")
+                  : (kv.next ? qsTr("Prepárate, ") + kv.next.name + "…" : qsTr("Pide tu canción al DJ"))
             color: "#c9c7e8"; font.pixelSize: 16 * kv.scale
         }
     }
@@ -111,7 +111,7 @@ Rectangle {
         Text {
             anchors.right: parent.right; anchors.rightMargin: 12 * kv.scale; anchors.verticalCenter: parent.verticalCenter
             width: parent.width * 0.4; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft
-            text: kv.next ? "Siguiente: " + kv.next.name : ""
+            text: kv.next ? qsTr("Siguiente: ") + kv.next.name : ""
             color: Theme.cyan; font.pixelSize: 13 * kv.scale
         }
     }

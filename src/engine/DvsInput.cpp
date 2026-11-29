@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "DvsInput.h"
 
+#include <QCoreApplication>
+
 #include "miniaudio.h"
 
 namespace jx {
@@ -47,7 +49,7 @@ bool DvsInput::start(int index, double sampleRate, double carrierHz, bool swapA,
     stop();
     configure(sampleRate, carrierHz, swapA, swapB);
     if (ma_context_init(nullptr, 0, nullptr, &d->ctx) != MA_SUCCESS) {
-        if (error) *error = QStringLiteral("No se pudo abrir el sistema de audio");
+        if (error) *error = QCoreApplication::translate("jx", "No se pudo abrir el sistema de audio");
         return false;
     }
     d->ctxOk = true;
@@ -57,7 +59,7 @@ bool DvsInput::start(int index, double sampleRate, double carrierHz, bool swapA,
     if (ma_context_get_devices(&d->ctx, nullptr, nullptr, &infos, &count) == MA_SUCCESS && index >= 0 && ma_uint32(index) < count)
         id = &infos[index].id;
     if (count == 0) {
-        if (error) *error = QStringLiteral("No se encontró ninguna entrada de audio");
+        if (error) *error = QCoreApplication::translate("jx", "No se encontró ninguna entrada de audio");
         stop();
         return false;
     }
@@ -82,13 +84,13 @@ bool DvsInput::start(int index, double sampleRate, double carrierHz, bool swapA,
         }
     }
     if (!d->devOk) {
-        if (error) *error = QStringLiteral("No se pudo abrir la entrada (¿permiso o en uso por otra app?)");
+        if (error) *error = QCoreApplication::translate("jx", "No se pudo abrir la entrada (¿permiso o en uso por otra app?)");
         stop();
         return false;
     }
     m_name = QString::fromUtf8(d->dev.capture.name);
     if (ma_device_start(&d->dev) != MA_SUCCESS) {
-        if (error) *error = QStringLiteral("No se pudo iniciar la entrada de audio");
+        if (error) *error = QCoreApplication::translate("jx", "No se pudo iniciar la entrada de audio");
         stop();
         return false;
     }

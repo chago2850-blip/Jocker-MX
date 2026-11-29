@@ -46,11 +46,11 @@ Rectangle {
         readonly property color accent: Theme.deckColor(deck.index)
         spacing: 0
         Text { Layout.alignment: Qt.AlignHCenter; text: st.deck.name; color: st.accent; font.pixelSize: 15; font.weight: Font.Black }
-        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: "GAIN"; value: st.deck.gain; accent: Theme.text; onMoved: function(v) { st.deck.gain = v } }
-        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: "HIGH"; value: st.deck.eqHigh; accent: st.deck.eqHigh <= -0.97 ? Theme.red : Theme.cyan; onMoved: function(v) { st.deck.eqHigh = v } }
-        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: "MID"; value: st.deck.eqMid; accent: st.deck.eqMid <= -0.97 ? Theme.red : Theme.gold; onMoved: function(v) { st.deck.eqMid = v } }
-        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: "LOW"; value: st.deck.eqLow; accent: st.deck.eqLow <= -0.97 ? Theme.red : Theme.magenta; onMoved: function(v) { st.deck.eqLow = v } }
-        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: "FILTER"; value: st.deck.filter; accent: Theme.green; onMoved: function(v) { st.deck.filter = v } }
+        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("GAIN"); value: st.deck.gain; accent: Theme.text; onMoved: function(v) { st.deck.gain = v } }
+        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("HIGH"); value: st.deck.eqHigh; accent: st.deck.eqHigh <= -0.97 ? Theme.red : Theme.cyan; onMoved: function(v) { st.deck.eqHigh = v } }
+        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("MID"); value: st.deck.eqMid; accent: st.deck.eqMid <= -0.97 ? Theme.red : Theme.gold; onMoved: function(v) { st.deck.eqMid = v } }
+        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("LOW"); value: st.deck.eqLow; accent: st.deck.eqLow <= -0.97 ? Theme.red : Theme.magenta; onMoved: function(v) { st.deck.eqLow = v } }
+        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("FILTER"); value: st.deck.filter; accent: Theme.green; onMoved: function(v) { st.deck.filter = v } }
         JxButton { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 46; Layout.preferredHeight: 24; text: "🎧"; fontSize: 12
                    accent: Theme.orange; active: st.deck.pfl; onClicked: st.deck.pfl = !st.deck.pfl }
         RowLayout {
@@ -78,17 +78,17 @@ Rectangle {
                 Layout.fillHeight: true
                 Layout.preferredWidth: 70
                 spacing: 4
-                Text { Layout.alignment: Qt.AlignHCenter; text: "MASTER"; color: Theme.gold; font.pixelSize: 10; font.weight: Font.Black; font.letterSpacing: 1 }
-                Knob { Layout.alignment: Qt.AlignHCenter; size: 36; label: "VOL"; from: 0; to: 1; defaultValue: 0.85; value: mixer.masterVolume; accent: Theme.gold; onMoved: function(v) { mixer.masterVolume = v } }
-                Knob { Layout.alignment: Qt.AlignHCenter; label: "CUE/MST"; from: 0; to: 1; defaultValue: 0.5; bipolar: false; value: mixer.cueMix; accent: Theme.orange; size: 30; onMoved: function(v) { mixer.cueMix = v } }
-                Knob { Layout.alignment: Qt.AlignHCenter; label: "PHONES"; from: 0; to: 1; defaultValue: 0.8; value: mixer.headphoneVolume; accent: Theme.orange; size: 30; onMoved: function(v) { mixer.headphoneVolume = v } }
-                JxButton { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 58; Layout.preferredHeight: 22; text: "SPLIT"; fontSize: 10
+                Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("MASTER"); color: Theme.gold; font.pixelSize: 10; font.weight: Font.Black; font.letterSpacing: 1 }
+                Knob { Layout.alignment: Qt.AlignHCenter; size: 36; label: qsTr("VOL"); from: 0; to: 1; defaultValue: 0.85; value: mixer.masterVolume; accent: Theme.gold; onMoved: function(v) { mixer.masterVolume = v } }
+                Knob { Layout.alignment: Qt.AlignHCenter; label: qsTr("CUE/MST"); from: 0; to: 1; defaultValue: 0.5; bipolar: false; value: mixer.cueMix; accent: Theme.orange; size: 30; onMoved: function(v) { mixer.cueMix = v } }
+                Knob { Layout.alignment: Qt.AlignHCenter; label: qsTr("PHONES"); from: 0; to: 1; defaultValue: 0.8; value: mixer.headphoneVolume; accent: Theme.orange; size: 30; onMoved: function(v) { mixer.headphoneVolume = v } }
+                JxButton { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 58; Layout.preferredHeight: 22; text: qsTr("SPLIT"); fontSize: 10
                            accent: Theme.orange; active: mixer.splitCue; onClicked: mixer.splitCue = !mixer.splitCue }
                 Rectangle {
                     Layout.alignment: Qt.AlignHCenter
                     width: 52; height: 16; radius: 4
                     color: mixer.limiting ? Theme.red : Theme.raised
-                    Text { anchors.centerIn: parent; text: "LIMIT"; color: mixer.limiting ? "white" : Theme.faint; font.pixelSize: 9; font.weight: Font.Bold }
+                    Text { anchors.centerIn: parent; text: qsTr("LIMIT"); color: mixer.limiting ? "white" : Theme.faint; font.pixelSize: 9; font.weight: Font.Bold }
                 }
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter

@@ -99,7 +99,7 @@ Item {
             Layout.leftMargin: 14
             spacing: 6
             Repeater {
-                model: ["🎵  Biblioteca", "🥁  Sampler", "🔁  Automix", "🎤  Karaoke", "🎬  Video", "📡  En vivo", "📻  Radio", "🙋  Pide-MX", "📹  Video en vivo", "🎤  Micrófono", "🤖  Asistente"]
+                model: [qsTr("🎵  Biblioteca"), qsTr("🥁  Sampler"), qsTr("🔁  Automix"), qsTr("🎤  Karaoke"), qsTr("🎬  Video"), qsTr("📡  En vivo"), qsTr("📻  Radio"), qsTr("🙋  Pide-MX"), qsTr("📹  Video en vivo"), qsTr("🎤  Micrófono"), qsTr("🤖  Asistente")]
                 Rectangle {
                     width: Math.max(108, tabTxt.implicitWidth + 24); height: 26; radius: 6
                     color: bottomTabs.currentIndex === index ? Theme.panel : "transparent"

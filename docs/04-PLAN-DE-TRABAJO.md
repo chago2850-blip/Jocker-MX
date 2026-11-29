@@ -46,6 +46,7 @@ Las fases se solapan; la columna "Meses" indica la ventana principal.
 - Motor de skins QML + `skin.json`; skins **Esencial** y **Pro** (Escenario en F7).
 - Formas de onda GPU (RGB, zoom, *Rhythm Wave* multidek), vista de pads, navegador con SideView.
 - Atajos de teclado, temas, i18n (es/en), accesibilidad, ayuda contextual y tutoriales integrados.
+  - ✅ **0.25.0-dev**: interfaz completa en español e inglés (diccionarios JSON, cambio en caliente, idioma del sistema), README en inglés y prueba que avisa si falta traducir algún texto. Pendiente: manual en inglés, página de Pide-MX y radio en inglés.
 - Diseño UX con pruebas con DJs reales (5 sesiones por iteración de skin).
 
 ### F4 · Controladores, scripting y DVS (meses 7-11)
@@ -128,6 +129,7 @@ Las fases se solapan; la columna "Meses" indica la ventana principal.
 
 ### F13 · Calidad, empaquetado y lanzamiento (continuo; foco meses 20-24)
 - Instaladores: Windows **MSI + MSIX** (x64/ARM64), macOS **.dmg** universal firmado y notarizado, Linux **.deb y .rpm** (prioritarios) + AppImage + Flatpak, Android **APK/AAB**.
+  - ✅ **0.25.0-dev**: firma Developer ID con *hardened runtime* y notarización del .dmg en GitHub Actions (se activa al configurar los secretos; ver docs/07-PUBLICAR-MACOS.md) y prueba de humo de la interfaz (todos los paneles, escritorio y táctil, en los dos idiomas). Pendiente: los certificados de Apple del proyecto, firma en Windows.
 - Manual de usuario completo (español e inglés) con capturas, tutoriales en video y guía de migración desde VirtualDJ.
 - Pruebas: unitarias, de integración de audio (comparación de muestras), de rendimiento, *soak test* 8 h, pruebas con DJs en eventos reales (programa beta).
 - Auditoría de licencias (REUSE/SPDX en cada archivo, SBOM).

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Encoders.h"
 
+#include <QCoreApplication>
+
 #include <opus.h>
 extern "C" {
 #include "layer3.h"
@@ -231,7 +233,7 @@ QByteArray Mp3StreamEncoder::finish() {
 std::unique_ptr<StreamEncoder> StreamEncoder::create(Format f, int kbps, double engineRate, QString* error) {
     if (f == Opus) {
         auto e = std::make_unique<OpusStreamEncoder>(kbps);
-        if (!e->ok()) { if (error) *error = QStringLiteral("No se pudo crear el codificador Opus"); return nullptr; }
+        if (!e->ok()) { if (error) *error = QCoreApplication::translate("jx", "No se pudo crear el codificador Opus"); return nullptr; }
         return e;
     }
     static const int rates[] = {32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320};
@@ -239,7 +241,7 @@ std::unique_ptr<StreamEncoder> StreamEncoder::create(Format f, int kbps, double 
     for (int r : rates) if (r <= kbps) br = r;
     const int sr = std::abs(engineRate - 44100.0) < 1.0 ? 44100 : 48000;
     auto e = std::make_unique<Mp3StreamEncoder>(br, sr);
-    if (!e->ok()) { if (error) *error = QStringLiteral("No se pudo crear el codificador MP3"); return nullptr; }
+    if (!e->ok()) { if (error) *error = QCoreApplication::translate("jx", "No se pudo crear el codificador MP3"); return nullptr; }
     return e;
 }
 

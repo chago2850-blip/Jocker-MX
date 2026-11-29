@@ -28,7 +28,7 @@ Rectangle {
             spacing: 6
             TouchButton {
                 Layout.fillWidth: true; Layout.preferredHeight: 54
-                text: automix.enabled ? (automix.mixing ? "● MEZCLANDO" : "● AUTOMIX") : "AUTOMIX"
+                text: automix.enabled ? (automix.mixing ? qsTr("● MEZCLANDO") : qsTr("● AUTOMIX")) : qsTr("AUTOMIX")
                 sub: automix.status
                 fontSize: 18; accent: Theme.green; active: automix.enabled
                 onClicked: automix.toggle()
@@ -46,9 +46,9 @@ Rectangle {
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
-                TouchButton { Layout.fillWidth: true; Layout.preferredHeight: 44; text: "⏩ Mezclar ya"; fontSize: 13; accent: Theme.gold
+                TouchButton { Layout.fillWidth: true; Layout.preferredHeight: 44; text: qsTr("⏩ Mezclar ya"); fontSize: 13; accent: Theme.gold
                               enabledLook: automix.enabled && !automix.mixing; onClicked: automix.mixNow() }
-                TouchButton { Layout.preferredWidth: 90; Layout.preferredHeight: 44; text: "Saltar"; fontSize: 13
+                TouchButton { Layout.preferredWidth: 90; Layout.preferredHeight: 44; text: qsTr("Saltar"); fontSize: 13
                               enabledLook: automix.enabled; onClicked: automix.skipNext() }
             }
             Flow {
@@ -63,7 +63,7 @@ Rectangle {
                 Layout.fillWidth: true; spacing: 5
                 Repeater {
                     model: [0, 8, 16, 32]
-                    TouchButton { width: 70; height: 36; text: modelData === 0 ? "AUTO" : modelData + " b"; fontSize: 11; accent: Theme.cyan
+                    TouchButton { width: 70; height: 36; text: modelData === 0 ? qsTr("AUTO") : modelData + qsTr(" b"); fontSize: 11; accent: Theme.cyan
                                   active: automix.transitionBeats === modelData; onClicked: automix.transitionBeats = modelData }
                 }
             }
@@ -78,9 +78,9 @@ Rectangle {
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
                 Text { Layout.fillWidth: true; elide: Text.ElideRight
-                       text: "COLA · " + automix.queue.count + (automix.queue.count === 1 ? " pista" : " pistas")
+                       text: qsTr("COLA · ") + automix.queue.count + (automix.queue.count === 1 ? qsTr(" pista") : qsTr(" pistas"))
                        color: Theme.faint; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1.2 }
-                TouchButton { Layout.preferredWidth: 110; Layout.preferredHeight: 38; text: "+ Lo visible"; fontSize: 12
+                TouchButton { Layout.preferredWidth: 110; Layout.preferredHeight: 38; text: qsTr("+ Lo visible"); fontSize: 12
                               onClicked: automix.add(library.visiblePaths()) }
                 TouchButton { Layout.preferredWidth: 48; Layout.preferredHeight: 38; text: "🔀"; onClicked: automix.shuffle() }
                 TouchButton { Layout.preferredWidth: 48; Layout.preferredHeight: 38; text: "🗑"; accent: Theme.red; onClicked: automix.clear() }
@@ -114,7 +114,7 @@ Rectangle {
                             Layout.fillWidth: true; spacing: 0
                             Text { Layout.fillWidth: true; elide: Text.ElideRight; text: qr.title; color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold }
                             Text { Layout.fillWidth: true; elide: Text.ElideRight
-                                   text: qr.artist + (qr.bpm > 0 ? "  ·  " + qr.bpm.toFixed(1) + " BPM" : "") + (qr.duration > 0 ? "  ·  " + root.fmt(qr.duration) : "")
+                                   text: qr.artist + (qr.bpm > 0 ? "  ·  " + qr.bpm.toFixed(1) + qsTr(" BPM") : "") + (qr.duration > 0 ? "  ·  " + root.fmt(qr.duration) : "")
                                    color: Theme.dim; font.pixelSize: 11 }
                         }
                         TouchButton { Layout.preferredWidth: 42; Layout.preferredHeight: 40; text: "▲"; fontSize: 12
@@ -129,7 +129,7 @@ Rectangle {
                     anchors.centerIn: parent; width: parent.width - 30
                     visible: q.count === 0
                     horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                    text: "La cola está vacía.\nEn 🎵 Música toca «+» en una canción, o usa «+ Lo visible»."
+                    text: qsTr("La cola está vacía.\nEn 🎵 Música toca «+» en una canción, o usa «+ Lo visible».")
                     color: Theme.faint; font.pixelSize: 14
                 }
             }

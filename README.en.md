@@ -1,0 +1,64 @@
+<p align="center">
+  <img src="assets/logo/jocker-mx-hero.png" alt="Jocker-MX" width="100%">
+</p>
+
+<h1 align="center">Jocker-MX</h1>
+<p align="center"><b>Free DJ software for audio, video, karaoke and AI stems</b><br>
+Windows · Linux · macOS · Android — <a href="LICENSE">GPL-3.0-or-later</a><br>
+<a href="README.md">Español</a> · English</p>
+
+---
+
+**Jocker-MX** is an open-source DJ application that aims to offer **the same features as VirtualDJ 2026**, including the ones that need a PRO or Business license there (any controller, professional use, advanced AI, no watermarks), but **free, open and on four platforms**.
+
+The interface is available in **Spanish and English**: it follows your system language, and the **ES/EN** button in the top bar (or **More → 🌐** on the touch interface) switches it on the fly.
+
+<p align="center"><img src="assets/screenshots/jocker-mx-dvs.png" alt="Control vinyl (DVS)" width="100%"></p>
+
+## What already works
+- **Decks and mixer**: 2 decks (MP3, WAV, FLAC, OGG, AAC/M4A, AIFF, MIDI/KAR and video), automatic BPM, beatgrid and key detection (Camelot), pitch up to ±100 %, key lock, SYNC and LOCK, CDJ-style CUE, 8 hot cues, loops, beat jump, scratch on a virtual platter, 3-band EQ with kill, filter, headphone cue (PFL or SPLIT), limiter and 3-band waveforms.
+- **AI stems**: vocals, drums, bass and melody separated on your own computer; acapella and instrumental in one click.
+- **Library**: SQLite database, incremental folder scan, tags, accent-insensitive search with `bpm:` and `key:` filters, history, most played, playlists and beatgrid editing.
+- **Automix**: a queue that mixes itself in time with the beat, with structure detection (intro, body, break, drop, outro), transition styles (blend, filter, echo, cut) and an event scheduler.
+- **Jocker Assistant**: suggests **what to play next** from your own library, offline (compatible key, close tempo, genre, your favorites, no repeats), to keep, raise or lower the energy; **Endless Automix** fills the queue by itself; downloads **synced lyrics** for karaoke from LRCLIB.
+- **Karaoke**: CD+G (MP3+G), LRC and **MIDI karaoke (.kar)** with its own General MIDI synthesizer, pitch per singer, singer rotation, background music between singers and an audience screen.
+- **Video and visuals**: video in the decks following the audio, video mixing with the crossfader, visuals driven by the music and video effects for the audience screen.
+- **Live**: Icecast/SHOUTcast radio, **live video to YouTube, Facebook and Twitch** (RTMP/RTMPS) with your webcam on top, **MP4 recording of the set**, a **local radio** over Wi-Fi with a QR code, and a WAV recording of the mix with its track list.
+- **DJ microphone** with talkover, low cut, noise gate, compressor and MC echo.
+- **Pide-MX**: the crowd scans a QR code, searches your music from their phones and **requests songs**; they vote and you send them to Automix or a deck.
+- **Controllers**: any USB MIDI controller with **MIDI learn** for 65 actions, ready-made **templates** (Pioneer DDJ-400 beta, generic pads), **button lights**, 14-bit faders and mapping **import/export**.
+- **Control vinyl (DVS, relative mode)**: turntables or CDJs with **Serato** (1 kHz) or **Traktor** (2 kHz) control records move the tracks: speed, direction and scratching.
+- **Touch interface** for phones, tablets and TV boxes (remote control), in landscape and portrait.
+
+## Install
+Download the installer for your system from [Releases](https://github.com/chago2850-blip/Jocker-MX/releases) (built automatically by GitHub Actions):
+
+| System | File |
+|---|---|
+| macOS 12+ (Apple Silicon and Intel) | `.dmg` — drag the app to Applications. If macOS won't open it (build without notarization): open it once, then *System Settings → Privacy & Security → Open Anyway* |
+| Windows 10/11 | `.exe` installer or portable `.zip` |
+| Ubuntu 24.04+ / Debian 13+ | `.deb` → `sudo apt install ./jocker-mx_*.deb` |
+| Fedora 40+ | `.rpm` → `sudo dnf install ./jocker-mx-*.rpm` |
+| Android 9+ (ARM64) | `.apk` (alpha; designed for tablets in landscape) — allow installing unknown apps |
+
+## Build from source
+```bash
+# Requirements: CMake ≥ 3.21, a C++20 compiler, Qt 6.4+ (Quick, QuickControls2, Concurrent, Sql, Network)
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/jx-tests            # engine tests
+tools/smoke-ui.sh build/jocker-mx   # opens every panel in Spanish and English and checks for QML errors
+./build/jocker-mx           # run
+```
+The stems model is not stored in the repository (78 MB); see [README.md](README.md#compilar-desde-el-código) for the command that generates it. Without it the app works the same, just without stems.
+
+## Translating
+The original text is Spanish. Each language is a JSON dictionary in `resources/i18n/` (`"Spanish text": "translation"`); `en.json` is the English one. To add a language, copy `en.json`, translate the values and add the file to `CMakeLists.txt`. The `[30]` test fails if any text in the interface is missing from the dictionary.
+
+## Documentation
+The user manual, roadmap and architecture are in [docs/](docs/) (in Spanish).
+
+## License
+Copyright © 2026 Santiago Miguel and Jocker-MX contributors. Distributed under the [GNU GPL v3.0 or later](LICENSE).
+
+Jocker-MX is an independent project, unrelated to Atomix Productions. "VirtualDJ" and other trademarks mentioned belong to their respective owners and are mentioned only for descriptive and compatibility purposes.

@@ -12,7 +12,7 @@ ApplicationWindow {
     minimumHeight: uiPrefs.touch ? 320 : 860
     visibility: uiPrefs.android ? Window.FullScreen : Window.AutomaticVisibility
     visible: true
-    title: "Jocker-MX"
+    title: qsTr("Jocker-MX")
     color: Theme.bg
 
     // Atajos de teclado (estilo de los programas DJ más usados)

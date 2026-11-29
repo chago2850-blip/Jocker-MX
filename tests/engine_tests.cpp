@@ -28,6 +28,8 @@
 #include "engine/DvsInput.h"
 #include "app/DvsController.h"
 #include "control/MidiManager.h"
+#include "app/Language.h"
+#include <QRegularExpression>
 #include "karaoke/Midi.h"
 #include "stream/Mp4.h"
 #include "ui/QrItem.h"
@@ -2875,6 +2877,34 @@ int main(int argc, char** argv) {
         const QString pads = QStringLiteral(JX_TEST_DATA_DIR "/../../resources/mapeos/teclado-pads.json");
         CHECK(midi.importMapping(pads) && midi.bindings().value("sampler1").toString().contains("Nota 36"), "plantilla de pads genéricos");
         midi.clearAll();
+    }
+
+    {
+        std::printf("\n[30] Idiomas: español e inglés\n");
+        jx::JsonTranslator en;
+        CHECK(en.loadJson(QStringLiteral(JX_TEST_DATA_DIR "/../../resources/i18n/en.json")) && en.size() > 500, "diccionario de inglés (%d frases)", en.size());
+        CHECK(en.lookup("🎵  Biblioteca") == "🎵  Library" && en.lookup(" esperando") == " waiting", "traduce frases y fragmentos con espacios");
+        CHECK(en.lookup("Sonando deck %1") == "Playing deck %1", "también los textos del motor");
+        CHECK(en.lookup("una frase que no existe").isEmpty(), "lo que no está queda en español (no se rompe)");
+        // Cada texto marcado en la interfaz debe estar en el diccionario: si alguien agrega uno, esta prueba lo avisa
+        QStringList missing;
+        const QRegularExpression re(QStringLiteral(R"re(qsTr\("((?:[^"\\]|\\.)*)"\))re"));
+        for (const QFileInfo& fi : QDir(QStringLiteral(JX_TEST_DATA_DIR "/../../qml")).entryInfoList({"*.qml"}, QDir::Files)) {
+            QFile f(fi.filePath());
+            f.open(QIODevice::ReadOnly);
+            const QString src = QString::fromUtf8(f.readAll());
+            for (auto it = re.globalMatch(src); it.hasNext();) {
+                QString k = it.next().captured(1);
+                k.replace(QStringLiteral("\\n"), QStringLiteral("\n")).replace(QStringLiteral("\\\""), QStringLiteral("\""));
+                if (en.lookup(k).isEmpty()) missing << fi.fileName() + ": " + k;
+            }
+        }
+        CHECK(missing.isEmpty(), "toda la interfaz tiene traducción%s%s", missing.isEmpty() ? "" : " — faltan: ",
+              qPrintable(missing.mid(0, 5).join(" | ")));
+        QCoreApplication::installTranslator(&en);
+        CHECK(QCoreApplication::translate("jx", "Automix apagado") == "Automix off", "traducción activa en la aplicación");
+        QCoreApplication::removeTranslator(&en);
+        CHECK(QCoreApplication::translate("jx", "Automix apagado") == "Automix apagado", "al volver a español");
     }
 
     const QByteArray extra = qgetenv("JX_EXTRA_AUDIO");

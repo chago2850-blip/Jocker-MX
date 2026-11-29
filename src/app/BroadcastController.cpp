@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "BroadcastController.h"
 
+#include <QCoreApplication>
+
 #include "DeckController.h"
 #include "Mixer.h"
 #include "engine/AudioEngine.h"
@@ -75,13 +77,13 @@ QString BroadcastController::listenUrl() const {
 }
 
 QString BroadcastController::stateText() const {
-    if (!m_startError.isEmpty()) return QStringLiteral("No se pudo iniciar");
+    if (!m_startError.isEmpty()) return QCoreApplication::translate("jx", "No se pudo iniciar");
     switch (m_bc.state()) {
-    case Broadcaster::Off: return QStringLiteral("Desconectado");
-    case Broadcaster::Connecting: return QStringLiteral("Conectando…");
-    case Broadcaster::Live: return QStringLiteral("EN VIVO");
-    case Broadcaster::Error: return QStringLiteral("Sin conexión · reintentando");
-    case Broadcaster::Retrying: return QStringLiteral("Reconectando…");
+    case Broadcaster::Off: return QCoreApplication::translate("jx", "Desconectado");
+    case Broadcaster::Connecting: return QCoreApplication::translate("jx", "Conectando…");
+    case Broadcaster::Live: return QCoreApplication::translate("jx", "EN VIVO");
+    case Broadcaster::Error: return QCoreApplication::translate("jx", "Sin conexión · reintentando");
+    case Broadcaster::Retrying: return QCoreApplication::translate("jx", "Reconectando…");
     }
     return {};
 }

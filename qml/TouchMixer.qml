@@ -21,7 +21,7 @@ Rectangle {
         property int idx: 0
         spacing: 2
         Repeater {
-            model: [["AGU", "eqHigh"], ["MED", "eqMid"], ["GRA", "eqLow"], ["FIL", "filter"]]
+            model: [[qsTr("AGU"), "eqHigh"], [qsTr("MED"), "eqMid"], [qsTr("GRA"), "eqLow"], [qsTr("FIL"), "filter"]]
             Knob {
                 size: root.knob
                 label: modelData[0]
@@ -38,7 +38,7 @@ Rectangle {
         property int idx: 0
         spacing: 4
         Repeater {
-            model: [["AGU", "eqHigh"], ["MED", "eqMid"], ["GRA", "eqLow"], ["FIL", "filter"]]
+            model: [[qsTr("AGU"), "eqHigh"], [qsTr("MED"), "eqMid"], [qsTr("GRA"), "eqLow"], [qsTr("FIL"), "filter"]]
             Knob {
                 size: root.knob
                 label: modelData[0]
@@ -105,13 +105,13 @@ Rectangle {
             TouchFader {
                 Layout.fillWidth: true; Layout.preferredHeight: 36
                 vertical: false; from: 0; to: 1; defaultValue: 1
-                value: deckA.volume; accent: Theme.deckColor(0); label: "VOL A"
+                value: deckA.volume; accent: Theme.deckColor(0); label: qsTr("VOL A")
                 onMoved: function(v) { deckA.volume = v }
             }
             TouchFader {
                 Layout.fillWidth: true; Layout.preferredHeight: 36
                 vertical: false; from: 0; to: 1; defaultValue: 1
-                value: deckB.volume; accent: Theme.deckColor(1); label: "VOL B"
+                value: deckB.volume; accent: Theme.deckColor(1); label: qsTr("VOL B")
                 onMoved: function(v) { deckB.volume = v }
             }
         }

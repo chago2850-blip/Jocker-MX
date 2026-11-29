@@ -43,8 +43,8 @@ Rectangle {
                 TouchButton { Layout.preferredWidth: 52; Layout.preferredHeight: 46; text: "−"; fontSize: 22; onClicked: root.kd.keyShift = root.kd.keyShift - 1 }
                 TouchButton {
                     Layout.fillWidth: true; Layout.preferredHeight: 46
-                    text: "TONO " + (root.kd.keyShift > 0 ? "+" : "") + root.kd.keyShift
-                    sub: "deck " + root.kd.name + " · toca para 0"
+                    text: qsTr("TONO ") + (root.kd.keyShift > 0 ? "+" : "") + root.kd.keyShift
+                    sub: qsTr("deck ") + root.kd.name + qsTr(" · toca para 0")
                     fontSize: 15; accent: Theme.gold; active: root.kd.keyShift !== 0
                     onClicked: root.kd.keyShift = 0
                 }
@@ -60,8 +60,8 @@ Rectangle {
             spacing: 6
             TouchButton {
                 Layout.fillWidth: true; Layout.preferredHeight: 54
-                text: karaoke.singers.length ? "🎤 SIGUIENTE: " + karaoke.singers[0].name.toUpperCase() : "🎤 SIN CANTANTES"
-                sub: karaoke.currentName.length ? "Canta ahora: " + karaoke.currentName : "En 🎵 Música mantén pulsada una canción → Karaoke"
+                text: karaoke.singers.length ? qsTr("🎤 SIGUIENTE: ") + karaoke.singers[0].name.toUpperCase() : qsTr("🎤 SIN CANTANTES")
+                sub: karaoke.currentName.length ? qsTr("Canta ahora: ") + karaoke.currentName : qsTr("En 🎵 Música mantén pulsada una canción → Karaoke")
                 fontSize: 16; accent: Theme.magenta; active: karaoke.singers.length > 0
                 enabledLook: karaoke.singers.length > 0
                 onClicked: karaoke.startNext()
@@ -69,13 +69,13 @@ Rectangle {
             RowLayout {   // música de fondo entre cantantes
                 Layout.fillWidth: true; spacing: 6
                 TouchButton { Layout.fillWidth: true; Layout.preferredHeight: 44; fontSize: 13; accent: Theme.cyan
-                              text: "🎵 Fondo: " + (karaoke.bgEnabled ? "sí" : "no"); active: karaoke.bgEnabled
+                              text: qsTr("🎵 Fondo: ") + (karaoke.bgEnabled ? qsTr("sí") : "no"); active: karaoke.bgEnabled
                               sub: karaoke.bgPlaying && karaoke.bgTitle ? karaoke.bgTitle : karaoke.bgStatus
                               onClicked: karaoke.bgEnabled = !karaoke.bgEnabled }
                 TouchButton { Layout.preferredWidth: 120; Layout.preferredHeight: 44; fontSize: 12
                               readonly property var ls: library.playlists
-                              text: "📃 Lista"
-                              sub: { for (let i = 0; i < ls.length; ++i) if (ls[i].id === karaoke.bgPlaylist) return ls[i].name; return "elegir" }
+                              text: qsTr("📃 Lista")
+                              sub: { for (let i = 0; i < ls.length; ++i) if (ls[i].id === karaoke.bgPlaylist) return ls[i].name; return qsTr("elegir") }
                               onClicked: {   // pasa a la siguiente lista
                                   if (!ls.length) return
                                   let i = 0
@@ -132,7 +132,7 @@ Rectangle {
                     anchors.centerIn: parent; width: parent.width - 30
                     visible: sl.count === 0
                     horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                    text: "Para agregar un cantante: en 🎵 Música mantén pulsada su canción y elige «🎤 Karaoke»."
+                    text: qsTr("Para agregar un cantante: en 🎵 Música mantén pulsada su canción y elige «🎤 Karaoke».")
                     color: Theme.faint; font.pixelSize: 14
                 }
             }

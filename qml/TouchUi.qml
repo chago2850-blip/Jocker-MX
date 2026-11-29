@@ -44,7 +44,7 @@ Item {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 72
         width: exitTxt.implicitWidth + 32; height: 40; radius: 20
         color: "#e6201733"; border.color: Theme.gold
-        Text { id: exitTxt; anchors.centerIn: parent; text: "Pulsa «Atrás» otra vez para salir"; color: Theme.text; font.pixelSize: 14 }
+        Text { id: exitTxt; anchors.centerIn: parent; text: qsTr("Pulsa «Atrás» otra vez para salir"); color: Theme.text; font.pixelSize: 14 }
     }
 
     ColumnLayout {
@@ -62,7 +62,7 @@ Item {
                 spacing: 8
                 Image { source: "qrc:/JockerMX/resources/icon-256.png"; Layout.preferredWidth: 28; Layout.preferredHeight: 28; fillMode: Image.PreserveAspectFit; smooth: true }
                 Text {
-                    text: "JOCKER<font color='" + Theme.magenta + "'>-MX</font>"; textFormat: Text.StyledText
+                    text: qsTr("JOCKER<font color='") + Theme.magenta + qsTr("'>-MX</font>"); textFormat: Text.StyledText
                     color: Theme.gold; font.pixelSize: 16; font.weight: Font.Black; font.letterSpacing: 1
                     visible: t.width > 420
                 }
@@ -86,10 +86,10 @@ Item {
                     Text { anchors.centerIn: parent; text: "🎤"; font.pixelSize: 16; opacity: mic.on ? 1 : 0.6 }
                     MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: mic.toggle(); onPressAndHold: { t.page = 5; more.sub = 5 } }
                 }
-                Pill { label: automix.mixing ? "AUTO · mezclando" : "AUTO"; on: automix.enabled; tint: Theme.green; onTapped: t.page = 2 }
-                Pill { label: "REC " + Theme.formatTime(recorder.seconds).slice(0, 5); on: recorder.recording; tint: Theme.red; onTapped: { t.page = 5; more.sub = 0 } }
+                Pill { label: automix.mixing ? qsTr("AUTO · mezclando") : qsTr("AUTO"); on: automix.enabled; tint: Theme.green; onTapped: t.page = 2 }
+                Pill { label: qsTr("REC ") + Theme.formatTime(recorder.seconds).slice(0, 5); on: recorder.recording; tint: Theme.red; onTapped: { t.page = 5; more.sub = 0 } }
                 Pill { label: "📻 " + radio.listeners; on: radio.running; tint: Theme.green; onTapped: { t.page = 5; more.sub = 3 } }
-                Pill { label: broadcast.state === 2 ? "EN VIVO" : "RECONECTANDO"; on: broadcast.onAir; tint: broadcast.state === 2 ? Theme.red : Theme.gold
+                Pill { label: broadcast.state === 2 ? qsTr("EN VIVO") : qsTr("RECONECTANDO"); on: broadcast.onAir; tint: broadcast.state === 2 ? Theme.red : Theme.gold
                        onTapped: { t.page = 5; more.sub = 2 } }
                 VuMeter { Layout.preferredWidth: 46; Layout.preferredHeight: 8; level: Math.max(deckA.level, deckB.level); visible: t.width > 360 }
                 Text { id: clock; color: Theme.dim; font.pixelSize: 13; font.family: "monospace"
@@ -144,7 +144,7 @@ Item {
                 spacing: 5
                 Repeater {
                     id: navRep
-                    model: [["🎛", "Decks"], ["🎵", "Música"], ["🔁", "Automix"], ["🥁", "Pads"], ["🎤", "Karaoke"], ["⋯", "Más"]]
+                    model: [["🎛", qsTr("Decks")], ["🎵", qsTr("Música")], ["🔁", qsTr("Automix")], ["🥁", qsTr("Pads")], ["🎤", qsTr("Karaoke")], ["⋯", qsTr("Más")]]
                     TouchButton {
                         width: (navRow.width - 25) / 6
                         height: navRow.height

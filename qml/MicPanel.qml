@@ -56,7 +56,7 @@ Rectangle {
                     anchors.centerIn: parent
                     spacing: 2
                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: "🎤"; font.pixelSize: big.width * 0.32 }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: mic.on ? (mic.talking ? "HABLANDO" : "ABIERTO") : "MIC"
+                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: mic.on ? (mic.talking ? qsTr("HABLANDO") : qsTr("ABIERTO")) : qsTr("MIC")
                            color: mic.on ? Theme.red : Theme.text; font.pixelSize: 13; font.weight: Font.Black; font.letterSpacing: 1.5 }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: mic.toggle() }
@@ -67,7 +67,7 @@ Rectangle {
                 wrapMode: Text.WordWrap
                 font.pixelSize: 11
                 color: mic.errorText.length ? Theme.gold : Theme.dim
-                text: mic.errorText.length ? mic.errorText : (mic.on ? mic.deviceName : "Toca para abrir el micrófono · Ctrl+T")
+                text: mic.errorText.length ? mic.errorText : (mic.on ? mic.deviceName : qsTr("Toca para abrir el micrófono · Ctrl+T"))
             }
             Meter { Layout.fillWidth: true; name: "ENTRADA"; value: root.meter(mic.inputLevel); tint: Theme.cyan }
             Meter { Layout.fillWidth: true; name: "VOZ (PROCESADA)"; value: root.meter(mic.level); tint: mic.level > 0.9 ? Theme.red : Theme.green }
@@ -88,12 +88,12 @@ Rectangle {
                 id: form
                 width: parent.width - 10
                 spacing: 6
-                Label { text: "ENTRADA DE AUDIO"; visible: mic.devices.length > 0 }
+                Label { text: qsTr("ENTRADA DE AUDIO"); visible: mic.devices.length > 0 }
                 Flow {
                     Layout.fillWidth: true
                     spacing: 4
                     visible: mic.devices.length > 0
-                    Choice { width: 120; text: "La del sistema"; accent: Theme.cyan; active: mic.device < 0; onClicked: mic.device = -1 }
+                    Choice { width: 120; text: qsTr("La del sistema"); accent: Theme.cyan; active: mic.device < 0; onClicked: mic.device = -1 }
                     Repeater {
                         model: mic.devices
                         Choice { width: Math.min(260, Math.max(120, modelData.length * 7 + 20)); text: modelData; accent: Theme.cyan
@@ -106,57 +106,57 @@ Rectangle {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        Label { text: "GANANCIA  " + (mic.gainDb >= 0 ? "+" : "") + mic.gainDb.toFixed(0) + " dB" }
+                        Label { text: qsTr("GANANCIA  ") + (mic.gainDb >= 0 ? "+" : "") + mic.gainDb.toFixed(0) + qsTr(" dB") }
                         TouchFader { Layout.fillWidth: true; Layout.preferredHeight: root.bh + 6; vertical: false; from: -12; to: 24; defaultValue: 0
                                      value: mic.gainDb; accent: Theme.cyan; onMoved: function(v) { mic.gainDb = Math.round(v) } }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        Label { text: "VOLUMEN EN LA MEZCLA  " + Math.round(mic.volume * 100) + " %" }
+                        Label { text: qsTr("VOLUMEN EN LA MEZCLA  ") + Math.round(mic.volume * 100) + " %" }
                         TouchFader { Layout.fillWidth: true; Layout.preferredHeight: root.bh + 6; vertical: false; from: 0; to: 1.5; defaultValue: 1
                                      value: mic.volume; accent: Theme.green; onMoved: function(v) { mic.volume = v } }
                     }
                 }
-                Label { text: "VOZ" }
+                Label { text: qsTr("VOZ") }
                 Flow {
                     Layout.fillWidth: true
                     spacing: 4
-                    Choice { width: uiPrefs.touch ? 150 : 120; text: "Quitar graves"; accent: Theme.magenta; active: mic.lowCut; onClicked: mic.lowCut = !mic.lowCut }
-                    Choice { width: uiPrefs.touch ? 150 : 120; text: "Quitar ruido"; accent: Theme.magenta; active: mic.gate; onClicked: mic.gate = !mic.gate }
-                    Choice { width: uiPrefs.touch ? 150 : 120; text: "Compresor"; accent: Theme.magenta; active: mic.compressor; onClicked: mic.compressor = !mic.compressor }
-                    Choice { width: uiPrefs.touch ? 150 : 120; text: "Eco de MC"; accent: Theme.magenta; active: mic.echo; onClicked: mic.echo = !mic.echo }
+                    Choice { width: uiPrefs.touch ? 150 : 120; text: qsTr("Quitar graves"); accent: Theme.magenta; active: mic.lowCut; onClicked: mic.lowCut = !mic.lowCut }
+                    Choice { width: uiPrefs.touch ? 150 : 120; text: qsTr("Quitar ruido"); accent: Theme.magenta; active: mic.gate; onClicked: mic.gate = !mic.gate }
+                    Choice { width: uiPrefs.touch ? 150 : 120; text: qsTr("Compresor"); accent: Theme.magenta; active: mic.compressor; onClicked: mic.compressor = !mic.compressor }
+                    Choice { width: uiPrefs.touch ? 150 : 120; text: qsTr("Eco de MC"); accent: Theme.magenta; active: mic.echo; onClicked: mic.echo = !mic.echo }
                 }
-                Label { text: "TALKOVER: LA MÚSICA BAJA" }
+                Label { text: qsTr("TALKOVER: LA MÚSICA BAJA") }
                 Flow {
                     Layout.fillWidth: true
                     spacing: 4
                     Repeater {
-                        model: ["No", "Cuando hablo", "Siempre (mic abierto)"]
+                        model: ["No", qsTr("Cuando hablo"), qsTr("Siempre (mic abierto)")]
                         Choice { width: index === 2 ? (uiPrefs.touch ? 200 : 150) : (uiPrefs.touch ? 140 : 104); text: modelData; accent: Theme.gold
                                  active: mic.talkover === index; onClicked: mic.talkover = index }
                     }
                     Item { width: 10; height: 1 }
                     Repeater {
                         model: [-6, -12, -18, -24]
-                        Choice { width: uiPrefs.touch ? 70 : 54; text: modelData + " dB"; accent: Theme.gold; enabledLook: mic.talkover !== 0
+                        Choice { width: uiPrefs.touch ? 70 : 54; text: modelData + qsTr(" dB"); accent: Theme.gold; enabledLook: mic.talkover !== 0
                                  active: Math.round(mic.duckDb) === modelData; onClicked: mic.duckDb = modelData }
                     }
                 }
-                Label { text: "SE OYE EN" }
+                Label { text: qsTr("SE OYE EN") }
                 Flow {
                     Layout.fillWidth: true
                     spacing: 4
-                    Choice { width: uiPrefs.touch ? 170 : 130; text: "🔊  Bocinas del lugar"; accent: Theme.green; active: mic.toSpeakers; onClicked: mic.toSpeakers = !mic.toSpeakers }
-                    Choice { width: uiPrefs.touch ? 230 : 180; text: "📡  Transmisión y grabación"; accent: Theme.green; active: mic.toStream; onClicked: mic.toStream = !mic.toStream }
+                    Choice { width: uiPrefs.touch ? 170 : 130; text: qsTr("🔊  Bocinas del lugar"); accent: Theme.green; active: mic.toSpeakers; onClicked: mic.toSpeakers = !mic.toSpeakers }
+                    Choice { width: uiPrefs.touch ? 230 : 180; text: qsTr("📡  Transmisión y grabación"); accent: Theme.green; active: mic.toStream; onClicked: mic.toStream = !mic.toStream }
                 }
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Theme.faint; font.pixelSize: 10
-                    text: "Con «Cuando hablo», la música baja en cuanto empiezas a hablar y vuelve suave medio segundo después de callar. "
-                        + "Si el micrófono está en el mismo lugar que las bocinas y se acopla (pitido), quita «Bocinas del lugar»: "
-                        + "tu voz seguirá en la transmisión, la radio y la grabación. Usa audífonos para escucharte."
+                    text: qsTr("Con «Cuando hablo», la música baja en cuanto empiezas a hablar y vuelve suave medio segundo después de callar. ")
+                        + qsTr("Si el micrófono está en el mismo lugar que las bocinas y se acopla (pitido), quita «Bocinas del lugar»: ")
+                        + qsTr("tu voz seguirá en la transmisión, la radio y la grabación. Usa audífonos para escucharte.")
                 }
             }
         }

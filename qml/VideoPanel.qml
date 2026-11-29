@@ -33,17 +33,17 @@ Rectangle {
             spacing: 6
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: "PÚBLICO"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5 }
+                Text { text: qsTr("PÚBLICO"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5 }
                 Text {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     color: Theme.dim; font.pixelSize: 11
-                    text: Stage.videoOut ? "mezcla de video · sigue al crossfader"
-                        : Stage.visualsOut ? "visuales · " + visuals.styleNames[visuals.activeStyle] + (visuals.bpm > 0 ? " · " + visuals.bpm.toFixed(0) + " BPM" : "")
+                    text: Stage.videoOut ? qsTr("mezcla de video · sigue al crossfader")
+                        : Stage.visualsOut ? qsTr("visuales · ") + visuals.styleNames[visuals.activeStyle] + (visuals.bpm > 0 ? " · " + visuals.bpm.toFixed(0) + qsTr(" BPM") : "")
                         : ""
                 }
                 JxButton { Layout.preferredWidth: root.narrow ? 120 : 180; Layout.preferredHeight: root.bh; fontSize: root.fs; accent: Theme.cyan
-                           text: Stage.audienceVisible ? "📺  Cerrar" + (root.narrow ? "" : " pantalla") : "📺  Pantalla" + (root.narrow ? "" : " del público")
+                           text: Stage.audienceVisible ? qsTr("📺  Cerrar") + (root.narrow ? "" : qsTr(" pantalla")) : qsTr("📺  Pantalla") + (root.narrow ? "" : qsTr(" del público"))
                            active: Stage.audienceVisible; onClicked: Stage.audienceVisible = !Stage.audienceVisible }
             }
             Rectangle {
@@ -85,8 +85,8 @@ Rectangle {
                     visible: !Stage.videoOut && !Stage.visualsOut
                     horizontalAlignment: Text.AlignHCenter
                     text: visuals.mode === 2
-                          ? "Visuales apagados.\nCarga un video (MP4, MOV, MKV, WebM…) en un deck: la imagen sigue al audio."
-                          : "Dale play: los visuales se mueven con la música.\nO carga un video (MP4, MOV, MKV, WebM…) en un deck: la imagen sigue al audio."
+                          ? qsTr("Visuales apagados.\nCarga un video (MP4, MOV, MKV, WebM…) en un deck: la imagen sigue al audio.")
+                          : qsTr("Dale play: los visuales se mueven con la música.\nO carga un video (MP4, MOV, MKV, WebM…) en un deck: la imagen sigue al audio.")
                     color: Theme.faint; font.pixelSize: 13
                 }
             }
@@ -105,7 +105,7 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 4
                 Repeater {
-                    model: ["Video", "Visuales", "Efectos", "Cámara"]
+                    model: [qsTr("Video"), qsTr("Visuales"), qsTr("Efectos"), qsTr("Cámara")]
                     JxButton {
                         width: (parent.width - 12) / 4; height: root.bh; fontSize: root.fs
                         text: modelData + ((index === 2 && visuals.effect > 0) || (index === 3 && camera.active) ? " ●" : "")
@@ -142,13 +142,13 @@ Rectangle {
                                     Rectangle {
                                         x: 4; y: 4; width: dl.implicitWidth + 8; height: 16; radius: 4
                                         color: Qt.rgba(0, 0, 0, 0.6)
-                                        Text { id: dl; anchors.centerIn: parent; text: modelData.name + (modelData.hasVideo ? "" : " · audio")
+                                        Text { id: dl; anchors.centerIn: parent; text: modelData.name + (modelData.hasVideo ? "" : qsTr(" · audio"))
                                                color: Theme.deckColor(index); font.pixelSize: 9; font.weight: Font.Bold }
                                     }
                                 }
                             }
                         }
-                        Text { text: "TRANSICIÓN"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
+                        Text { text: qsTr("TRANSICIÓN"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
                         Row {
                             spacing: 4
                             Repeater {
@@ -159,9 +159,9 @@ Rectangle {
                         }
                         Row {
                             spacing: 4
-                            JxButton { width: (stack.width - 4) / 2; height: root.bh; fontSize: root.fs; text: "Llenar pantalla"; accent: Theme.gold
+                            JxButton { width: (stack.width - 4) / 2; height: root.bh; fontSize: root.fs; text: qsTr("Llenar pantalla"); accent: Theme.gold
                                        active: Stage.videoFill; onClicked: Stage.videoFill = true }
-                            JxButton { width: (stack.width - 4) / 2; height: root.bh; fontSize: root.fs; text: "Ajustar (bandas)"; accent: Theme.gold
+                            JxButton { width: (stack.width - 4) / 2; height: root.bh; fontSize: root.fs; text: qsTr("Ajustar (bandas)"); accent: Theme.gold
                                        active: !Stage.videoFill; onClicked: Stage.videoFill = false }
                         }
                     }
@@ -169,7 +169,7 @@ Rectangle {
                     // ----- Visuales
                     ColumnLayout {
                         spacing: 6
-                        Text { text: "MOSTRAR VISUALES"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
+                        Text { text: qsTr("MOSTRAR VISUALES"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
                         Row {
                             spacing: 4
                             Repeater {
@@ -178,7 +178,7 @@ Rectangle {
                                            active: visuals.mode === index; onClicked: visuals.mode = index }
                             }
                         }
-                        Text { text: "ESTILO"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
+                        Text { text: qsTr("ESTILO"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
                         Grid {
                             columns: 3
                             spacing: 4
@@ -187,19 +187,19 @@ Rectangle {
                                 JxButton { width: (stack.width - 8) / 3; height: root.bh; fontSize: root.fs; text: modelData; accent: Theme.magenta
                                            active: visuals.activeStyle === index; onClicked: visuals.style = index }
                             }
-                            JxButton { width: (stack.width - 8) / 3; height: root.bh; fontSize: root.fs; text: "Siguiente ▸"; accent: Theme.magenta
+                            JxButton { width: (stack.width - 8) / 3; height: root.bh; fontSize: root.fs; text: qsTr("Siguiente ▸"); accent: Theme.magenta
                                        onClicked: visuals.nextStyle() }
                         }
                         Row {
                             spacing: 4
                             JxButton { width: (stack.width - 4) / 2; height: root.bh; fontSize: root.fs; accent: Theme.gold
-                                       text: "Cambio automático"; active: visuals.autoCycle; onClicked: visuals.autoCycle = !visuals.autoCycle }
+                                       text: qsTr("Cambio automático"); active: visuals.autoCycle; onClicked: visuals.autoCycle = !visuals.autoCycle }
                             JxButton { width: (stack.width - 4) / 2; height: root.bh; fontSize: root.fs; accent: Theme.gold
-                                       text: "Mostrar canción y DJ"; active: visuals.showTitle; onClicked: visuals.showTitle = !visuals.showTitle }
+                                       text: qsTr("Mostrar canción y DJ"); active: visuals.showTitle; onClicked: visuals.showTitle = !visuals.showTitle }
                         }
                         JxField {
                             Layout.fillWidth: true
-                            label: "NOMBRE DEL DJ (ARRIBA A LA DERECHA)"
+                            label: qsTr("NOMBRE DEL DJ (ARRIBA A LA DERECHA)")
                             placeholder: "DJ …"
                             text: visuals.djName
                             onEdited: (v) => visuals.djName = v
@@ -207,8 +207,8 @@ Rectangle {
                         Row {   // medidor en vivo: graves, medios, agudos y golpe
                             spacing: 6
                             Repeater {
-                                model: [{n: "GRAVES", v: visuals.bass, c: Theme.red}, {n: "MEDIOS", v: visuals.mid, c: Theme.gold},
-                                        {n: "AGUDOS", v: visuals.high, c: Theme.cyan}, {n: "GOLPE", v: visuals.beat, c: Theme.magenta}]
+                                model: [{n: qsTr("GRAVES"), v: visuals.bass, c: Theme.red}, {n: qsTr("MEDIOS"), v: visuals.mid, c: Theme.gold},
+                                        {n: qsTr("AGUDOS"), v: visuals.high, c: Theme.cyan}, {n: qsTr("GOLPE"), v: visuals.beat, c: Theme.magenta}]
                                 Column {
                                     spacing: 2
                                     width: (stack.width - 18) / 4
@@ -225,7 +225,7 @@ Rectangle {
                     // ----- Efectos de video
                     ColumnLayout {
                         spacing: 6
-                        Text { text: "EFECTO (SOBRE EL VIDEO O LOS VISUALES)"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
+                        Text { text: qsTr("EFECTO (SOBRE EL VIDEO O LOS VISUALES)"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
                         Grid {
                             columns: 3
                             spacing: 4
@@ -239,7 +239,7 @@ Rectangle {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             color: Theme.dim; font.pixelSize: 11
-                            text: "Estrobo y Pulso van al ritmo: usan el BPM del deck que suena (o el golpe del bajo)."
+                            text: qsTr("Estrobo y Pulso van al ritmo: usan el BPM del deck que suena (o el golpe del bajo).")
                         }
                     }
 

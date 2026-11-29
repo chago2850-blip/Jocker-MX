@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "StreamController.h"
 
+#include <QCoreApplication>
+
 #include "CameraController.h"
 #include "DeckController.h"
 #include "KaraokeController.h"
@@ -60,7 +62,7 @@ StreamController::~StreamController() {
 }
 
 QStringList StreamController::serviceNames() const {
-    return {QStringLiteral("YouTube"), QStringLiteral("Facebook"), QStringLiteral("Twitch"), QStringLiteral("Otro (RTMP)")};
+    return {QStringLiteral("YouTube"), QStringLiteral("Facebook"), QStringLiteral("Twitch"), QCoreApplication::translate("jx", "Otro (RTMP)")};
 }
 QStringList StreamController::qualityNames() const { return {QStringLiteral("480p"), QStringLiteral("720p"), QStringLiteral("1080p")}; }
 
@@ -75,10 +77,10 @@ QString StreamController::defaultServer(int service) {
 
 QString StreamController::keyHelp() const {
     switch (m_service) {
-    case 0: return QStringLiteral("YouTube Studio → Crear → Transmitir en vivo → «Clave de transmisión».");
-    case 1: return QStringLiteral("Facebook → Video en vivo → «Usar clave de transmisión» (rtmps).");
-    case 2: return QStringLiteral("Twitch → Panel del creador → Configuración → Transmisión → «Clave de transmisión principal».");
-    default: return QStringLiteral("Dirección RTMP de tu servidor (Kick, Restream, nginx, OBS…) y su clave.");
+    case 0: return QCoreApplication::translate("jx", "YouTube Studio → Crear → Transmitir en vivo → «Clave de transmisión».");
+    case 1: return QCoreApplication::translate("jx", "Facebook → Video en vivo → «Usar clave de transmisión» (rtmps).");
+    case 2: return QCoreApplication::translate("jx", "Twitch → Panel del creador → Configuración → Transmisión → «Clave de transmisión principal».");
+    default: return QCoreApplication::translate("jx", "Dirección RTMP de tu servidor (Kick, Restream, nginx, OBS…) y su clave.");
     }
 }
 
@@ -137,11 +139,11 @@ QString StreamController::resolutionText() const {
 QString StreamController::stateText() const {
     if (!m_error.isEmpty()) return QStringLiteral("Error");
     switch (m_streamer.state()) {
-    case VideoStreamer::Connecting: return QStringLiteral("Conectando…");
-    case VideoStreamer::Live: return m_recordOnly ? QStringLiteral("GRABANDO") : QStringLiteral("EN VIVO");
-    case VideoStreamer::Retrying: return QStringLiteral("Reconectando…");
+    case VideoStreamer::Connecting: return QCoreApplication::translate("jx", "Conectando…");
+    case VideoStreamer::Live: return m_recordOnly ? QCoreApplication::translate("jx", "GRABANDO") : QCoreApplication::translate("jx", "EN VIVO");
+    case VideoStreamer::Retrying: return QCoreApplication::translate("jx", "Reconectando…");
     case VideoStreamer::Error: return QStringLiteral("Error");
-    default: return QStringLiteral("Apagado");
+    default: return QCoreApplication::translate("jx", "Apagado");
     }
 }
 
@@ -339,7 +341,7 @@ void StreamController::drawIdle(QPainter* p, const QRectF& r) {
     f.setPixelSize(int(h * 0.035));
     p->setFont(f);
     p->setPen(QColor(0xb0, 0xa7, 0xc8));
-    p->drawText(QRectF(r.left(), r.center().y() + h * 0.36, r.width(), h * 0.06), Qt::AlignCenter, QStringLiteral("La música empieza en un momento…"));
+    p->drawText(QRectF(r.left(), r.center().y() + h * 0.36, r.width(), h * 0.06), Qt::AlignCenter, QCoreApplication::translate("jx", "La música empieza en un momento…"));
 }
 
 } // namespace jx

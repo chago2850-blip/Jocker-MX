@@ -39,16 +39,16 @@ Rectangle {
     property int menuRow: -1
     JxMenu {
         id: trackMenu
-        JxMenuItem { text: "Cargar en deck A"; onTriggered: deckA.load(root.menuPath) }
-        JxMenuItem { text: "Cargar en deck B"; onTriggered: deckB.load(root.menuPath) }
+        JxMenuItem { text: qsTr("Cargar en deck A"); onTriggered: deckA.load(root.menuPath) }
+        JxMenuItem { text: qsTr("Cargar en deck B"); onTriggered: deckB.load(root.menuPath) }
         MenuSeparator { contentItem: Rectangle { implicitHeight: 1; color: Theme.border } }
-        JxMenuItem { text: "➕  Agregar a la cola de Automix"; onTriggered: automix.add([root.menuPath]) }
-        JxMenuItem { text: "⤒  Automix: reproducir a continuación"; onTriggered: automix.addNext([root.menuPath]) }
-        JxMenuItem { text: "🎤  Agregar a karaoke…"; onTriggered: singerPrompt.askFor(root.menuPath) }
+        JxMenuItem { text: qsTr("➕  Agregar a la cola de Automix"); onTriggered: automix.add([root.menuPath]) }
+        JxMenuItem { text: qsTr("⤒  Automix: reproducir a continuación"); onTriggered: automix.addNext([root.menuPath]) }
+        JxMenuItem { text: qsTr("🎤  Agregar a karaoke…"); onTriggered: singerPrompt.askFor(root.menuPath) }
         JxMenu {
             id: addToMenu
-            title: "📃  Agregar a lista"
-            JxMenuItem { text: "Nueva lista…"; onTriggered: newPrompt.askFor([root.menuPath]) }
+            title: qsTr("📃  Agregar a lista")
+            JxMenuItem { text: qsTr("Nueva lista…"); onTriggered: newPrompt.askFor([root.menuPath]) }
             MenuSeparator { contentItem: Rectangle { implicitHeight: 1; color: Theme.border } }
             Instantiator {
                 model: library.playlists
@@ -61,11 +61,11 @@ Rectangle {
             }
         }
         MenuSeparator { visible: root.inPlaylist; height: visible ? implicitHeight : 0; contentItem: Rectangle { implicitHeight: 1; color: Theme.border } }
-        JxMenuItem { visible: root.inPlaylist; height: visible ? implicitHeight : 0; text: "▲  Subir en la lista"
+        JxMenuItem { visible: root.inPlaylist; height: visible ? implicitHeight : 0; text: qsTr("▲  Subir en la lista")
                      onTriggered: library.movePlaylistItem(root.menuRow, root.menuRow - 1) }
-        JxMenuItem { visible: root.inPlaylist; height: visible ? implicitHeight : 0; text: "▼  Bajar en la lista"
+        JxMenuItem { visible: root.inPlaylist; height: visible ? implicitHeight : 0; text: qsTr("▼  Bajar en la lista")
                      onTriggered: library.movePlaylistItem(root.menuRow, root.menuRow + 1) }
-        JxMenuItem { visible: root.inPlaylist; height: visible ? implicitHeight : 0; text: "✕  Quitar de la lista"
+        JxMenuItem { visible: root.inPlaylist; height: visible ? implicitHeight : 0; text: qsTr("✕  Quitar de la lista")
                      onTriggered: library.removeFromPlaylist(root.menuRow) }
     }
     function openTrackMenu(path, row) { menuPath = path; menuRow = row; trackMenu.popup() }
@@ -74,10 +74,10 @@ Rectangle {
     property var menuPlaylist: null
     JxMenu {
         id: playlistMenu
-        JxMenuItem { text: "▶  Reproducir en Automix"; onTriggered: { automix.clear(); automix.add(library.playlistPaths(root.menuPlaylist.id)); automix.enabled = true } }
-        JxMenuItem { text: "➕  Agregar a la cola de Automix"; onTriggered: automix.add(library.playlistPaths(root.menuPlaylist.id)) }
-        JxMenuItem { text: "✎  Renombrar…"; onTriggered: renamePrompt.ask("Renombrar lista", root.menuPlaylist.name, "Renombrar") }
-        JxMenuItem { text: "🗑  Borrar lista"; onTriggered: library.deletePlaylist(root.menuPlaylist.id) }
+        JxMenuItem { text: qsTr("▶  Reproducir en Automix"); onTriggered: { automix.clear(); automix.add(library.playlistPaths(root.menuPlaylist.id)); automix.enabled = true } }
+        JxMenuItem { text: qsTr("➕  Agregar a la cola de Automix"); onTriggered: automix.add(library.playlistPaths(root.menuPlaylist.id)) }
+        JxMenuItem { text: qsTr("✎  Renombrar…"); onTriggered: renamePrompt.ask("Renombrar lista", root.menuPlaylist.name, "Renombrar") }
+        JxMenuItem { text: qsTr("🗑  Borrar lista"); onTriggered: library.deletePlaylist(root.menuPlaylist.id) }
     }
 
     JxPrompt {
@@ -103,7 +103,7 @@ Rectangle {
 
     FolderDialog {
         id: folderDialog
-        title: "Elige tu carpeta de música"
+        title: qsTr("Elige tu carpeta de música")
         onAccepted: library.folder = selectedFolder.toString()
     }
 
@@ -117,9 +117,9 @@ Rectangle {
             Layout.preferredWidth: 170
             Layout.fillHeight: true
             spacing: 4
-            Text { text: "BIBLIOTECA"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5; Layout.bottomMargin: 4 }
+            Text { text: qsTr("BIBLIOTECA"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5; Layout.bottomMargin: 4 }
             Repeater {
-                model: [ { t: "🎵  Toda la música", v: 0 }, { t: "🕘  Historial", v: 1 }, { t: "🔥  Más tocadas", v: 2 }, { t: "✨  Agregadas", v: 3 } ]
+                model: [ { t: qsTr("🎵  Toda la música"), v: 0 }, { t: qsTr("🕘  Historial"), v: 1 }, { t: qsTr("🔥  Más tocadas"), v: 2 }, { t: qsTr("✨  Agregadas"), v: 3 } ]
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 26
@@ -133,7 +133,7 @@ Rectangle {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 8
-                Text { text: "LISTAS"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5; Layout.fillWidth: true }
+                Text { text: qsTr("LISTAS"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5; Layout.fillWidth: true }
                 JxButton { width: 24; height: 20; Layout.preferredWidth: 24; Layout.preferredHeight: 20; text: "+"; fontSize: 12
                            onClicked: newPrompt.askFor([]) }
             }
@@ -172,9 +172,9 @@ Rectangle {
                         onDropped: function(d) { if (d.hasText) library.addToPlaylist(modelData.id, [d.text]) }
                     }
                 }
-                Text { visible: plList.count === 0; text: "Pulsa + o arrastra\npistas para crear listas"; color: Theme.faint; font.pixelSize: 10; x: 10 }
+                Text { visible: plList.count === 0; text: qsTr("Pulsa + o arrastra\npistas para crear listas"); color: Theme.faint; font.pixelSize: 10; x: 10 }
             }
-            JxButton { text: "📁  Carpeta…"; Layout.fillWidth: true; onClicked: folderDialog.open() }
+            JxButton { text: qsTr("📁  Carpeta…"); Layout.fillWidth: true; onClicked: folderDialog.open() }
             Text {
                 Layout.fillWidth: true
                 text: library.folder
@@ -182,12 +182,12 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
-                text: library.scanning ? ("Escaneando… " + library.scanned) : (library.totalCount + " pistas")
+                text: library.scanning ? (qsTr("Escaneando… ") + library.scanned) : (library.totalCount + qsTr(" pistas"))
                 color: library.scanning ? Theme.gold : Theme.dim; font.pixelSize: 11
             }
             JxButton {
                 Layout.fillWidth: true
-                text: library.analyzing ? ("Analizando " + library.analyzedCount + " / " + library.analysisTotal + "  ✕") : "⚡  Analizar todo"
+                text: library.analyzing ? (qsTr("Analizando ") + library.analyzedCount + " / " + library.analysisTotal + "  ✕") : qsTr("⚡  Analizar todo")
                 accent: Theme.cyan; active: library.analyzing; fontSize: 11
                 onClicked: library.analyzing ? library.cancelAnalysis() : library.analyzeAll()
             }
@@ -206,11 +206,11 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 8
                 Text { text: "📃  " + (root.currentPlaylist ? root.currentPlaylist.name : ""); color: Theme.gold; font.pixelSize: 15; font.weight: Font.Bold }
-                Text { text: (root.currentPlaylist ? root.currentPlaylist.count : 0) + " pistas"; color: Theme.dim; font.pixelSize: 11 }
+                Text { text: (root.currentPlaylist ? root.currentPlaylist.count : 0) + qsTr(" pistas"); color: Theme.dim; font.pixelSize: 11 }
                 Item { Layout.fillWidth: true }
-                JxButton { text: "▶  Reproducir en Automix"; fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 176; accent: Theme.green; active: true
+                JxButton { text: qsTr("▶  Reproducir en Automix"); fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 176; accent: Theme.green; active: true
                            onClicked: { automix.clear(); automix.add(library.playlistPaths(library.playlistId)); automix.enabled = true } }
-                JxButton { text: "➕  A la cola"; fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 100
+                JxButton { text: qsTr("➕  A la cola"); fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 100
                            onClicked: automix.add(library.playlistPaths(library.playlistId)) }
                 JxButton { text: "⋯"; fontSize: 13; Layout.preferredHeight: 26; Layout.preferredWidth: 32
                            onClicked: { root.menuPlaylist = root.currentPlaylist; playlistMenu.popup() } }
@@ -231,10 +231,10 @@ Rectangle {
                         selectByMouse: true
                         onTextChanged: library.filter = text
                         Keys.onEscapePressed: { text = ""; focus = false }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Buscar título, artista, álbum, género…  (ej. bpm:120-128, key:8A)"; color: Theme.faint; visible: !search.text.length && !search.activeFocus; font.pixelSize: 13 }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Buscar título, artista, álbum, género…  (ej. bpm:120-128, key:8A)"); color: Theme.faint; visible: !search.text.length && !search.activeFocus; font.pixelSize: 13 }
                     }
                 }
-                Text { text: library.count + " resultados"; color: Theme.dim; font.pixelSize: 11 }
+                Text { text: library.count + qsTr(" resultados"); color: Theme.dim; font.pixelSize: 11 }
                 JxButton { text: "⟳"; Layout.preferredWidth: 34; onClicked: library.rescan() }
             }
 
@@ -253,15 +253,15 @@ Rectangle {
                     elide: Text.ElideRight
                     MouseArea { anchors.fill: parent; enabled: parent.key.length > 0; cursorShape: Qt.PointingHandCursor; onClicked: library.sortBy(parent.key) }
                 }
-                Head { label: "CARGAR"; Layout.preferredWidth: 96 }
-                Head { label: "TÍTULO"; key: "title"; Layout.fillWidth: true; Layout.preferredWidth: 30 }
-                Head { label: "ARTISTA"; key: "artist"; Layout.fillWidth: true; Layout.preferredWidth: 22 }
-                Head { label: "ÁLBUM"; key: "album"; Layout.fillWidth: true; Layout.preferredWidth: 18 }
-                Head { label: "GÉNERO"; key: "genre"; Layout.preferredWidth: 84 }
-                Head { label: "BPM"; key: "bpm"; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
-                Head { label: "TONO"; key: "key"; Layout.preferredWidth: 40 }
-                Head { label: "TIEMPO"; key: "duration"; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
-                Head { label: library.view === 1 ? "TOCADA" : "VECES"; key: library.view === 1 ? "" : "plays"; Layout.preferredWidth: library.view === 1 ? 80 : 46; horizontalAlignment: Text.AlignRight }
+                Head { label: qsTr("CARGAR"); Layout.preferredWidth: 96 }
+                Head { label: qsTr("TÍTULO"); key: "title"; Layout.fillWidth: true; Layout.preferredWidth: 30 }
+                Head { label: qsTr("ARTISTA"); key: "artist"; Layout.fillWidth: true; Layout.preferredWidth: 22 }
+                Head { label: qsTr("ÁLBUM"); key: "album"; Layout.fillWidth: true; Layout.preferredWidth: 18 }
+                Head { label: qsTr("GÉNERO"); key: "genre"; Layout.preferredWidth: 84 }
+                Head { label: qsTr("BPM"); key: "bpm"; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
+                Head { label: qsTr("TONO"); key: "key"; Layout.preferredWidth: 40 }
+                Head { label: qsTr("TIEMPO"); key: "duration"; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
+                Head { label: library.view === 1 ? qsTr("TOCADA") : qsTr("VECES"); key: library.view === 1 ? "" : "plays"; Layout.preferredWidth: library.view === 1 ? 80 : 46; horizontalAlignment: Text.AlignRight }
             }
 
             ListView {
@@ -331,11 +331,11 @@ Rectangle {
                     anchors.centerIn: parent
                     visible: list.count === 0 && !library.scanning
                     horizontalAlignment: Text.AlignHCenter
-                    text: library.filter.length ? ("Sin resultados para «" + library.filter + "»")
-                          : (library.view === 1 ? "Aún no has tocado nada en esta sesión."
-                          : (library.view === 4 ? "Esta lista está vacía.\nArrastra pistas sobre su nombre o usa clic derecho → Agregar a lista."
-                          : (library.view === 2 ? "Aquí aparecerán tus pistas más tocadas."
-                          : "No hay música en esta carpeta.\nPulsa «Carpeta…» para elegir dónde está tu música (MP3, WAV, FLAC, OGG).")))
+                    text: library.filter.length ? (qsTr("Sin resultados para «") + library.filter + "»")
+                          : (library.view === 1 ? qsTr("Aún no has tocado nada en esta sesión.")
+                          : (library.view === 4 ? qsTr("Esta lista está vacía.\nArrastra pistas sobre su nombre o usa clic derecho → Agregar a lista.")
+                          : (library.view === 2 ? qsTr("Aquí aparecerán tus pistas más tocadas.")
+                          : qsTr("No hay música en esta carpeta.\nPulsa «Carpeta…» para elegir dónde está tu música (MP3, WAV, FLAC, OGG)."))))
                     color: Theme.faint; font.pixelSize: 13
                 }
             }

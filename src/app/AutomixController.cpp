@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "AutomixController.h"
 
+#include <QCoreApplication>
+
 #include "DeckController.h"
 #include "Mixer.h"
 #include "analysis/Analyzer.h"
@@ -145,7 +147,7 @@ AutomixController::AutomixController(DeckController* a, DeckController* b, Mixer
     connect(&m_queue, &QAbstractItemModel::modelReset, this, [this]() { saveQueue(); });
     m_timer.setInterval(25);
     connect(&m_timer, &QTimer::timeout, this, &AutomixController::step);
-    setStatus(QStringLiteral("Automix apagado"));
+    setStatus(QCoreApplication::translate("jx", "Automix apagado"));
 }
 
 AutomixController::~AutomixController() = default;
@@ -187,10 +189,10 @@ void AutomixController::setTempoReturn(bool on) {
 QString AutomixController::styleName(int s) {
     switch (s) {
     case StyleAuto: return QStringLiteral("Auto");
-    case StyleBlend: return QStringLiteral("Mezcla");
-    case StyleFilter: return QStringLiteral("Filtro");
-    case StyleEcho: return QStringLiteral("Eco");
-    case StyleCut: return QStringLiteral("Corte");
+    case StyleBlend: return QCoreApplication::translate("jx", "Mezcla");
+    case StyleFilter: return QCoreApplication::translate("jx", "Filtro");
+    case StyleEcho: return QCoreApplication::translate("jx", "Eco");
+    case StyleCut: return QCoreApplication::translate("jx", "Corte");
     default: return {};
     }
 }
@@ -241,7 +243,7 @@ void AutomixController::setEnabled(bool on) {
         m_secondsToMix = -1;
         m_mixNowAt = -1;
         m_mixNowRequested = false;
-        m_status = QStringLiteral("Automix apagado");
+        m_status = QCoreApplication::translate("jx", "Automix apagado");
         emit progressChanged();
     }
     emit stateChanged();
@@ -289,12 +291,12 @@ void AutomixController::step() {
             else if (m_nextPath.isEmpty() && m_queue.count() == 0) {
                 m_state = State::Idle;
                 m_cur = -1;
-                setStatus(QStringLiteral("Fin de la cola"));
+                setStatus(QCoreApplication::translate("jx", "Fin de la cola"));
             }
             break;
         }
         if (!d->playing()) {
-            setStatus(QStringLiteral("En pausa · deck %1").arg(d->name()));
+            setStatus(QCoreApplication::translate("jx", "En pausa · deck %1").arg(d->name()));
             break;
         }
         if (m_mixNowRequested) {
@@ -316,8 +318,8 @@ void AutomixController::step() {
 
         if (pos >= target) {
             if (m_nextReady) { beginMix(m_mixNowAt >= 0); break; }
-            setStatus(m_nextPath.isEmpty() ? QStringLiteral("Última pista de la cola")
-                                           : QStringLiteral("Cargando la siguiente…"));
+            setStatus(m_nextPath.isEmpty() ? QCoreApplication::translate("jx", "Última pista de la cola")
+                                           : QCoreApplication::translate("jx", "Cargando la siguiente…"));
             break;
         }
 
@@ -328,8 +330,8 @@ void AutomixController::step() {
             const double p = d->pitch();
             d->setPitch(std::abs(p) <= stepPitch ? 0.0 : p - std::copysign(stepPitch, p));
         }
-        setStatus(m_nextReady ? QStringLiteral("Mezcla en %1").arg(mmss(left))
-                              : QStringLiteral("Sonando deck %1").arg(d->name()));
+        setStatus(m_nextReady ? QCoreApplication::translate("jx", "Mezcla en %1").arg(mmss(left))
+                              : QCoreApplication::translate("jx", "Sonando deck %1").arg(d->name()));
         break;
     }
     case State::Mixing:
@@ -352,14 +354,14 @@ void AutomixController::startFirst() {
         }
         if (m_queue.count() == 0) {
             if (m_repeat && !m_played.isEmpty()) { m_queue.setPaths(m_played); m_played.clear(); }
-            else { setStatus(QStringLiteral("Agrega pistas a la cola")); return; }
+            else { setStatus(QCoreApplication::translate("jx", "Agrega pistas a la cola")); return; }
         }
         m_startPath = m_queue.takeFirst();
         m_cur = m_mixer->crossfader() > 0 ? 1 : 0;
         // Si el deck ya tiene esa pista cargada no hace falta volver a cargarla.
         if (deck(m_cur)->filePath() != m_startPath) deck(m_cur)->load(m_startPath);
         m_state = State::Starting;
-        setStatus(QStringLiteral("Cargando…"));
+        setStatus(QCoreApplication::translate("jx", "Cargando…"));
         return;
     }
     DeckController* d = deck(m_cur);
@@ -422,7 +424,7 @@ void AutomixController::prepareNext() {
         }
         m_planStructural = plan.structural && plan.outStart > cur->position() + 0.5;
         m_activeStyle = m_style == StyleAuto ? (m_nextSynced ? StyleBlend : StyleEcho) : m_style;
-        const QString how = !m_nextSynced ? QStringLiteral("tempos distintos")
+        const QString how = !m_nextSynced ? QCoreApplication::translate("jx", "tempos distintos")
                           : plan.structural ? plan.describe
                           : QStringLiteral("%1 beats").arg(plan.beats);
         m_planText = styleName(m_activeStyle) + QStringLiteral(" · ") + how;
@@ -476,9 +478,9 @@ void AutomixController::beginMix(bool now) {
             m_cutAt = now ? pos + leadSeconds() * rate : pos + leadSeconds() * rate;
             if (t) m_cutAt = std::min(m_cutAt, t->durationSec());
             m_phase = Phase::EchoLead;
-            setStatus(QStringLiteral("Eco %1 → %2").arg(d->name(), o->name()));
+            setStatus(QCoreApplication::translate("jx", "Eco %1 → %2").arg(d->name(), o->name()));
         } else {
-            setStatus(QStringLiteral("Corte %1 → %2").arg(d->name(), o->name()));
+            setStatus(QCoreApplication::translate("jx", "Corte %1 → %2").arg(d->name(), o->name()));
             doCut();
         }
         return;

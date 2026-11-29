@@ -46,7 +46,7 @@ QString LyricsFinder::savePath(const QString& audioPath, QString* error) {
     const QString side = fi.dir().filePath(fi.completeBaseName() + QStringLiteral(".lrc"));
     if (QFileInfo::exists(side) || QFileInfo(fi.absolutePath()).isWritable()) return side;
     const QString cache = lyricsCachePath(audioPath);
-    if (!QDir().mkpath(QFileInfo(cache).absolutePath())) { if (error) *error = QStringLiteral("No se pudo guardar la letra"); return {}; }
+    if (!QDir().mkpath(QFileInfo(cache).absolutePath())) { if (error) *error = QCoreApplication::translate("jx", "No se pudo guardar la letra"); return {}; }
     return cache;
 }
 
@@ -64,16 +64,16 @@ void LyricsFinder::save(const QString& path, const QString& lrc) {
         target = lyricsCachePath(path);   // la carpeta de la música es de sólo lectura
         QDir().mkpath(QFileInfo(target).absolutePath());
         f.setFileName(target);
-        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) { done(path, false, QStringLiteral("No se pudo guardar la letra")); return; }
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) { done(path, false, QCoreApplication::translate("jx", "No se pudo guardar la letra")); return; }
     }
     f.write(lrc.toUtf8());
     f.close();
-    done(path, true, QStringLiteral("Letra guardada: %1").arg(QFileInfo(target).fileName()));
+    done(path, true, QCoreApplication::translate("jx", "Letra guardada: %1").arg(QFileInfo(target).fileName()));
 }
 
 void LyricsFinder::find(const QString& audioPath, const QString& artist, const QString& title, double duration) {
     if (m_busy) return;
-    if (title.trimmed().isEmpty()) { emit finished(audioPath, false, QStringLiteral("La canción no tiene título")); return; }
+    if (title.trimmed().isEmpty()) { emit finished(audioPath, false, QCoreApplication::translate("jx", "La canción no tiene título")); return; }
     m_busy = true;
     auto request = [this](const QString& path, const QUrlQuery& q) {
         QUrl u(m_base + path);
@@ -96,7 +96,7 @@ void LyricsFinder::find(const QString& audioPath, const QString& artist, const Q
             const QString lrc = pickSynced(exact->readAll(), 0);
             if (!lrc.isEmpty()) { save(audioPath, lrc); return; }
         } else if (status == 0) {
-            done(audioPath, false, QStringLiteral("Sin conexión con lrclib.net (%1)").arg(exact->errorString()));
+            done(audioPath, false, QCoreApplication::translate("jx", "Sin conexión con lrclib.net (%1)").arg(exact->errorString()));
             return;
         }
         // Sin coincidencia exacta: búsqueda libre, eligiendo la de duración parecida
@@ -105,9 +105,9 @@ void LyricsFinder::find(const QString& audioPath, const QString& artist, const Q
         QNetworkReply* search = request(QStringLiteral("/api/search"), sq);
         connect(search, &QNetworkReply::finished, this, [=, this]() {
             search->deleteLater();
-            if (search->error() != QNetworkReply::NoError) { done(audioPath, false, QStringLiteral("Error al buscar: %1").arg(search->errorString())); return; }
+            if (search->error() != QNetworkReply::NoError) { done(audioPath, false, QCoreApplication::translate("jx", "Error al buscar: %1").arg(search->errorString())); return; }
             const QString lrc = pickSynced(search->readAll(), duration);
-            if (lrc.isEmpty()) { done(audioPath, false, QStringLiteral("No hay letra sincronizada para esta canción")); return; }
+            if (lrc.isEmpty()) { done(audioPath, false, QCoreApplication::translate("jx", "No hay letra sincronizada para esta canción")); return; }
             save(audioPath, lrc);
         });
     });

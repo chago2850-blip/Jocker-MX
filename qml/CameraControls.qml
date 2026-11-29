@@ -19,7 +19,7 @@ ColumnLayout {
         spacing: 8
         JxButton {
             Layout.preferredWidth: uiPrefs.touch ? 190 : 150; Layout.preferredHeight: cc.bh + 4; fontSize: cc.fs + 1
-            text: camera.enabled ? "📷  Apagar cámara" : "📷  Encender cámara"
+            text: camera.enabled ? qsTr("📷  Apagar cámara") : qsTr("📷  Encender cámara")
             accent: Theme.red; active: camera.enabled; enabledLook: camera.supported
             onClicked: if (camera.supported) camera.enabled = !camera.enabled
         }
@@ -28,15 +28,15 @@ ColumnLayout {
             wrapMode: Text.WordWrap
             font.pixelSize: 11
             color: camera.errorText.length ? Theme.gold : (camera.active ? Theme.green : Theme.dim)
-            text: !camera.supported ? "Esta versión no tiene cámara (sin Qt Multimedia)."
+            text: !camera.supported ? qsTr("Esta versión no tiene cámara (sin Qt Multimedia).")
                 : camera.errorText.length ? camera.errorText
                 : camera.active ? "● " + camera.formatText
-                : camera.enabled ? "Esperando imagen…"
-                : camera.devices.length ? camera.devices.length + (camera.devices.length === 1 ? " cámara disponible" : " cámaras disponibles")
-                : "No se encontró ninguna cámara"
+                : camera.enabled ? qsTr("Esperando imagen…")
+                : camera.devices.length ? camera.devices.length + (camera.devices.length === 1 ? qsTr(" cámara disponible") : qsTr(" cámaras disponibles"))
+                : qsTr("No se encontró ninguna cámara")
         }
     }
-    Label { text: "CÁMARA"; visible: camera.devices.length > 1 }
+    Label { text: qsTr("CÁMARA"); visible: camera.devices.length > 1 }
     Flow {
         Layout.fillWidth: true
         spacing: 4
@@ -47,38 +47,38 @@ ColumnLayout {
                      active: camera.device === index; onClicked: camera.device = index }
         }
     }
-    Label { text: "DÓNDE VA" }
+    Label { text: qsTr("DÓNDE VA") }
     Flow {
         Layout.fillWidth: true
         spacing: 4
         Repeater {
-            model: [{t: "↘  Abajo der.", p: 0}, {t: "↙  Abajo izq.", p: 1}, {t: "↗  Arriba der.", p: 2}, {t: "↖  Arriba izq.", p: 3}]
+            model: [{t: qsTr("↘  Abajo der."), p: 0}, {t: qsTr("↙  Abajo izq."), p: 1}, {t: qsTr("↗  Arriba der."), p: 2}, {t: qsTr("↖  Arriba izq."), p: 3}]
             Choice { width: uiPrefs.touch ? 120 : 96; text: modelData.t; accent: Theme.gold
                      active: !camera.fullscreen && camera.position === modelData.p
                      onClicked: { camera.fullscreen = false; camera.position = modelData.p } }
         }
-        Choice { width: uiPrefs.touch ? 150 : 120; text: "⛶  Pantalla completa"; accent: Theme.gold
+        Choice { width: uiPrefs.touch ? 150 : 120; text: qsTr("⛶  Pantalla completa"); accent: Theme.gold
                  active: camera.fullscreen; onClicked: camera.fullscreen = !camera.fullscreen }
     }
-    Label { text: "TAMAÑO Y FORMA" }
+    Label { text: qsTr("TAMAÑO Y FORMA") }
     Flow {
         Layout.fillWidth: true
         spacing: 4
         Repeater {
-            model: [{t: "Chica", s: 20}, {t: "Mediana", s: 28}, {t: "Grande", s: 38}]
+            model: [{t: qsTr("Chica"), s: 20}, {t: qsTr("Mediana"), s: 28}, {t: qsTr("Grande"), s: 38}]
             Choice { width: uiPrefs.touch ? 84 : 68; text: modelData.t; accent: Theme.magenta
                      active: camera.sizePercent === modelData.s; onClicked: camera.sizePercent = modelData.s }
         }
         Item { width: 8; height: 1 }
-        Choice { width: uiPrefs.touch ? 104 : 84; text: "Rectángulo"; accent: Theme.magenta; active: camera.shape === 0; onClicked: camera.shape = 0 }
-        Choice { width: uiPrefs.touch ? 84 : 68; text: "Círculo"; accent: Theme.magenta; active: camera.shape === 1; onClicked: camera.shape = 1 }
-        Choice { width: uiPrefs.touch ? 84 : 68; text: "Espejo"; accent: Theme.magenta; active: camera.mirror; onClicked: camera.mirror = !camera.mirror }
+        Choice { width: uiPrefs.touch ? 104 : 84; text: qsTr("Rectángulo"); accent: Theme.magenta; active: camera.shape === 0; onClicked: camera.shape = 0 }
+        Choice { width: uiPrefs.touch ? 84 : 68; text: qsTr("Círculo"); accent: Theme.magenta; active: camera.shape === 1; onClicked: camera.shape = 1 }
+        Choice { width: uiPrefs.touch ? 84 : 68; text: qsTr("Espejo"); accent: Theme.magenta; active: camera.mirror; onClicked: camera.mirror = !camera.mirror }
     }
-    Label { text: "SE VE EN" }
+    Label { text: qsTr("SE VE EN") }
     Flow {
         Layout.fillWidth: true
         spacing: 4
-        Choice { width: uiPrefs.touch ? 160 : 130; text: "📹  Video en vivo"; accent: Theme.green; active: camera.onStream; onClicked: camera.onStream = !camera.onStream }
-        Choice { width: uiPrefs.touch ? 190 : 150; text: "📺  Pantalla del público"; accent: Theme.green; active: camera.onAudience; onClicked: camera.onAudience = !camera.onAudience }
+        Choice { width: uiPrefs.touch ? 160 : 130; text: qsTr("📹  Video en vivo"); accent: Theme.green; active: camera.onStream; onClicked: camera.onStream = !camera.onStream }
+        Choice { width: uiPrefs.touch ? 190 : 150; text: qsTr("📺  Pantalla del público"); accent: Theme.green; active: camera.onAudience; onClicked: camera.onAudience = !camera.onAudience }
     }
 }

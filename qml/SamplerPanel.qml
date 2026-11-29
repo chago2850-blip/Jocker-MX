@@ -17,7 +17,7 @@ Rectangle {
 
     FileDialog {
         id: fileDialog
-        title: "Elige un sonido para el pad"
+        title: qsTr("Elige un sonido para el pad")
         nameFilters: ["Audio (*.wav *.mp3 *.flac *.ogg)", "Todos (*)"]
         onAccepted: sampler.loadFile(root.loadSlot, selectedFile.toString())
     }
@@ -61,7 +61,7 @@ Rectangle {
                         spacing: 2
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: index + 1; color: Qt.lighter(pad.c, 1.2); font.pixelSize: 11; font.weight: Font.Black }
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: sampler.names[index] || "—"; color: Theme.text; font.pixelSize: 14; font.weight: Font.Bold }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; visible: sampler.custom[index] === true; text: "propio"; color: Theme.faint; font.pixelSize: 9 }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; visible: sampler.custom[index] === true; text: qsTr("propio"); color: Theme.faint; font.pixelSize: 9 }
                     }
                     DropArea {
                         anchors.fill: parent
@@ -94,15 +94,15 @@ Rectangle {
             Layout.maximumWidth: 170
             Layout.fillHeight: true
             spacing: 8
-            Text { text: "SAMPLER"; color: Theme.gold; font.pixelSize: 11; font.weight: Font.Black; font.letterSpacing: 1.5 }
-            Knob { Layout.alignment: Qt.AlignHCenter; label: "VOLUMEN"; from: 0; to: 1; defaultValue: 0.8; bipolar: false
+            Text { text: qsTr("SAMPLER"); color: Theme.gold; font.pixelSize: 11; font.weight: Font.Black; font.letterSpacing: 1.5 }
+            Knob { Layout.alignment: Qt.AlignHCenter; label: qsTr("VOLUMEN"); from: 0; to: 1; defaultValue: 0.8; bipolar: false
                    accent: Theme.gold; size: 44; value: sampler.volume; onMoved: function(v) { sampler.volume = v } }
-            JxButton { Layout.fillWidth: true; text: "🎧  Audífonos"; accent: Theme.orange; active: sampler.pfl; onClicked: sampler.pfl = !sampler.pfl }
-            JxButton { Layout.fillWidth: true; text: "■  Detener todo"; accent: Theme.red; onClicked: sampler.stopAll() }
+            JxButton { Layout.fillWidth: true; text: qsTr("🎧  Audífonos"); accent: Theme.orange; active: sampler.pfl; onClicked: sampler.pfl = !sampler.pfl }
+            JxButton { Layout.fillWidth: true; text: qsTr("■  Detener todo"); accent: Theme.red; onClicked: sampler.stopAll() }
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                text: sampler.error.length ? sampler.error : "Clic derecho en un pad o arrastra un archivo para usar tu propio sonido. Teclas Z X C V B N M ,"
+                text: sampler.error.length ? sampler.error : qsTr("Clic derecho en un pad o arrastra un archivo para usar tu propio sonido. Teclas Z X C V B N M ,")
                 color: sampler.error.length ? Theme.red : Theme.faint
                 font.pixelSize: 10
             }

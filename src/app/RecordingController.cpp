@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "RecordingController.h"
 
+#include <QCoreApplication>
+
 #include "DeckController.h"
 
 #include <QDateTime>
@@ -49,7 +51,7 @@ bool RecordingController::start() {
     const QString name = QStringLiteral("Mezcla %1.wav").arg(QDateTime::currentDateTime().toString("yyyy-MM-dd HH.mm.ss"));
     const QString path = QDir(m_folder).filePath(name);
     if (!m_engine->recorder().start(path, m_engine->sampleRate())) {
-        m_error = QStringLiteral("No se pudo crear %1").arg(path);
+        m_error = QCoreApplication::translate("jx", "No se pudo crear %1").arg(path);
         emit recordingChanged();
         return false;
     }

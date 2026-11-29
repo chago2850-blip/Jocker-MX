@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Midi.h"
 
+#include <QCoreApplication>
+
 #include <QFile>
 #include <QFileInfo>
 #include <algorithm>
@@ -330,8 +332,8 @@ bool MidiFile::isMidiFile(const QString& path) {
 
 bool MidiFile::load(const QString& path, QString* error) {
     QFile f(path);
-    if (!f.open(QIODevice::ReadOnly)) { if (error) *error = QStringLiteral("No se pudo abrir el archivo"); return false; }
-    if (f.size() > 16 * 1024 * 1024) { if (error) *error = QStringLiteral("Archivo MIDI demasiado grande"); return false; }
+    if (!f.open(QIODevice::ReadOnly)) { if (error) *error = QCoreApplication::translate("jx", "No se pudo abrir el archivo"); return false; }
+    if (f.size() > 16 * 1024 * 1024) { if (error) *error = QCoreApplication::translate("jx", "Archivo MIDI demasiado grande"); return false; }
     return parse(f.readAll(), error);
 }
 
@@ -342,14 +344,14 @@ bool MidiFile::parse(const QByteArray& bytes, QString* error) {
     m_title.clear();
     m_artist.clear();
     const int start = bytes.indexOf("MThd");   // también RIFF/RMID con el MIDI dentro
-    if (start < 0 || start > 64) { if (error) *error = QStringLiteral("No es un archivo MIDI"); return false; }
+    if (start < 0 || start > 64) { if (error) *error = QCoreApplication::translate("jx", "No es un archivo MIDI"); return false; }
     Reader r{reinterpret_cast<const uchar*>(bytes.constData()), size_t(bytes.size()), size_t(start) + 4};
     const uint32_t hdrLen = r.be(4);
     const size_t hdrStart = r.p;
     r.be(2);   // formato
     const int ntrks = int(r.be(2));
     const uint16_t division = uint16_t(r.be(2));
-    if (!r.ok || division == 0) { if (error) *error = QStringLiteral("Encabezado MIDI dañado"); return false; }
+    if (!r.ok || division == 0) { if (error) *error = QCoreApplication::translate("jx", "Encabezado MIDI dañado"); return false; }
     r.p = hdrStart + hdrLen;
 
     struct Raw { uint64_t tick; size_t order; MidiEvent e; };
@@ -399,7 +401,7 @@ bool MidiFile::parse(const QByteArray& bytes, QString* error) {
         r.ok = true;
         r.p = end;
     }
-    if (raws.empty()) { if (error) *error = QStringLiteral("El archivo MIDI está vacío"); return false; }
+    if (raws.empty()) { if (error) *error = QCoreApplication::translate("jx", "El archivo MIDI está vacío"); return false; }
     std::stable_sort(raws.begin(), raws.end(), [](const Raw& a, const Raw& b) { return a.tick < b.tick; });
 
     // Mapa de tempo: ticks → segundos

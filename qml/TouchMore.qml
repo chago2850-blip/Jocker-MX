@@ -28,27 +28,29 @@ Item {
                     Layout.minimumHeight: 64
                     fontSize: 17
                 }
-                Tile { text: "🎤  Micrófono"; sub: mic.on ? (mic.talking ? "hablando" : "abierto") : "talkover"
+                Tile { text: qsTr("🎤  Micrófono"); sub: mic.on ? (mic.talking ? qsTr("hablando") : qsTr("abierto")) : qsTr("talkover")
                        accent: Theme.red; active: mic.on; onClicked: root.sub = 5 }
-                Tile { text: "🎬  Video"; sub: deckA.hasVideo || deckB.hasVideo ? "hay video cargado" : "visuales y efectos"; onClicked: root.sub = 1 }
-                Tile { text: "📡  En vivo"; sub: broadcast.onAir ? broadcast.stateText : "Icecast / SHOUTcast"
+                Tile { text: qsTr("🎬  Video"); sub: deckA.hasVideo || deckB.hasVideo ? qsTr("hay video cargado") : qsTr("visuales y efectos"); onClicked: root.sub = 1 }
+                Tile { text: qsTr("📡  En vivo"); sub: broadcast.onAir ? broadcast.stateText : qsTr("Icecast / SHOUTcast")
                        accent: Theme.red; active: broadcast.onAir; onClicked: root.sub = 2 }
-                Tile { text: "📹  Video en vivo"; sub: stream.onAir ? stream.stateText : "YouTube · Facebook · Twitch"
+                Tile { text: qsTr("📹  Video en vivo"); sub: stream.onAir ? stream.stateText : qsTr("YouTube · Facebook · Twitch")
                        accent: Theme.red; active: stream.onAir; onClicked: root.sub = 4 }
-                Tile { text: "📻  Radio local"; sub: radio.running ? radio.listeners + " escuchando" : "por la Wi-Fi, con QR"
+                Tile { text: qsTr("📻  Radio local"); sub: radio.running ? radio.listeners + qsTr(" escuchando") : qsTr("por la Wi-Fi, con QR")
                        accent: Theme.green; active: radio.running; onClicked: root.sub = 3 }
-                Tile { text: "🙋  Pide-MX"; sub: requests.running ? requests.pendingCount + " esperando" : "el público pide con QR"
+                Tile { text: qsTr("🙋  Pide-MX"); sub: requests.running ? requests.pendingCount + qsTr(" esperando") : qsTr("el público pide con QR")
                        accent: Theme.magenta; active: requests.running; onClicked: root.sub = 6 }
-                Tile { text: "🤖  Asistente"; sub: assistant.autoFill ? "Automix sin fin" : "qué tocar después · letras"
+                Tile { text: qsTr("🤖  Asistente"); sub: assistant.autoFill ? qsTr("Automix sin fin") : qsTr("qué tocar después · letras")
                        accent: Theme.gold; active: assistant.autoFill; onClicked: root.sub = 7 }
-                Tile { text: recorder.recording ? "⏹  Detener" : "⏺  Grabar"
-                       sub: recorder.recording ? Theme.formatTime(recorder.seconds).slice(0, 5) : "la mezcla en WAV"
+                Tile { text: recorder.recording ? qsTr("⏹  Detener") : qsTr("⏺  Grabar")
+                       sub: recorder.recording ? Theme.formatTime(recorder.seconds).slice(0, 5) : qsTr("la mezcla en WAV")
                        accent: Theme.red; active: recorder.recording; onClicked: recorder.toggle() }
-                Tile { text: "📺  Pantalla"; sub: Stage.audienceVisible ? "para el público: abierta" : "para el público"
+                Tile { text: qsTr("📺  Pantalla"); sub: Stage.audienceVisible ? qsTr("para el público: abierta") : qsTr("para el público")
                        accent: Theme.cyan; active: Stage.audienceVisible; onClicked: Stage.audienceVisible = !Stage.audienceVisible }
-                Tile { text: "🎹  MIDI"; sub: "controladores"; onClicked: root.openMidi() }
-                Tile { text: "🖥  Escritorio"; sub: "interfaz completa"; onClicked: uiPrefs.touch = false }
-                Tile { text: "Jocker-MX"; sub: appVersion + " · GPL 3"; enabledLook: false }
+                Tile { text: qsTr("🎹  MIDI"); sub: qsTr("controladores"); onClicked: root.openMidi() }
+                Tile { text: i18n.current === "en" ? "🌐  Español" : "🌐  English"; sub: i18n.current === "en" ? "cambiar idioma" : "change language"
+                       onClicked: i18n.cycle() }
+                Tile { text: qsTr("🖥  Escritorio"); sub: qsTr("interfaz completa"); onClicked: uiPrefs.touch = false }
+                Tile { text: qsTr("Jocker-MX"); sub: appVersion + qsTr(" · GPL 3"); enabledLook: false }
             }
         }
         VideoPanel {}

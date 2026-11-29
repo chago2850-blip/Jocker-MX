@@ -61,7 +61,7 @@ void MicController::save() {
 }
 
 void MicController::refreshDevices() {
-    QStringList d = m_fake ? QStringList{QStringLiteral("Micrófono de prueba")} : MicInput::devices();
+    QStringList d = m_fake ? QStringList{QCoreApplication::translate("jx", "Micrófono de prueba")} : MicInput::devices();
     if (d != m_devices) { m_devices = d; emit devicesChanged(); }
 }
 
@@ -118,7 +118,7 @@ bool MicController::openCapture() {
             }
         });
         m_capturing = true;
-        m_deviceName = QStringLiteral("Micrófono de prueba");
+        m_deviceName = QCoreApplication::translate("jx", "Micrófono de prueba");
         return true;
     }
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
@@ -128,12 +128,12 @@ bool MicController::openCapture() {
         case Qt::PermissionStatus::Undetermined:
             app->requestPermission(perm, this, [this](const QPermission& p) {
                 if (p.status() == Qt::PermissionStatus::Granted) setOn(true);
-                else { m_error = QStringLiteral("Sin permiso para usar el micrófono"); emit stateChanged(); }
+                else { m_error = QCoreApplication::translate("jx", "Sin permiso para usar el micrófono"); emit stateChanged(); }
             });
-            m_error = QStringLiteral("Esperando permiso para el micrófono…");
+            m_error = QCoreApplication::translate("jx", "Esperando permiso para el micrófono…");
             return false;
         case Qt::PermissionStatus::Denied:
-            m_error = QStringLiteral("Sin permiso para usar el micrófono (actívalo en los ajustes del sistema)");
+            m_error = QCoreApplication::translate("jx", "Sin permiso para usar el micrófono (actívalo en los ajustes del sistema)");
             return false;
         default: break;
         }

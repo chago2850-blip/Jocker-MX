@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(JockerMX VERSION 0.24.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
-set(JOCKER_VERSION_STRING "0.24.0-dev")
+project(JockerMX VERSION 0.25.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
+set(JOCKER_VERSION_STRING "0.25.0-dev")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -209,6 +209,7 @@ qt_add_qml_module(jocker-mx
     src/assistant/LyricsFinder.h src/assistant/LyricsFinder.cpp
     src/app/AssistantController.h src/app/AssistantController.cpp
     src/app/DvsController.h src/app/DvsController.cpp
+    src/app/Language.h src/app/Language.cpp
     src/ui/QrItem.h src/ui/QrItem.cpp
     src/visuals/Spectrum.h src/visuals/Spectrum.cpp
     src/visuals/VisualRenderer.h src/visuals/VisualRenderer.cpp
@@ -282,6 +283,7 @@ qt_add_qml_module(jocker-mx
     resources/fonts/Montserrat.ttf
     resources/mapeos/ddj-400.json
     resources/mapeos/teclado-pads.json
+    resources/i18n/en.json
 )
 # Rutas de recursos resultantes: qrc:/JockerMX/qml/... y qrc:/JockerMX/resources/...
 
@@ -366,11 +368,20 @@ if((WIN32 OR APPLE) AND Qt6_VERSION VERSION_GREATER_EQUAL 6.5)
     NO_UNSUPPORTED_PLATFORM_ERROR)
   install(SCRIPT ${JOCKER_DEPLOY_SCRIPT})
   if(APPLE)
-    # Firma ad-hoc tras el despliegue (obligatoria en Apple Silicon; macdeployqt modifica las bibliotecas).
+    # Firma tras el despliegue (obligatoria en Apple Silicon; macdeployqt modifica las bibliotecas).
+    # Con JX_MAC_SIGN_IDENTITY («Developer ID Application: …») se firma para notarizar; si no, firma ad-hoc.
+    install(CODE "set(_jx_entitlements \"${CMAKE_SOURCE_DIR}/packaging/macos/entitlements.plist\")")
     install(CODE [[
       set(_app "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/Jocker-MX.app")
-      message(STATUS "Firmando (ad-hoc) ${_app}")
-      execute_process(COMMAND codesign --force --deep --sign - "${_app}" RESULT_VARIABLE _rc)
+      set(_id "$ENV{JX_MAC_SIGN_IDENTITY}")
+      if(_id)
+        message(STATUS "Firmando con ${_id} (hardened runtime) ${_app}")
+        execute_process(COMMAND codesign --force --deep --options runtime --timestamp
+                                --entitlements "${_jx_entitlements}" --sign "${_id}" "${_app}" RESULT_VARIABLE _rc)
+      else()
+        message(STATUS "Firmando (ad-hoc) ${_app}")
+        execute_process(COMMAND codesign --force --deep --sign - "${_app}" RESULT_VARIABLE _rc)
+      endif()
       if(NOT _rc EQUAL 0)
         message(FATAL_ERROR "codesign falló")
       endif()
@@ -438,6 +449,7 @@ if(JOCKER_BUILD_TESTS)
     tests/engine_tests.cpp
     src/engine/Deck.cpp src/engine/AudioEngine.cpp src/engine/Effects.cpp src/engine/Sampler.cpp src/engine/Recorder.cpp src/engine/MicChannel.cpp src/engine/MicInput.cpp
     src/engine/Timecode.cpp src/engine/DvsInput.cpp src/app/DvsController.h src/app/DvsController.cpp
+    src/app/Language.h src/app/Language.cpp
     src/analysis/Analyzer.cpp src/analysis/KeyDetector.cpp src/analysis/Structure.cpp src/analysis/PlatformDecoder.cpp
     src/karaoke/Cdg.cpp src/karaoke/Lrc.cpp src/karaoke/Midi.cpp
     src/video/DeckVideo.h src/video/DeckVideo.cpp

@@ -574,7 +574,7 @@ void DeckController::setFxBeats(double b) {
 }
 QStringList DeckController::fxNames() const {
     QStringList l;
-    for (int i = 0; i < EffectUnit::Count; ++i) l << QString::fromLatin1(EffectUnit::name(i));
+    for (int i = 0; i < EffectUnit::Count; ++i) l << QCoreApplication::translate("jx", EffectUnit::name(i));
     return l;
 }
 
@@ -615,7 +615,7 @@ void DeckController::prepareStems() {
     if (!m_track || m_stemsState == 1 || m_stemsState == 2) return;
     if (!stemsAvailable()) {
         m_stemsState = 3;
-        m_stemsError = QStringLiteral("Modelo de stems no instalado");
+        m_stemsError = QCoreApplication::translate("jx", "Modelo de stems no instalado");
         emit stemsChanged();
         return;
     }
@@ -629,7 +629,7 @@ void DeckController::prepareStems() {
         m_stemJob.reset();
         if (!sd) {
             m_stemsState = 3;
-            m_stemsError = err.isEmpty() ? QStringLiteral("No se pudieron separar los stems") : err;
+            m_stemsError = err.isEmpty() ? QCoreApplication::translate("jx", "No se pudieron separar los stems") : err;
         } else {
             m_stems = sd;
             m_track->stems.store(m_stems.get(), std::memory_order_release);

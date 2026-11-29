@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "RadioController.h"
 
+#include <QCoreApplication>
+
 #include "DeckController.h"
 #include "Mixer.h"
 #include "engine/AudioEngine.h"
@@ -16,7 +18,7 @@ RadioController::RadioController(AudioEngine* engine, DeckController* a, DeckCon
     QSettings s;
     m_cfg.port = s.value("radio/port", 8000).toInt();
     m_cfg.mp3Bitrate = s.value("radio/bitrate", 128).toInt();
-    m_cfg.name = s.value("radio/name", QStringLiteral("Jocker-MX en vivo")).toString();
+    m_cfg.name = s.value("radio/name", QCoreApplication::translate("jx", "Jocker-MX en vivo")).toString();
     m_timer.setInterval(1000);
     connect(&m_timer, &QTimer::timeout, this, &RadioController::tick);
     connect(&m_radio, &LocalRadio::listenersChanged, this, &RadioController::statusChanged, Qt::QueuedConnection);

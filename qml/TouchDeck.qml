@@ -36,13 +36,13 @@ Rectangle {
                 spacing: 0
                 Text {
                     Layout.fillWidth: true; elide: Text.ElideRight
-                    text: root.deck.loading ? "Cargando…" : (root.deck.loaded ? root.deck.title : "Sin pista")
+                    text: root.deck.loading ? qsTr("Cargando…") : (root.deck.loaded ? root.deck.title : qsTr("Sin pista"))
                     color: Theme.text; font.pixelSize: 15; font.weight: Font.Bold
                 }
                 Text {
                     Layout.fillWidth: true; elide: Text.ElideRight
                     text: root.deck.loaded ? (root.deck.artist.length ? root.deck.artist : " ") + (root.deck.keyName.length ? "  ·  " + root.deck.keyName : "")
-                                           : "Toca para elegir música"
+                                           : qsTr("Toca para elegir música")
                     color: Theme.dim; font.pixelSize: 12
                 }
             }
@@ -107,7 +107,7 @@ Rectangle {
                 visible: !root.deck.loaded && !root.deck.loading
                 anchors.centerIn: parent
                 width: 180; height: 42
-                text: "🎵  Elegir música"
+                text: qsTr("🎵  Elegir música")
                 accent: root.accent
                 onClicked: root.openLibrary()
             }
@@ -119,7 +119,7 @@ Rectangle {
             spacing: 6
             TouchButton {
                 Layout.preferredWidth: 64; Layout.preferredHeight: 48
-                text: "CUE"; accent: Theme.gold
+                text: qsTr("CUE"); accent: Theme.gold
                 onPressed: root.deck.cueDown()
                 onReleased: root.deck.cueUp()
             }
@@ -131,7 +131,7 @@ Rectangle {
             }
             TouchButton {
                 Layout.preferredWidth: 64; Layout.preferredHeight: 48
-                text: "SYNC"; accent: Theme.cyan; active: root.deck.syncLock
+                text: qsTr("SYNC"); accent: Theme.cyan; active: root.deck.syncLock
                 onClicked: root.deck.sync()
                 onLongPressed: root.deck.syncLock = !root.deck.syncLock
             }
@@ -144,7 +144,7 @@ Rectangle {
             spacing: 4
             property int mode: 0
             Repeater {
-                model: ["CUES", "LOOP", "FX", "STEMS"]
+                model: [qsTr("CUES"), qsTr("LOOP"), qsTr("FX"), qsTr("STEMS")]
                 TouchButton {
                     width: (modeRow.width - 12) / 4
                     height: root.tight ? 26 : 30
@@ -178,7 +178,7 @@ Rectangle {
                 }
                 TouchButton {
                     Layout.preferredWidth: 70; Layout.fillHeight: true
-                    text: root.deck.loopActive ? "LOOP " + root.deck.loopBeats : "LOOP 4"
+                    text: root.deck.loopActive ? qsTr("LOOP ") + root.deck.loopBeats : qsTr("LOOP 4")
                     fontSize: 12; accent: Theme.green; active: root.deck.loopActive
                     onClicked: root.deck.loopActive ? root.deck.loopExit() : root.deck.autoLoop(4)
                     onLongPressed: root.deck.loopActive ? root.deck.loopHalve() : root.deck.autoLoop(8)
@@ -208,7 +208,7 @@ Rectangle {
                     model: 6
                     TouchButton {
                         Layout.fillWidth: true; Layout.fillHeight: true
-                        text: ["ECO", "REV", "FLA", "PHA", "CRU", "GAT"][index]; fontSize: 11
+                        text: [qsTr("ECO"), qsTr("REV"), qsTr("FLA"), qsTr("PHA"), qsTr("CRU"), qsTr("GAT")][index]; fontSize: 11
                         accent: Theme.magenta
                         active: root.deck.fxType === index + 1
                         onClicked: root.deck.toggleFx(index + 1)
@@ -226,7 +226,7 @@ Rectangle {
             RowLayout {
                 spacing: 4
                 Repeater {
-                    model: [["VOZ", "#ff2d8c"], ["BAT", "#f5b942"], ["BAJO", "#3fe0ff"], ["MEL", "#55e08a"]]
+                    model: [[qsTr("VOZ"), "#ff2d8c"], [qsTr("BAT"), "#f5b942"], [qsTr("BAJO"), "#3fe0ff"], [qsTr("MEL"), "#55e08a"]]
                     TouchButton {
                         Layout.fillWidth: true; Layout.fillHeight: true
                         text: modelData[0]; fontSize: 11; accent: modelData[1]
@@ -236,9 +236,9 @@ Rectangle {
                                    else if (root.deck.stemsState === 0 || root.deck.stemsState === 3) root.deck.prepareStems()
                     }
                 }
-                TouchButton { Layout.fillWidth: true; Layout.fillHeight: true; text: "ACAP"; fontSize: 11; accent: "#ff2d8c"
+                TouchButton { Layout.fillWidth: true; Layout.fillHeight: true; text: qsTr("ACAP"); fontSize: 11; accent: "#ff2d8c"
                               enabledLook: root.deck.stemsState === 2; onClicked: root.deck.acapella() }
-                TouchButton { Layout.fillWidth: true; Layout.fillHeight: true; text: "INST"; fontSize: 11; accent: Theme.cyan
+                TouchButton { Layout.fillWidth: true; Layout.fillHeight: true; text: qsTr("INST"); fontSize: 11; accent: Theme.cyan
                               enabledLook: root.deck.stemsState === 2; onClicked: root.deck.instrumental() }
             }
         }
@@ -272,7 +272,7 @@ Rectangle {
             TouchButton {
                 Layout.preferredWidth: 62; Layout.preferredHeight: 40
                 text: (root.deck.pitchPercent >= 0 ? "+" : "") + root.deck.pitchPercent.toFixed(1) + "%"
-                sub: root.deck.keyLock ? "KEY" : ""
+                sub: root.deck.keyLock ? qsTr("KEY") : ""
                 fontSize: 12; accent: Theme.magenta; active: root.deck.keyLock
                 onClicked: root.deck.keyLock = !root.deck.keyLock
                 onLongPressed: root.deck.resetPitch()

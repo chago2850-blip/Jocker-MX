@@ -66,6 +66,8 @@ jobs:
       - name: Pruebas
         env: { JX_STEMS_MODEL: "${{ github.workspace }}/models/jx-stems-4.bin" }
         run: ./build/jx-tests
+      - name: Prueba de humo de la interfaz (todos los paneles, español e inglés)
+        run: tools/smoke-ui.sh build/jocker-mx
       - name: Paquetes
         run: cd build && cpack -G "DEB;RPM"
       - uses: actions/upload-artifact@v4
@@ -128,12 +130,49 @@ jobs:
       - name: Pruebas
         env: { JX_STEMS_MODEL: "${{ github.workspace }}/models/jx-stems-4.bin" }
         run: ./build/jx-tests
+      - name: Certificado de Apple (si está configurado)
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+        run: |
+          if [ -z "$MACOS_CERT_P12" ] || [ -z "$MACOS_SIGN_IDENTITY" ]; then
+            echo "Sin certificado de Apple: se firma ad-hoc (sin notarizar)."
+            exit 0
+          fi
+          KC="$RUNNER_TEMP/jx.keychain-db"; KCPW="$(uuidgen)"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KCPW" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/cert.p12"
+          echo "JX_MAC_SIGN_IDENTITY=$MACOS_SIGN_IDENTITY" >> "$GITHUB_ENV"
       - name: Paquete
         run: |
           cd build
           # hdiutil a veces falla con "Resource busy" en los equipos de GitHub: reintentar
           for i in 1 2 3; do cpack -G DragNDrop && break; echo "Reintento $i"; sleep 10; done
           ls *.dmg
+      - name: Notarizar (si está configurado)
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          if [ -z "$JX_MAC_SIGN_IDENTITY" ] || [ -z "$APPLE_ID" ] || [ -z "$APPLE_TEAM_ID" ] || [ -z "$APPLE_APP_PASSWORD" ]; then
+            echo "Sin credenciales de notarización: el .dmg queda sin notarizar."
+            exit 0
+          fi
+          cd build
+          DMG=$(ls *.dmg | head -1)
+          codesign --force --timestamp --sign "$JX_MAC_SIGN_IDENTITY" "$DMG"
+          xcrun notarytool submit "$DMG" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait --timeout 30m
+          xcrun stapler staple "$DMG"
+          xcrun stapler validate "$DMG"
+          spctl -a -t open --context context:primary-signature -v "$DMG" || true
       - uses: actions/upload-artifact@v4
         with:
           name: jocker-mx-macos
@@ -243,7 +282,7 @@ jobs:
 
             | Sistema | Archivo | Cómo instalar |
             |---|---|---|
-            | **macOS 12+** (Apple Silicon e Intel) | `jocker-mx-…-Darwin.dmg` | Abre el .dmg y arrastra Jocker-MX a Aplicaciones. Aún no está notarizada: ábrela una vez y luego ve a *Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos* |
+            | **macOS 12+** (Apple Silicon e Intel) | `jocker-mx-…-Darwin.dmg` | Abre el .dmg y arrastra Jocker-MX a Aplicaciones. Si macOS no la deja abrir (compilación sin notarizar): ábrela una vez y luego ve a *Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos* |
             | **Windows 10/11** (64 bits) | `jocker-mx-…-Windows.exe` (instalador) o `.zip` (portátil) | Si SmartScreen avisa, pulsa *Más información → Ejecutar de todas formas* |
             | **Ubuntu 24.04+ / Debian 13+** | `jocker-mx_…_amd64.deb` | `sudo apt install ./jocker-mx_*_amd64.deb` |
             | **Fedora 40+** | `jocker-mx-…x86_64.rpm` | `sudo dnf install ./jocker-mx-*.rpm` |

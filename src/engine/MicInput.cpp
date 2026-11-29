@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MicInput.h"
 
+#include <QCoreApplication>
+
 #include "MicChannel.h"
 #include "miniaudio.h"
 
@@ -43,7 +45,7 @@ bool MicInput::running() const { return d->devOk && ma_device_is_started(&d->dev
 bool MicInput::start(int index, double sampleRate, MicChannel* sink, QString* error) {
     stop();
     if (ma_context_init(nullptr, 0, nullptr, &d->ctx) != MA_SUCCESS) {
-        if (error) *error = QStringLiteral("No se pudo abrir el sistema de audio");
+        if (error) *error = QCoreApplication::translate("jx", "No se pudo abrir el sistema de audio");
         return false;
     }
     d->ctxOk = true;
@@ -53,7 +55,7 @@ bool MicInput::start(int index, double sampleRate, MicChannel* sink, QString* er
     if (ma_context_get_devices(&d->ctx, nullptr, nullptr, &infos, &count) == MA_SUCCESS && index >= 0 && ma_uint32(index) < count)
         id = &infos[index].id;
     if (count == 0) {
-        if (error) *error = QStringLiteral("No se encontró ningún micrófono");
+        if (error) *error = QCoreApplication::translate("jx", "No se encontró ningún micrófono");
         stop();
         return false;
     }
@@ -68,7 +70,7 @@ bool MicInput::start(int index, double sampleRate, MicChannel* sink, QString* er
     cfg.pUserData = d.get();
     d->sink = sink;
     if (ma_device_init(&d->ctx, &cfg, &d->dev) != MA_SUCCESS) {
-        if (error) *error = QStringLiteral("No se pudo abrir el micrófono (¿permiso o en uso por otra app?)");
+        if (error) *error = QCoreApplication::translate("jx", "No se pudo abrir el micrófono (¿permiso o en uso por otra app?)");
         stop();
         return false;
     }
@@ -76,7 +78,7 @@ bool MicInput::start(int index, double sampleRate, MicChannel* sink, QString* er
     m_name = QString::fromUtf8(d->dev.capture.name);
     sink->resetInput();
     if (ma_device_start(&d->dev) != MA_SUCCESS) {
-        if (error) *error = QStringLiteral("No se pudo iniciar el micrófono");
+        if (error) *error = QCoreApplication::translate("jx", "No se pudo iniciar el micrófono");
         stop();
         return false;
     }

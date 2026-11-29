@@ -92,7 +92,7 @@ void CameraController::setDevice(int dv) {
 
 void CameraController::refreshDevices() {
     QStringList names;
-    if (m_fake) names << QStringLiteral("Cámara de prueba");
+    if (m_fake) names << QCoreApplication::translate("jx", "Cámara de prueba");
 #ifdef JX_HAVE_VIDEO
     if (!m_fake) {
         if (!d->mediaDevices) {
@@ -128,18 +128,18 @@ void CameraController::startCamera() {
         case Qt::PermissionStatus::Undetermined:
             app->requestPermission(perm, this, [this](const QPermission& p) {
                 if (p.status() == Qt::PermissionStatus::Granted && m_enabled) startCamera();
-                else if (m_enabled) { m_error = QStringLiteral("Sin permiso para usar la cámara"); emit stateChanged(); }
+                else if (m_enabled) { m_error = QCoreApplication::translate("jx", "Sin permiso para usar la cámara"); emit stateChanged(); }
             });
             return;
         case Qt::PermissionStatus::Denied:
-            m_error = QStringLiteral("Sin permiso para usar la cámara (actívalo en los ajustes del sistema)");
+            m_error = QCoreApplication::translate("jx", "Sin permiso para usar la cámara (actívalo en los ajustes del sistema)");
             emit stateChanged();
             return;
         default: break;
         }
     }
 #endif
-    if (d->inputs.isEmpty()) { m_error = QStringLiteral("No se encontró ninguna cámara"); emit stateChanged(); return; }
+    if (d->inputs.isEmpty()) { m_error = QCoreApplication::translate("jx", "No se encontró ninguna cámara"); emit stateChanged(); return; }
     const QCameraDevice dev = d->inputs.value(std::min(m_device, int(d->inputs.size()) - 1));
     d->camera = std::make_unique<QCamera>(dev);
     // Formato: hasta 1280×720 y al menos 24 cps (lo que sobra sólo gasta procesador)
@@ -165,7 +165,7 @@ void CameraController::startCamera() {
         emit frameChanged();
     });
     connect(d->camera.get(), &QCamera::errorOccurred, this, [this](QCamera::Error, const QString& msg) {
-        m_error = msg.isEmpty() ? QStringLiteral("Error de la cámara") : msg;
+        m_error = msg.isEmpty() ? QCoreApplication::translate("jx", "Error de la cámara") : msg;
         emit stateChanged();
     });
     d->camera->start();
@@ -173,7 +173,7 @@ void CameraController::startCamera() {
         m_format = QStringLiteral("%1×%2 · %3 cps").arg(best.resolution().width()).arg(best.resolution().height()).arg(qRound(best.maxFrameRate()));
     m_format = dev.description() + (m_format.isEmpty() ? QString() : QStringLiteral(" · ") + m_format);
 #else
-    m_error = QStringLiteral("Esta versión se compiló sin Qt Multimedia");
+    m_error = QCoreApplication::translate("jx", "Esta versión se compiló sin Qt Multimedia");
 #endif
     emit stateChanged();
 }

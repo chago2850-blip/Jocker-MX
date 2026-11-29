@@ -25,9 +25,9 @@ Rectangle {
             spacing: 6
             TouchButton {
                 Layout.fillWidth: true; Layout.preferredHeight: 50
-                text: requests.running ? "🙋  PIDE-MX ENCENDIDO" : "🙋  ENCENDER PIDE-MX"
-                sub: requests.running ? (requests.pendingCount + (requests.pendingCount === 1 ? " petición esperando" : " peticiones esperando"))
-                                      : "el público pide canciones desde su celular"
+                text: requests.running ? qsTr("🙋  PIDE-MX ENCENDIDO") : qsTr("🙋  ENCENDER PIDE-MX")
+                sub: requests.running ? (requests.pendingCount + (requests.pendingCount === 1 ? qsTr(" petición esperando") : qsTr(" peticiones esperando")))
+                                      : qsTr("el público pide canciones desde su celular")
                 fontSize: 15; accent: Theme.magenta; active: requests.running
                 onClicked: requests.toggle()
             }
@@ -35,26 +35,26 @@ Rectangle {
                    color: Theme.gold; font.pixelSize: 12 }
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
-                JxField { Layout.fillWidth: true; label: "TÍTULO EN EL CELULAR"; text: requests.name
+                JxField { Layout.fillWidth: true; label: qsTr("TÍTULO EN EL CELULAR"); text: requests.name
                           onEdited: function(v) { requests.name = v } }
-                JxField { Layout.preferredWidth: 70; label: "PUERTO"; text: requests.port; numeric: true; enabledField: !requests.running
+                JxField { Layout.preferredWidth: 70; label: qsTr("PUERTO"); text: requests.port; numeric: true; enabledField: !requests.running
                           onEdited: function(v) { requests.port = parseInt(v) || 8090 } }
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 5
                 JxButton { Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 26; fontSize: 10
-                           text: requests.open ? "✋ PAUSAR PETICIONES" : "▶ REANUDAR"
+                           text: requests.open ? qsTr("✋ PAUSAR PETICIONES") : qsTr("▶ REANUDAR")
                            accent: requests.open ? Theme.gold : Theme.green; active: !requests.open; onClicked: requests.open = !requests.open }
                 JxButton { Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 26; fontSize: 10
-                           text: "✍ TEXTO LIBRE: " + (requests.allowText ? "SÍ" : "NO")
+                           text: qsTr("✍ TEXTO LIBRE: ") + (requests.allowText ? qsTr("SÍ") : qsTr("NO"))
                            active: requests.allowText; accent: Theme.cyan; onClicked: requests.allowText = !requests.allowText }
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 5
                 JxButton { Layout.fillWidth: true; Layout.preferredWidth: 4; Layout.preferredHeight: 26; fontSize: 10
-                           text: "🔁 DIRECTO AL AUTOMIX: " + (requests.autoQueue ? "SÍ" : "NO")
+                           text: qsTr("🔁 DIRECTO AL AUTOMIX: ") + (requests.autoQueue ? qsTr("SÍ") : qsTr("NO"))
                            active: requests.autoQueue; accent: Theme.cyan; onClicked: requests.autoQueue = !requests.autoQueue }
-                Text { text: "MÁX."; color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1 }
+                Text { text: qsTr("MÁX."); color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1 }
                 Repeater {
                     model: [1, 2, 3, 5]
                     JxButton { Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 26; fontSize: 10; text: modelData
@@ -63,8 +63,8 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.faint; font.pixelSize: 11
-                text: "MÁX. = peticiones esperando por persona. En la misma Wi-Fi, el público escanea el código, busca en tu música y pide; las más votadas suben. "
-                      + "Si no abre, permite el puerto " + requests.port + " en el cortafuegos."
+                text: qsTr("MÁX. = peticiones esperando por persona. En la misma Wi-Fi, el público escanea el código, busca en tu música y pide; las más votadas suben. ")
+                      + qsTr("Si no abre, permite el puerto ") + requests.port + qsTr(" en el cortafuegos.")
             }
             Item { Layout.fillHeight: true; visible: root.wide }
         }
@@ -77,12 +77,12 @@ Rectangle {
             spacing: 6
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: "PETICIONES"; color: Theme.dim; font.pixelSize: 11; font.weight: Font.Black; font.letterSpacing: 1.4 }
-                Text { text: requests.requests.length > 0 ? "· " + requests.pendingCount + " esperando" : ""; color: Theme.magenta; font.pixelSize: 11 }
+                Text { text: qsTr("PETICIONES"); color: Theme.dim; font.pixelSize: 11; font.weight: Font.Black; font.letterSpacing: 1.4 }
+                Text { text: requests.requests.length > 0 ? "· " + requests.pendingCount + qsTr(" esperando") : ""; color: Theme.magenta; font.pixelSize: 11 }
                 Item { Layout.fillWidth: true }
-                JxButton { Layout.preferredWidth: 130; Layout.preferredHeight: 24; text: "LIMPIAR TOCADAS"; fontSize: 10
+                JxButton { Layout.preferredWidth: 130; Layout.preferredHeight: 24; text: qsTr("LIMPIAR TOCADAS"); fontSize: 10
                            onClicked: requests.clearFinished() }
-                JxButton { Layout.preferredWidth: 90; Layout.preferredHeight: 24; text: "BORRAR TODO"; fontSize: 10; accent: Theme.red
+                JxButton { Layout.preferredWidth: 90; Layout.preferredHeight: 24; text: qsTr("BORRAR TODO"); fontSize: 10; accent: Theme.red
                            onClicked: requests.clearAll() }
             }
             ListView {
@@ -94,8 +94,8 @@ Rectangle {
                 model: requests.requests
                 Text {
                     anchors.centerIn: parent; visible: list.count === 0; horizontalAlignment: Text.AlignHCenter
-                    text: requests.running ? "Aún no hay peticiones.\nCuando alguien pida una canción aparecerá aquí."
-                                           : "Enciende Pide-MX y muestra el código QR al público."
+                    text: requests.running ? qsTr("Aún no hay peticiones.\nCuando alguien pida una canción aparecerá aquí.")
+                                           : qsTr("Enciende Pide-MX y muestra el código QR al público.")
                     color: Theme.faint; font.pixelSize: 13
                 }
                 delegate: Rectangle {
@@ -120,21 +120,21 @@ Rectangle {
                             Text { Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.text; font.pixelSize: 13; font.weight: Font.Bold
                                    text: (r.artist ? r.artist + " – " : "") + r.title + (r.inLibrary ? "" : "  ✍") }
                             Text { Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.dim; font.pixelSize: 11
-                                   text: [r.by ? "pidió " + r.by : "anónimo", r.message ? "«" + r.message + "»" : "",
-                                          r.inLibrary ? "" : "no está en tu biblioteca", r.statusName].filter(function(x) { return x }).join("  ·  ") }
+                                   text: [r.by ? qsTr("pidió ") + r.by : qsTr("anónimo"), r.message ? "«" + r.message + "»" : "",
+                                          r.inLibrary ? "" : qsTr("no está en tu biblioteca"), r.statusName].filter(function(x) { return x }).join("  ·  ") }
                         }
                         JxButton { visible: live && r.inLibrary; Layout.preferredWidth: 86; Layout.preferredHeight: 26; fontSize: 10
-                                   text: "SIGUIENTE"; accent: Theme.green; onClicked: requests.accept(r.id, 0) }
+                                   text: qsTr("SIGUIENTE"); accent: Theme.green; onClicked: requests.accept(r.id, 0) }
                         JxButton { visible: live && r.inLibrary; Layout.preferredWidth: 62; Layout.preferredHeight: 26; fontSize: 10
-                                   text: "+ COLA"; accent: Theme.cyan; onClicked: requests.accept(r.id, 1) }
+                                   text: qsTr("+ COLA"); accent: Theme.cyan; onClicked: requests.accept(r.id, 1) }
                         JxButton { visible: live && r.inLibrary && root.wide; Layout.preferredWidth: 28; Layout.preferredHeight: 26; fontSize: 10
                                    text: "A"; accent: Theme.magenta; onClicked: requests.accept(r.id, 2) }
                         JxButton { visible: live && r.inLibrary && root.wide; Layout.preferredWidth: 28; Layout.preferredHeight: 26; fontSize: 10
                                    text: "B"; accent: Theme.cyan; onClicked: requests.accept(r.id, 3) }
                         JxButton { visible: r.status === 0 && !r.inLibrary; Layout.preferredWidth: 72; Layout.preferredHeight: 26; fontSize: 10
-                                   text: "ACEPTAR"; accent: Theme.green; onClicked: requests.accept(r.id, 4) }
+                                   text: qsTr("ACEPTAR"); accent: Theme.green; onClicked: requests.accept(r.id, 4) }
                         JxButton { visible: r.status === 1 && !r.inLibrary; Layout.preferredWidth: 72; Layout.preferredHeight: 26; fontSize: 10
-                                   text: "TOCADA"; accent: Theme.cyan; onClicked: requests.markPlayed(r.id) }
+                                   text: qsTr("TOCADA"); accent: Theme.cyan; onClicked: requests.markPlayed(r.id) }
                         JxButton { visible: live; Layout.preferredWidth: 28; Layout.preferredHeight: 26; fontSize: 11
                                    text: "✕"; accent: Theme.red; onClicked: requests.reject(r.id) }
                     }
@@ -157,7 +157,7 @@ Rectangle {
                 border.color: requests.running ? Theme.magenta : Theme.border
                 QrItem { anchors.fill: parent; anchors.margins: 6; visible: requests.running; text: requests.url }
                 Text { anchors.centerIn: parent; visible: !requests.running; horizontalAlignment: Text.AlignHCenter
-                       text: "📱\nEnciende Pide-MX\npara ver el código"; color: Theme.faint; font.pixelSize: 12 }
+                       text: qsTr("📱\nEnciende Pide-MX\npara ver el código"); color: Theme.faint; font.pixelSize: 12 }
             }
             TextEdit { Layout.alignment: Qt.AlignHCenter; readOnly: true; selectByMouse: true; text: requests.url; visible: requests.running
                        color: Theme.gold; font.pixelSize: 14; font.weight: Font.Bold }

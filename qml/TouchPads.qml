@@ -20,15 +20,15 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            Text { text: "PADS"; color: Theme.faint; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1.5 }
-            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Mantén pulsado un pad para cambiar su modo"; color: Theme.dim; font.pixelSize: 12 }
+            Text { text: qsTr("PADS"); color: Theme.faint; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1.5 }
+            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: qsTr("Mantén pulsado un pad para cambiar su modo"); color: Theme.dim; font.pixelSize: 12 }
             TouchFader {
                 Layout.preferredWidth: Math.min(260, root.width * 0.35); Layout.preferredHeight: 40
                 vertical: false; from: 0; to: 1; defaultValue: 0.8
-                value: sampler.volume; accent: Theme.gold; label: "VOLUMEN"
+                value: sampler.volume; accent: Theme.gold; label: qsTr("VOLUMEN")
                 onMoved: function(v) { sampler.volume = v }
             }
-            TouchButton { Layout.preferredWidth: 96; Layout.preferredHeight: 40; text: "■ PARAR"; fontSize: 12; accent: Theme.red
+            TouchButton { Layout.preferredWidth: 96; Layout.preferredHeight: 40; text: qsTr("■ PARAR"); fontSize: 12; accent: Theme.red
                           onClicked: sampler.stopAll() }
         }
         GridLayout {

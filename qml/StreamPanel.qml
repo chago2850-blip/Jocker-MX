@@ -43,7 +43,7 @@ Rectangle {
                 id: form
                 width: parent.width - 10
                 spacing: 8
-                Text { text: "PLATAFORMA"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5 }
+                Text { text: qsTr("PLATAFORMA"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5 }
                 Row {
                     Layout.fillWidth: true
                     spacing: 4
@@ -54,12 +54,12 @@ Rectangle {
                                    onClicked: if (!root.locked) stream.service = index }
                     }
                 }
-                JxField { Layout.fillWidth: true; label: "SERVIDOR (URL RTMP)"; text: stream.server; placeholder: "rtmp://servidor/app"
+                JxField { Layout.fillWidth: true; label: qsTr("SERVIDOR (URL RTMP)"); text: stream.server; placeholder: "rtmp://servidor/app"
                           enabledField: !root.locked; onEdited: function(v) { stream.server = v } }
-                JxField { Layout.fillWidth: true; label: "CLAVE DE TRANSMISIÓN"; text: stream.streamKey; password: true
+                JxField { Layout.fillWidth: true; label: qsTr("CLAVE DE TRANSMISIÓN"); text: stream.streamKey; password: true
                           placeholder: "xxxx-xxxx-xxxx-xxxx"; enabledField: !root.locked; onEdited: function(v) { stream.streamKey = v } }
                 Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.dim; font.pixelSize: 11; text: stream.keyHelp }
-                Text { text: "CALIDAD"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5 }
+                Text { text: qsTr("CALIDAD"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5 }
                 Flow {
                     Layout.fillWidth: true
                     spacing: 4
@@ -72,7 +72,7 @@ Rectangle {
                     Item { width: 10; height: 1 }
                     Repeater {
                         model: [24, 30, 60]
-                        JxButton { width: uiPrefs.touch ? 72 : 54; height: root.bh; fontSize: root.fs; text: modelData + " cps"; accent: Theme.gold
+                        JxButton { width: uiPrefs.touch ? 72 : 54; height: root.bh; fontSize: root.fs; text: modelData + qsTr(" cps"); accent: Theme.gold
                                    active: stream.fps === modelData; enabledLook: !root.locked
                                    onClicked: if (!root.locked) stream.fps = modelData }
                     }
@@ -80,11 +80,11 @@ Rectangle {
                 Flow {
                     Layout.fillWidth: true
                     spacing: 10
-                    JxField { width: 130; label: "VIDEO (KBPS)"; text: stream.videoKbps; numeric: true
+                    JxField { width: 130; label: qsTr("VIDEO (KBPS)"); text: stream.videoKbps; numeric: true
                               enabledField: !root.locked; onEdited: function(v) { stream.videoKbps = parseInt(v) || 3000 } }
                     Column {
                         spacing: 3
-                        Text { text: "AUDIO AAC (KBPS)"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
+                        Text { text: qsTr("AUDIO AAC (KBPS)"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
                         Row {
                             spacing: 4
                             Repeater {
@@ -106,7 +106,7 @@ Rectangle {
                         MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor
                                     onClicked: if (!root.locked) stream.saveCopy = !stream.saveCopy }
                     }
-                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Guardar también una copia en el equipo (.mp4, en la carpeta de grabaciones)"
+                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Guardar también una copia en el equipo (.mp4, en la carpeta de grabaciones)")
                            color: Theme.text; font.pixelSize: 12 }
                 }
                 Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; height: 1; color: Theme.border }
@@ -116,9 +116,9 @@ Rectangle {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Theme.faint; font.pixelSize: 10
-                    text: "Sale lo mismo que la pantalla del público: karaoke, mezcla de video (con su efecto), visuales o la pantalla de espera, "
-                        + "con la canción y tu nombre de DJ (pestaña Video). Video H.264 y audio AAC; cuadro clave cada 2 s, como piden las plataformas. "
-                        + "Si la red no da abasto, se saltan cuadros de video para que el audio nunca se corte."
+                    text: qsTr("Sale lo mismo que la pantalla del público: karaoke, mezcla de video (con su efecto), visuales o la pantalla de espera, ")
+                        + qsTr("con la canción y tu nombre de DJ (pestaña Video). Video H.264 y audio AAC; cuadro clave cada 2 s, como piden las plataformas. ")
+                        + qsTr("Si la red no da abasto, se saltan cuadros de video para que el audio nunca se corte.")
                 }
             }
         }
@@ -141,7 +141,7 @@ Rectangle {
             Rectangle {
                 x: 8; y: 8; width: badge.implicitWidth + 14; height: 20; radius: 4
                 color: root.live ? Theme.red : Qt.rgba(0, 0, 0, 0.6)
-                Text { id: badge; anchors.centerIn: parent; text: stream.recordingOnly ? "● GRABANDO" : (root.live ? "● EN VIVO" : "VISTA PREVIA")
+                Text { id: badge; anchors.centerIn: parent; text: stream.recordingOnly ? qsTr("● GRABANDO") : (root.live ? qsTr("● EN VIVO") : qsTr("VISTA PREVIA"))
                        color: "white"; font.pixelSize: 10; font.weight: Font.Black; font.letterSpacing: 1 }
             }
         }
@@ -169,7 +169,7 @@ Rectangle {
                         SequentialAnimation on opacity { running: root.live; loops: Animation.Infinite
                             NumberAnimation { to: 0.35; duration: 600 } NumberAnimation { to: 1; duration: 600 } }
                     }
-                    Text { text: stream.onAir ? (stream.recordingOnly ? "DETENER GRABACIÓN" : "DETENER") : "📹  TRANSMITIR VIDEO"; color: stream.onAir ? Theme.red : Theme.text
+                    Text { text: stream.onAir ? (stream.recordingOnly ? qsTr("DETENER GRABACIÓN") : qsTr("DETENER")) : qsTr("📹  TRANSMITIR VIDEO"); color: stream.onAir ? Theme.red : Theme.text
                            font.pixelSize: 17; font.weight: Font.Black; font.letterSpacing: 1.5 }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: stream.toggle() }
@@ -177,7 +177,7 @@ Rectangle {
             JxButton {
                 Layout.fillWidth: true; Layout.preferredHeight: uiPrefs.touch ? 44 : 30
                 visible: !stream.onAir
-                text: stream.recordingOnly ? "■  DETENER GRABACIÓN DE VIDEO" : "⏺  SÓLO GRABAR VIDEO (MP4, sin internet)"
+                text: stream.recordingOnly ? qsTr("■  DETENER GRABACIÓN DE VIDEO") : qsTr("⏺  SÓLO GRABAR VIDEO (MP4, sin internet)")
                 accent: Theme.red; active: stream.recordingOnly; fontSize: 11
                 onClicked: stream.toggleRecording()
             }
@@ -193,18 +193,18 @@ Rectangle {
                 columnSpacing: 12
                 rowSpacing: 4
                 visible: stream.onAir
-                Text { text: "Tiempo"; color: Theme.faint; font.pixelSize: 11 }
+                Text { text: qsTr("Tiempo"); color: Theme.faint; font.pixelSize: 11 }
                 Text { text: root.hms(stream.seconds); color: Theme.text; font.pixelSize: 13; font.family: "monospace" }
-                Text { visible: !stream.recordingOnly; text: "Enviando"; color: Theme.faint; font.pixelSize: 11 }
-                Text { visible: !stream.recordingOnly; text: stream.kbps.toFixed(0) + " kbps"; color: Theme.text; font.pixelSize: 13; font.family: "monospace" }
-                Text { text: "Cuadros/s"; color: Theme.faint; font.pixelSize: 11 }
+                Text { visible: !stream.recordingOnly; text: qsTr("Enviando"); color: Theme.faint; font.pixelSize: 11 }
+                Text { visible: !stream.recordingOnly; text: stream.kbps.toFixed(0) + qsTr(" kbps"); color: Theme.text; font.pixelSize: 13; font.family: "monospace" }
+                Text { text: qsTr("Cuadros/s"); color: Theme.faint; font.pixelSize: 11 }
                 Text { text: stream.outFps.toFixed(1); color: stream.outFps < stream.fps * 0.8 && root.live ? Theme.gold : Theme.text
                        font.pixelSize: 13; font.family: "monospace" }
-                Text { text: "Saltados"; color: Theme.faint; font.pixelSize: 11 }
+                Text { text: qsTr("Saltados"); color: Theme.faint; font.pixelSize: 11 }
                 Text { text: stream.dropped; color: stream.dropped ? Theme.gold : Theme.text; font.pixelSize: 13; font.family: "monospace" }
-                Text { text: "Codificar"; color: Theme.faint; font.pixelSize: 11 }
+                Text { text: qsTr("Codificar"); color: Theme.faint; font.pixelSize: 11 }
                 Text { text: stream.encodeMs.toFixed(1) + " ms"; color: Theme.text; font.pixelSize: 13; font.family: "monospace" }
-                Text { visible: !stream.recordingOnly; text: "Reconexiones"; color: Theme.faint; font.pixelSize: 11 }
+                Text { visible: !stream.recordingOnly; text: qsTr("Reconexiones"); color: Theme.faint; font.pixelSize: 11 }
                 Text { visible: !stream.recordingOnly; text: stream.reconnects; color: stream.reconnects ? Theme.gold : Theme.text; font.pixelSize: 13; font.family: "monospace" }
             }
             Text { Layout.fillWidth: true; visible: stream.onAir && stream.recordPath.length > 0; elide: Text.ElideMiddle

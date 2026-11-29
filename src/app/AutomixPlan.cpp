@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "AutomixPlan.h"
 
+#include <QCoreApplication>
+
 #include "analysis/Structure.h"
 #include "engine/Track.h"
 
@@ -114,19 +116,19 @@ TransitionPlan planTransition(const Track& out, const MixPoints& outPts, const T
         L = std::min({outroBeats, introBeats, 64.0});
         oStart = outroEnd - L * bo;
         iStart = introEnd - L * bi;
-        p.describe = QStringLiteral("outro → intro · %1 compases").arg(int(L / 4));
+        p.describe = QCoreApplication::translate("jx", "outro → intro · %1 compases").arg(int(L / 4));
     } else if (outroBeats >= 16) {
         L = std::min(outroBeats, 32.0);
         oStart = outroStart;
         iStart = inPts.mixIn;
-        p.describe = QStringLiteral("sobre la outro · %1 compases").arg(int(L / 4));
+        p.describe = QCoreApplication::translate("jx", "sobre la outro · %1 compases").arg(int(L / 4));
     } else if (introBeats >= 16) {
         L = std::min(introBeats, 32.0);
         const double fb = out.firstBeat / out.sampleRate, bar = 4 * bo;
         const double endBar = std::min(out.frames / out.sampleRate, fb + std::floor((outPts.lastAudible - fb) / bar + 0.25) * bar);
         oStart = endBar - L * bo;
         iStart = introEnd - L * bi;
-        p.describe = QStringLiteral("intro completa · %1 compases").arg(int(L / 4));
+        p.describe = QCoreApplication::translate("jx", "intro completa · %1 compases").arg(int(L / 4));
     } else {
         return p;
     }

@@ -328,10 +328,16 @@ Usa tus tocadiscos o CDJ con discos de control para mover las pistas de Jocker-M
 | `Ctrl+K` | Karaoke: siguiente cantante |
 | `Ctrl+Intro` | Automix: mezclar en el siguiente compás |
 
+## 8 bis. Idioma
+La interfaz está en **español** e **inglés**. Al abrirla por primera vez usa el idioma de tu sistema (si no es español, inglés). Para cambiarlo:
+- Escritorio: botón **ES / EN** en la barra superior.
+- Táctil: **⋯ Más → 🌐 English / Español**.
+El cambio es inmediato y se recuerda. Algunos datos que ya estaban en pantalla (por ejemplo el nombre de la tonalidad de una pista cargada) se actualizan al cargar la siguiente pista.
+
 ## 9. Solución de problemas
 - **"Sin dispositivo de audio"**: el sistema no encontró tarjeta de sonido; la interfaz funciona pero en silencio. Conecta una salida de audio y reinicia la app.
 - **Una pista no carga**: se leen MP3, WAV, FLAC, OGG, AAC/M4A y AIFF. Los archivos con protección de copia (DRM, p. ej. compras antiguas de iTunes o descargas de Apple Music/Spotify) no se pueden abrir. En Linux, AAC/M4A requiere las bibliotecas de FFmpeg (se instalan con el paquete). En Android, por ahora, sólo MP3, WAV, FLAC y OGG.
-- **macOS dice que no puede abrir la app**: intenta abrirla una vez, luego ve a *Ajustes del Sistema → Privacidad y seguridad* y pulsa **Abrir de todos modos** (la app aún no está notarizada por Apple).
+- **macOS dice que no puede abrir la app**: intenta abrirla una vez, luego ve a *Ajustes del Sistema → Privacidad y seguridad* y pulsa **Abrir de todos modos** (pasa con las compilaciones que no están notarizadas por Apple; las oficiales lo estarán en cuanto el proyecto configure sus certificados).
 
 ## 10. Próximamente
 Más efectos, guardar stems en disco, video y karaoke, transmisión en vivo e interfaz táctil para teléfono. Ver el [plan de trabajo](04-PLAN-DE-TRABAJO.md).

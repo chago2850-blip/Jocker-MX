@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "KaraokeController.h"
 
+#include <QCoreApplication>
+
 #include "DeckController.h"
 #include "Mixer.h"
 #include "analysis/Analyzer.h"
@@ -69,13 +71,13 @@ void KaraokeController::setBgVolume(double v) {
 QString KaraokeController::bgStatus() const {
     if (!m_bgError.isEmpty()) return m_bgError;
     switch (m_bg) {
-    case Bg::Loading: return QStringLiteral("cargando…");
-    case Bg::FadeIn: case Bg::Playing: return QStringLiteral("sonando en el deck %1").arg(m_bgDeck == 0 ? 'A' : 'B');
-    case Bg::FadeOut: return QStringLiteral("bajando…");
+    case Bg::Loading: return QCoreApplication::translate("jx", "cargando…");
+    case Bg::FadeIn: case Bg::Playing: return QCoreApplication::translate("jx", "sonando en el deck %1").arg(m_bgDeck == 0 ? 'A' : 'B');
+    case Bg::FadeOut: return QCoreApplication::translate("jx", "bajando…");
     default: break;
     }
     if (!m_bgEnabled) return QStringLiteral("apagada");
-    return m_bgPlaylist ? QStringLiteral("entra sola cuando nadie canta") : QStringLiteral("elige una lista");
+    return m_bgPlaylist ? QCoreApplication::translate("jx", "entra sola cuando nadie canta") : QCoreApplication::translate("jx", "elige una lista");
 }
 
 void KaraokeController::setBg(Bg s) {
@@ -100,7 +102,7 @@ void KaraokeController::startBackground() {
 void KaraokeController::loadBackground(int d) {
     const QStringList paths = m_bgPlaylist ? LibraryDb::playlistPaths(m_bgPlaylist) : QStringList();
     if (paths.isEmpty()) {
-        m_bgError = m_bgPlaylist ? QStringLiteral("la lista está vacía") : QStringLiteral("elige una lista");
+        m_bgError = m_bgPlaylist ? QCoreApplication::translate("jx", "la lista está vacía") : QCoreApplication::translate("jx", "elige una lista");
         setBg(Bg::Off);
         emit bgChanged();
         return;
@@ -235,7 +237,7 @@ void KaraokeController::setAutoPlay(bool on) {
 void KaraokeController::addSinger(const QString& name, const QString& path, int key) {
     const QString p = path.startsWith(QLatin1String("file:")) ? QUrl(path).toLocalFile() : path;
     if (p.isEmpty()) return;
-    m_list << Singer{name.trimmed().isEmpty() ? QStringLiteral("Cantante %1").arg(m_sung + m_list.size() + 1) : name.trimmed(),
+    m_list << Singer{name.trimmed().isEmpty() ? QCoreApplication::translate("jx", "Cantante %1").arg(m_sung + m_list.size() + 1) : name.trimmed(),
                      p, std::clamp(key, -6, 6)};
     save();
 }

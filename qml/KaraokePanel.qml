@@ -44,10 +44,10 @@ Rectangle {
             spacing: 6
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: "VISTA PREVIA · DECK " + root.shownDeck.name; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5 }
+                Text { text: qsTr("VISTA PREVIA · DECK ") + root.shownDeck.name; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5 }
                 Item { Layout.fillWidth: true }
                 Text {
-                    text: root.shownDeck.hasCdg ? "CD+G" : (root.shownDeck.hasLyrics ? "LETRA" : "")
+                    text: root.shownDeck.hasCdg ? qsTr("CD+G") : (root.shownDeck.hasLyrics ? qsTr("LETRA") : "")
                     color: Theme.green; font.pixelSize: 10; font.weight: Font.Bold
                 }
             }
@@ -62,7 +62,7 @@ Rectangle {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
-                Text { text: "TONO"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
+                Text { text: qsTr("TONO"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
                 JxButton { Layout.preferredWidth: 30; Layout.preferredHeight: 26; text: "−"; fontSize: 14
                            onClicked: root.shownDeck.keyShift = root.shownDeck.keyShift - 1 }
                 Text {
@@ -76,7 +76,7 @@ Rectangle {
                            onClicked: root.shownDeck.keyShift = 0 }
                 Item { Layout.fillWidth: true }
                 JxButton { Layout.preferredWidth: 170; Layout.preferredHeight: 26; fontSize: 11; accent: Theme.cyan
-                           text: Stage.audienceVisible ? "📺  Cerrar pantalla público" : "📺  Pantalla del público"
+                           text: Stage.audienceVisible ? qsTr("📺  Cerrar pantalla público") : qsTr("📺  Pantalla del público")
                            active: Stage.audienceVisible
                            onClicked: Stage.audienceVisible = !Stage.audienceVisible }
             }
@@ -92,9 +92,9 @@ Rectangle {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
-                Text { text: "ROTACIÓN"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5 }
-                Text { text: karaoke.singers.length + (karaoke.singers.length === 1 ? " cantante" : " cantantes")
-                             + (karaoke.sungCount ? " · " + karaoke.sungCount + " ya cantaron" : ""); color: Theme.dim; font.pixelSize: 11 }
+                Text { text: qsTr("ROTACIÓN"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5 }
+                Text { text: karaoke.singers.length + (karaoke.singers.length === 1 ? qsTr(" cantante") : qsTr(" cantantes"))
+                             + (karaoke.sungCount ? " · " + karaoke.sungCount + qsTr(" ya cantaron") : ""); color: Theme.dim; font.pixelSize: 11 }
                 Item { Layout.fillWidth: true }
                 Rectangle {   // reproducir al llamar al siguiente
                     Layout.preferredWidth: apRow.implicitWidth + 12; Layout.preferredHeight: 24; color: "transparent"
@@ -105,11 +105,11 @@ Rectangle {
                                     border.color: karaoke.autoPlay ? Theme.gold : Theme.border
                                     Rectangle { width: 12; height: 12; radius: 6; y: 2; x: karaoke.autoPlay ? 16 : 2
                                                 color: karaoke.autoPlay ? Theme.gold : Theme.faint } }
-                        Text { text: "Reproducir al llamar"; color: Theme.text; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: qsTr("Reproducir al llamar"); color: Theme.text; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: karaoke.autoPlay = !karaoke.autoPlay }
                 }
-                JxButton { text: "Vaciar"; fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 70; accent: Theme.red
+                JxButton { text: qsTr("Vaciar"); fontSize: 11; Layout.preferredHeight: 26; Layout.preferredWidth: 70; accent: Theme.red
                            onClicked: karaoke.clear() }
             }
 
@@ -125,7 +125,7 @@ Rectangle {
                     Text { text: "🎤"; font.pixelSize: 20; anchors.verticalCenter: parent.verticalCenter }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: karaoke.singers.length ? "SIGUIENTE CANTANTE: " + karaoke.singers[0].name.toUpperCase() : "AGREGA CANTANTES A LA ROTACIÓN"
+                        text: karaoke.singers.length ? qsTr("SIGUIENTE CANTANTE: ") + karaoke.singers[0].name.toUpperCase() : qsTr("AGREGA CANTANTES A LA ROTACIÓN")
                         color: karaoke.singers.length ? Theme.magenta : Theme.faint
                         font.pixelSize: 15; font.weight: Font.Black; font.letterSpacing: 1
                     }
@@ -139,7 +139,7 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 6
                 JxButton { Layout.preferredWidth: 118; Layout.preferredHeight: 26; fontSize: 11; accent: Theme.cyan
-                           text: "🎵 FONDO: " + (karaoke.bgEnabled ? "SÍ" : "NO"); active: karaoke.bgEnabled
+                           text: qsTr("🎵 FONDO: ") + (karaoke.bgEnabled ? qsTr("SÍ") : qsTr("NO")); active: karaoke.bgEnabled
                            onClicked: karaoke.bgEnabled = !karaoke.bgEnabled }
                 JxButton {
                     id: bgListBtn
@@ -149,7 +149,7 @@ Rectangle {
                         for (let i = 0; i < ls.length; ++i) if (ls[i].id === karaoke.bgPlaylist) return ls[i]
                         return null
                     }
-                    text: current ? "📃 " + current.name + " (" + current.count + ")" : "📃 Elegir lista…"
+                    text: current ? "📃 " + current.name + " (" + current.count + ")" : qsTr("📃 Elegir lista…")
                     onClicked: bgMenu.popup()
                     JxMenu {
                         id: bgMenu
@@ -161,7 +161,7 @@ Rectangle {
                         }
                     }
                 }
-                Text { text: "VOL"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold }
+                Text { text: qsTr("VOL"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold }
                 Repeater {
                     model: [0.4, 0.6, 0.8, 1.0]
                     JxButton { Layout.preferredWidth: 34; Layout.preferredHeight: 26; fontSize: 10; text: Math.round(modelData * 100)
@@ -246,7 +246,7 @@ Rectangle {
                         anchors.centerIn: parent
                         visible: singerList.count === 0
                         horizontalAlignment: Text.AlignHCenter
-                        text: "Arrastra una canción aquí, o en la biblioteca: clic derecho → «🎤 Agregar a karaoke…».\nLas canciones con 🎤 tienen su .cdg o .lrc al lado (mismo nombre) o son karaoke MIDI (.kar)."
+                        text: qsTr("Arrastra una canción aquí, o en la biblioteca: clic derecho → «🎤 Agregar a karaoke…».\nLas canciones con 🎤 tienen su .cdg o .lrc al lado (mismo nombre) o son karaoke MIDI (.kar).")
                         color: Theme.faint; font.pixelSize: 13
                     }
                 }

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "VideoStreamer.h"
 
+#include <QCoreApplication>
+
 #include "Flv.h"
 #include "Mp4.h"
 #include "MediaEncoders.h"
@@ -47,17 +49,17 @@ bool VideoStreamer::start(const Config& cfg, double engineRate, QString* error) 
         QString err;
         const RtmpUrl u = RtmpUrl::parse(m_cfg.server, m_cfg.key, &err);
         if (u.host.isEmpty()) { if (error) *error = err; return false; }
-        if (m_cfg.key.trimmed().isEmpty() && u.stream.isEmpty()) { if (error) *error = QStringLiteral("Falta la clave de transmisión"); return false; }
+        if (m_cfg.key.trimmed().isEmpty() && u.stream.isEmpty()) { if (error) *error = QCoreApplication::translate("jx", "Falta la clave de transmisión"); return false; }
 #ifndef QT_NO_SSL
         if (u.tls && !QSslSocket::supportsSsl()) {
-            if (error) *error = QStringLiteral("Este equipo no tiene soporte TLS para rtmps://; prueba con rtmp://");
+            if (error) *error = QCoreApplication::translate("jx", "Este equipo no tiene soporte TLS para rtmps://; prueba con rtmp://");
             return false;
         }
 #else
-        if (u.tls) { if (error) *error = QStringLiteral("Esta versión no tiene soporte TLS para rtmps://"); return false; }
+        if (u.tls) { if (error) *error = QCoreApplication::translate("jx", "Esta versión no tiene soporte TLS para rtmps://"); return false; }
 #endif
     } else if (m_cfg.recordPath.isEmpty()) {
-        if (error) *error = QStringLiteral("Nada que hacer: sin servidor ni archivo");
+        if (error) *error = QCoreApplication::translate("jx", "Nada que hacer: sin servidor ni archivo");
         return false;
     }
     m_engineRate = engineRate > 0 ? engineRate : 48000;
@@ -161,13 +163,13 @@ void VideoStreamer::run() {
     QByteArray fileSps;
     if (m_cfg.recordPath.endsWith(QLatin1String(".mp4"), Qt::CaseInsensitive)) {
         if (!mp4file.open(m_cfg.recordPath, m_cfg.width, m_cfg.height, m_cfg.fps, aacRate, audio.audioSpecificConfig()))
-            setError(QStringLiteral("No se pudo crear %1").arg(m_cfg.recordPath));
+            setError(QCoreApplication::translate("jx", "No se pudo crear %1").arg(m_cfg.recordPath));
     } else if (!m_cfg.recordPath.isEmpty()) {
         if (file.open(m_cfg.recordPath, true, true)) {
             file.write(18, 0, flv::metadata(meta));
             file.write(8, 0, aacHeader);
         } else {
-            setError(QStringLiteral("No se pudo crear %1").arg(m_cfg.recordPath));
+            setError(QCoreApplication::translate("jx", "No se pudo crear %1").arg(m_cfg.recordPath));
         }
     }
     int64_t fileAudioSamples = 0;
@@ -188,21 +190,21 @@ void VideoStreamer::run() {
                 auto* s = new QSslSocket;
                 s->connectToHostEncrypted(url.host, quint16(url.port));
                 sock.reset(s);
-                if (!s->waitForEncrypted(10000)) err = QStringLiteral("No se pudo conectar de forma segura a %1: %2").arg(url.host, s->errorString());
+                if (!s->waitForEncrypted(10000)) err = QCoreApplication::translate("jx", "No se pudo conectar de forma segura a %1: %2").arg(url.host, s->errorString());
                 else err.clear();
             } else
 #endif
             {
                 sock = std::make_unique<QTcpSocket>();
                 sock->connectToHost(url.host, quint16(url.port));
-                if (!sock->waitForConnected(10000)) err = QStringLiteral("No se pudo conectar a %1:%2 (%3)").arg(url.host).arg(url.port).arg(sock->errorString());
+                if (!sock->waitForConnected(10000)) err = QCoreApplication::translate("jx", "No se pudo conectar a %1:%2 (%3)").arg(url.host).arg(url.port).arg(sock->errorString());
                 else err.clear();
             }
             if (err.isEmpty()) {
                 sock->setSocketOption(QAbstractSocket::LowDelayOption, 1);
                 rtmp = std::make_unique<RtmpSession>(sock.get());
                 if (rtmp->handshake(10000, &err) && rtmp->connectApp(url, 10000, &err) && rtmp->publish(url.stream, 10000, &err)) err.clear();
-                else if (err.isEmpty()) err = QStringLiteral("Error de RTMP");
+                else if (err.isEmpty()) err = QCoreApplication::translate("jx", "Error de RTMP");
             }
             if (!err.isEmpty()) {
                 setError(err);

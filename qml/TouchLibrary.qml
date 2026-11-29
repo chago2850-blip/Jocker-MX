@@ -41,18 +41,18 @@ Rectangle {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2; rowSpacing: 6; columnSpacing: 6
-                TouchButton { id: firstAction; Layout.fillWidth: true; Layout.preferredHeight: 48; text: "Cargar en A"; accent: Theme.deckColor(0)
+                TouchButton { id: firstAction; Layout.fillWidth: true; Layout.preferredHeight: 48; text: qsTr("Cargar en A"); accent: Theme.deckColor(0)
                               onClicked: { sheet.close(); root.loadTo(deckA, root.sheetPath) } }
-                TouchButton { Layout.fillWidth: true; Layout.preferredHeight: 48; text: "Cargar en B"; accent: Theme.deckColor(1)
+                TouchButton { Layout.fillWidth: true; Layout.preferredHeight: 48; text: qsTr("Cargar en B"); accent: Theme.deckColor(1)
                               onClicked: { sheet.close(); root.loadTo(deckB, root.sheetPath) } }
-                TouchButton { Layout.fillWidth: true; Layout.preferredHeight: 48; text: "➕ Automix"; sub: "al final"; fontSize: 14; accent: Theme.green
+                TouchButton { Layout.fillWidth: true; Layout.preferredHeight: 48; text: qsTr("➕ Automix"); sub: qsTr("al final"); fontSize: 14; accent: Theme.green
                               onClicked: { sheet.close(); automix.add([root.sheetPath]) } }
-                TouchButton { Layout.fillWidth: true; Layout.preferredHeight: 48; text: "⤒ Automix"; sub: "a continuación"; fontSize: 14; accent: Theme.green
+                TouchButton { Layout.fillWidth: true; Layout.preferredHeight: 48; text: qsTr("⤒ Automix"); sub: qsTr("a continuación"); fontSize: 14; accent: Theme.green
                               onClicked: { sheet.close(); automix.addNext([root.sheetPath]) } }
-                TouchButton { Layout.fillWidth: true; Layout.columnSpan: 2; Layout.preferredHeight: 48; text: "🎤 Karaoke…"; sub: "agregar un cantante"; fontSize: 14
+                TouchButton { Layout.fillWidth: true; Layout.columnSpan: 2; Layout.preferredHeight: 48; text: qsTr("🎤 Karaoke…"); sub: qsTr("agregar un cantante"); fontSize: 14
                               accent: Theme.magenta; onClicked: { sheet.close(); singerPrompt.ask("¿Quién canta?", "", "Agregar") } }
             }
-            Text { text: "AGREGAR A UNA LISTA"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
+            Text { text: qsTr("AGREGAR A UNA LISTA"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
             Flow {
                 Layout.fillWidth: true
                 spacing: 6
@@ -62,10 +62,10 @@ Rectangle {
                                   onClicked: { sheet.close(); library.addToPlaylist(modelData.id, [root.sheetPath]) }
                                   Text { id: lt; visible: false; text: "📃 " + modelData.name; font.pixelSize: 12; font.weight: Font.Bold } }
                 }
-                TouchButton { width: 130; height: 40; text: "+ Lista nueva"; fontSize: 12
+                TouchButton { width: 130; height: 40; text: qsTr("+ Lista nueva"); fontSize: 12
                               onClicked: { sheet.close(); listPrompt.ask("Nueva lista", "", "Crear") } }
             }
-            TouchButton { Layout.fillWidth: true; Layout.preferredHeight: 42; text: "Cancelar"; fontSize: 13; onClicked: sheet.close() }
+            TouchButton { Layout.fillWidth: true; Layout.preferredHeight: 42; text: qsTr("Cancelar"); fontSize: 13; onClicked: sheet.close() }
         }
     }
     JxPrompt {
@@ -79,7 +79,7 @@ Rectangle {
 
     FolderDialog {
         id: folderDialog
-        title: "Elige tu carpeta de música"
+        title: qsTr("Elige tu carpeta de música")
         onAccepted: library.folder = selectedFolder.toString()
     }
 
@@ -105,7 +105,7 @@ Rectangle {
                 }
                 Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "🔍"; font.pixelSize: 16 }
                 Text { x: 40; anchors.verticalCenter: parent.verticalCenter; visible: !search.text.length && !search.activeFocus
-                       text: "Buscar canción, artista, BPM…"; color: Theme.faint; font.pixelSize: 15 }
+                       text: qsTr("Buscar canción, artista, BPM…"); color: Theme.faint; font.pixelSize: 15 }
             }
             TouchButton { Layout.preferredWidth: 54; Layout.preferredHeight: 44; text: "📁"; fontSize: 18; onClicked: folderDialog.open() }
             TouchButton { Layout.preferredWidth: 54; Layout.preferredHeight: 44; text: library.analyzing ? "⏳" : "⚡"; fontSize: 18
@@ -202,8 +202,8 @@ Rectangle {
                 visible: list.count === 0
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                text: library.filter.length ? "Nada coincide con «" + library.filter + "»."
-                      : "No hay música aquí todavía.\nToca 📁 para elegir tu carpeta de música."
+                text: library.filter.length ? qsTr("Nada coincide con «") + library.filter + "»."
+                      : qsTr("No hay música aquí todavía.\nToca 📁 para elegir tu carpeta de música.")
                 color: Theme.faint; font.pixelSize: 15
             }
         }

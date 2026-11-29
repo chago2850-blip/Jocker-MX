@@ -13,6 +13,7 @@
 #include "app/RequestsController.h"
 #include "app/AssistantController.h"
 #include "app/DvsController.h"
+#include "app/Language.h"
 #include "app/VisualController.h"
 #include "app/StreamController.h"
 #include "app/CameraController.h"
@@ -147,7 +148,10 @@ int main(int argc, char* argv[]) {
 
     jx::UiPrefs ui;   // antes del motor QML: debe sobrevivirle al cerrar
     if (cli.isSet(optUi)) ui.forceTouch(cli.value(optUi).startsWith(QLatin1String("t")));
+    jx::Language language;   // antes del motor QML: debe vivir más que él
     QQmlApplicationEngine qml;
+    language.setEngine(&qml);
+    language.apply();
     qml.rootContext()->setContextProperty(QStringLiteral("deckA"), &deckA);
     qml.rootContext()->setContextProperty(QStringLiteral("deckB"), &deckB);
     qml.rootContext()->setContextProperty(QStringLiteral("mixer"), &mixer);
@@ -168,6 +172,7 @@ int main(int argc, char* argv[]) {
     qml.rootContext()->setContextProperty(QStringLiteral("camera"), &camera);
     qml.rootContext()->setContextProperty(QStringLiteral("mic"), &mic);
     qml.rootContext()->setContextProperty(QStringLiteral("dvs"), &dvs);
+    qml.rootContext()->setContextProperty(QStringLiteral("i18n"), &language);
     qml.rootContext()->setContextProperty(QStringLiteral("startupAudience"), cli.isSet(optAudience));
     qml.rootContext()->setContextProperty(QStringLiteral("startupPanel"), cli.value(optPanel));
     qml.rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(JOCKER_VERSION));

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "VisualController.h"
 
+#include <QCoreApplication>
+
 #include "DeckController.h"
 #include "Mixer.h"
 #include "visuals/VisualRenderer.h"
@@ -41,7 +43,7 @@ VisualController::~VisualController() {
 QStringList VisualController::styleNames() const { return VisualRenderer::styleNames(); }
 QStringList VisualController::fxNames() const { return videoFxNames(); }
 QStringList VisualController::modeNames() const {
-    return {QStringLiteral("Si no hay video"), QStringLiteral("Siempre"), QStringLiteral("Apagados")};
+    return {QCoreApplication::translate("jx", "Si no hay video"), QCoreApplication::translate("jx", "Siempre"), QCoreApplication::translate("jx", "Apagados")};
 }
 
 void VisualController::save() {

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "KeyDetector.h"
 
+#include <QCoreApplication>
+
 #include <QRegularExpression>
 #include <algorithm>
 #include <cmath>
@@ -66,7 +68,8 @@ QString KeyResult::camelot() const {
 
 QString KeyResult::name() const {
     if (tonic < 0) return {};
-    return QString::fromUtf8(kNotesEs[tonic]) + (minor ? " menor" : " mayor");
+    const QString note = QCoreApplication::translate("jx", kNotesEs[tonic]);   // en inglés: C, D, E…
+    return minor ? QCoreApplication::translate("jx", "%1 menor").arg(note) : QCoreApplication::translate("jx", "%1 mayor").arg(note);
 }
 
 QString KeyResult::openKey() const {

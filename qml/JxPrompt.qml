@@ -42,7 +42,7 @@ Popup {
         Row {
             anchors.right: parent.right
             spacing: 8
-            JxButton { width: 100; height: 30; text: "Cancelar"; onClicked: pop.close() }
+            JxButton { width: 100; height: 30; text: qsTr("Cancelar"); onClicked: pop.close() }
             JxButton { width: 110; height: 30; text: pop.okText; accent: Theme.gold; active: true; onClicked: pop.finish() }
         }
     }

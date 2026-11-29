@@ -44,14 +44,14 @@ Rectangle {
                 spacing: 0
                 Text {
                     Layout.fillWidth: true
-                    text: root.deck.loading ? "Analizando…" : (root.deck.loaded ? root.deck.title : "Arrastra una pista aquí")
+                    text: root.deck.loading ? qsTr("Analizando…") : (root.deck.loaded ? root.deck.title : qsTr("Arrastra una pista aquí"))
                     color: root.deck.loaded ? Theme.text : Theme.faint
                     font.pixelSize: 16; font.weight: Font.Bold
                     elide: Text.ElideRight
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: root.deck.error.length ? root.deck.error : (root.deck.artist.length ? root.deck.artist : (root.deck.loaded ? "Artista desconocido" : "o usa los botones A / B del navegador"))
+                    text: root.deck.error.length ? root.deck.error : (root.deck.artist.length ? root.deck.artist : (root.deck.loaded ? qsTr("Artista desconocido") : qsTr("o usa los botones A / B del navegador")))
                     color: root.deck.error.length ? Theme.red : Theme.dim
                     font.pixelSize: 12
                     elide: Text.ElideRight
@@ -98,7 +98,7 @@ Rectangle {
                 }
                 Text {
                     Layout.alignment: Qt.AlignRight
-                    text: "BPM  " + (root.deck.pitchPercent >= 0 ? "+" : "") + root.deck.pitchPercent.toFixed(2) + " %"
+                    text: qsTr("BPM  ") + (root.deck.pitchPercent >= 0 ? "+" : "") + root.deck.pitchPercent.toFixed(2) + " %"
                     color: Math.abs(root.deck.pitchPercent) < 0.005 ? Theme.dim : Theme.gold
                     font.pixelSize: 11; font.weight: Font.DemiBold
                 }
@@ -109,7 +109,7 @@ Rectangle {
                 visible: root.deck.loaded
                 JxButton { width: 30; height: 18; text: "½"; fontSize: 10; onClicked: root.deck.bpmHalve() }
                 JxButton { width: 30; height: 18; text: "×2"; fontSize: 10; onClicked: root.deck.bpmDouble() }
-                JxButton { width: 30; height: 18; text: "TAP"; fontSize: 8; onClicked: root.deck.tapBpm() }
+                JxButton { width: 30; height: 18; text: qsTr("TAP"); fontSize: 8; onClicked: root.deck.tapBpm() }
                 JxButton { width: 30; height: 18; text: "◂"; fontSize: 10; onClicked: root.deck.gridShift(-10) }
                 JxButton { width: 30; height: 18; text: "⌖"; fontSize: 10; onClicked: root.deck.gridSetBeatHere() }
                 JxButton { width: 30; height: 18; text: "▸"; fontSize: 10; onClicked: root.deck.gridShift(10) }
@@ -199,7 +199,7 @@ Rectangle {
             ColumnLayout {   // transporte
                 spacing: 8
                 Layout.alignment: Qt.AlignBottom
-                JxButton { text: "CUE"; Layout.preferredWidth: 70; Layout.preferredHeight: 46; accent: Theme.gold; fontSize: 14
+                JxButton { text: qsTr("CUE"); Layout.preferredWidth: 70; Layout.preferredHeight: 46; accent: Theme.gold; fontSize: 14
                            active: root.deck.loaded && !root.deck.playing
                            onPressed: root.deck.cueDown(); onReleased: root.deck.cueUp() }
                 JxButton { text: root.deck.playing ? "❚❚" : "▶"; Layout.preferredWidth: 70; Layout.preferredHeight: 46; accent: Theme.green; fontSize: 18
@@ -215,11 +215,11 @@ Rectangle {
             ColumnLayout {
                 spacing: 6
                 Layout.alignment: Qt.AlignTop
-                JxButton { text: "SYNC"; Layout.preferredWidth: 70; accent: root.accent; active: root.deck.syncLock
+                JxButton { text: qsTr("SYNC"); Layout.preferredWidth: 70; accent: root.accent; active: root.deck.syncLock
                            onClicked: root.deck.sync(); onRightClicked: root.deck.syncLock = !root.deck.syncLock }
-                JxButton { text: "LOCK"; Layout.preferredWidth: 70; accent: root.accent; active: root.deck.syncLock
+                JxButton { text: qsTr("LOCK"); Layout.preferredWidth: 70; accent: root.accent; active: root.deck.syncLock
                            onClicked: root.deck.syncLock = !root.deck.syncLock }
-                JxButton { text: "KEY"; Layout.preferredWidth: 70; accent: Theme.cyan; active: root.deck.keyLock
+                JxButton { text: qsTr("KEY"); Layout.preferredWidth: 70; accent: Theme.cyan; active: root.deck.keyLock
                            onClicked: root.deck.keyLock = !root.deck.keyLock }
                 JxButton { text: "Q"; Layout.preferredWidth: 70; accent: Theme.green; active: root.deck.quantize
                            onClicked: root.deck.quantize = !root.deck.quantize }
@@ -253,7 +253,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Text { text: "HOT CUE"; color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46 }
+            Text { text: qsTr("HOT CUE"); color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46 }
             Repeater {
                 model: 8
                 JxButton {
@@ -273,7 +273,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Text { text: "LOOP"; color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46 }
+            Text { text: qsTr("LOOP"); color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46 }
             Repeater {
                 model: [0.5, 1, 2, 4, 8, 16]
                 JxButton {
@@ -294,7 +294,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Text { text: "STEMS"; color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46 }
+            Text { text: qsTr("STEMS"); color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46 }
             Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 28
@@ -303,7 +303,7 @@ Rectangle {
                     spacing: 6
                     opacity: root.deck.stemsState === 2 ? 1.0 : 0.55
                     Repeater {
-                        model: [ { t: "VOZ", c: Theme.magenta }, { t: "BATERÍA", c: Theme.orange }, { t: "BAJO", c: Theme.cyan }, { t: "MELODÍA", c: Theme.gold } ]
+                        model: [ { t: qsTr("VOZ"), c: Theme.magenta }, { t: qsTr("BATERÍA"), c: Theme.orange }, { t: qsTr("BAJO"), c: Theme.cyan }, { t: qsTr("MELODÍA"), c: Theme.gold } ]
                         JxButton {
                             Layout.fillWidth: true; Layout.preferredHeight: 28
                             text: modelData.t; fontSize: 10
@@ -312,10 +312,10 @@ Rectangle {
                             onClicked: root.deck.toggleStem(index)
                         }
                     }
-                    JxButton { Layout.preferredWidth: 72; Layout.preferredHeight: 28; text: "ACAPELLA"; fontSize: 9; accent: Theme.magenta
+                    JxButton { Layout.preferredWidth: 72; Layout.preferredHeight: 28; text: qsTr("ACAPELLA"); fontSize: 9; accent: Theme.magenta
                                active: root.deck.stemOn[0] === true && root.deck.stemOn[1] === false && root.deck.stemOn[2] === false && root.deck.stemOn[3] === false
                                onClicked: root.deck.acapella() }
-                    JxButton { Layout.preferredWidth: 82; Layout.preferredHeight: 28; text: "INSTRUMENTAL"; fontSize: 9; accent: Theme.gold
+                    JxButton { Layout.preferredWidth: 82; Layout.preferredHeight: 28; text: qsTr("INSTRUMENTAL"); fontSize: 9; accent: Theme.gold
                                active: root.deck.stemOn[0] === false && root.deck.stemOn[1] === true && root.deck.stemOn[2] === true && root.deck.stemOn[3] === true
                                onClicked: root.deck.instrumental() }
                 }
@@ -337,9 +337,9 @@ Rectangle {
                         anchors.centerIn: parent
                         font.pixelSize: 11; font.weight: Font.DemiBold
                         color: root.deck.stemsState === 3 ? Theme.red : Theme.gold
-                        text: root.deck.stemsState === 1 ? ("🧠  Separando stems con IA… " + Math.round(root.deck.stemsProgress * 100) + " %")
+                        text: root.deck.stemsState === 1 ? (qsTr("🧠  Separando stems con IA… ") + Math.round(root.deck.stemsProgress * 100) + " %")
                             : root.deck.stemsState === 3 ? root.deck.stemsError
-                            : (root.deck.stemsAvailable ? "🧠  Separar voz, batería, bajo y melodía" : "Modelo de stems no instalado")
+                            : (root.deck.stemsAvailable ? qsTr("🧠  Separar voz, batería, bajo y melodía") : qsTr("Modelo de stems no instalado"))
                     }
                     MouseArea { anchors.fill: parent; enabled: root.deck.stemsState === 0 || root.deck.stemsState === 3; onClicked: root.deck.prepareStems() }
                 }
@@ -350,7 +350,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Text { text: "FX"; color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46 }
+            Text { text: qsTr("FX"); color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46 }
             Repeater {
                 model: 6
                 JxButton {

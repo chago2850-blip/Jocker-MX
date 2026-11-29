@@ -30,9 +30,9 @@ Rectangle {
             spacing: 8
             TouchButton {
                 Layout.fillWidth: true; Layout.preferredHeight: 56
-                text: radio.running ? "📻  RADIO ENCENDIDA" : "📻  ENCENDER RADIO LOCAL"
-                sub: radio.running ? (radio.listeners + (radio.listeners === 1 ? " persona escuchando" : " personas escuchando") + " · " + root.hms(radio.seconds))
-                                   : "sin internet: por la Wi-Fi del lugar"
+                text: radio.running ? qsTr("📻  RADIO ENCENDIDA") : qsTr("📻  ENCENDER RADIO LOCAL")
+                sub: radio.running ? (radio.listeners + (radio.listeners === 1 ? qsTr(" persona escuchando") : qsTr(" personas escuchando")) + " · " + root.hms(radio.seconds))
+                                   : qsTr("sin internet: por la Wi-Fi del lugar")
                 fontSize: 16; accent: Theme.green; active: radio.running
                 onClicked: radio.toggle()
             }
@@ -42,34 +42,34 @@ Rectangle {
                    text: "♪  " + radio.nowPlaying; color: Theme.cyan; font.pixelSize: 13 }
             RowLayout {
                 Layout.fillWidth: true; spacing: 10
-                JxField { Layout.fillWidth: true; label: "NOMBRE DE LA RADIO"; text: radio.name
+                JxField { Layout.fillWidth: true; label: qsTr("NOMBRE DE LA RADIO"); text: radio.name
                           onEdited: function(v) { radio.name = v } }
-                JxField { Layout.preferredWidth: 90; label: "PUERTO"; text: radio.port; numeric: true; enabledField: !radio.running
+                JxField { Layout.preferredWidth: 90; label: qsTr("PUERTO"); text: radio.port; numeric: true; enabledField: !radio.running
                           onEdited: function(v) { radio.port = parseInt(v) || 8000 } }
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
-                Text { text: "CALIDAD"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
+                Text { text: qsTr("CALIDAD"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
                 Repeater {
                     model: [96, 128, 192, 256]
                     TouchButton { Layout.preferredWidth: 56; Layout.preferredHeight: 34; text: modelData; fontSize: 12; accent: Theme.gold
                                   active: radio.bitrate === modelData; enabledLook: !radio.running
                                   onClicked: if (!radio.running) radio.bitrate = modelData }
                 }
-                Text { text: "kbps"; color: Theme.dim; font.pixelSize: 11 }
+                Text { text: qsTr("kbps"); color: Theme.dim; font.pixelSize: 11 }
                 Item { Layout.fillWidth: true }
             }
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.faint; font.pixelSize: 11
-                text: "Quien esté en la misma red Wi-Fi escanea el código con la cámara del celular y toca ▶. "
-                      + "También sirve en VLC u otro reproductor con la dirección + «stream.mp3» o «stream.ogg». "
-                      + "Si no abre, revisa que el cortafuegos permita el puerto " + radio.port + "."
+                text: qsTr("Quien esté en la misma red Wi-Fi escanea el código con la cámara del celular y toca ▶. ")
+                      + qsTr("También sirve en VLC u otro reproductor con la dirección + «stream.mp3» o «stream.ogg». ")
+                      + qsTr("Si no abre, revisa que el cortafuegos permita el puerto ") + radio.port + "."
             }
             Repeater {
                 model: radio.urls.length > 1 ? radio.urls.slice(1) : []
-                Text { text: "También: " + modelData; color: Theme.dim; font.pixelSize: 11 }
+                Text { text: qsTr("También: ") + modelData; color: Theme.dim; font.pixelSize: 11 }
             }
             Item { Layout.fillHeight: true; visible: root.wide }
         }
@@ -96,7 +96,7 @@ Rectangle {
                     anchors.centerIn: parent
                     visible: !radio.running
                     horizontalAlignment: Text.AlignHCenter
-                    text: "📱\nEnciende la radio\npara ver el código"
+                    text: qsTr("📱\nEnciende la radio\npara ver el código")
                     color: Theme.faint; font.pixelSize: 14
                 }
             }

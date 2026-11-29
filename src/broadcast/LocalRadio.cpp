@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LocalRadio.h"
 
+#include <QCoreApplication>
+
 #include "miniaudio.h"
 
 #include <QDateTime>
@@ -39,7 +41,7 @@ public slots:
         m_server = new QTcpServer(this);
         if (!m_server->listen(QHostAddress::Any, quint16(port))) {
             *ok = false;
-            *err = QStringLiteral("No se pudo abrir el puerto %1 (%2)").arg(port).arg(m_server->errorString());
+            *err = QCoreApplication::translate("jx", "No se pudo abrir el puerto %1 (%2)").arg(port).arg(m_server->errorString());
             return;
         }
         *ok = true;

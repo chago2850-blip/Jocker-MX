@@ -56,7 +56,7 @@ The stems model is not stored in the repository (78 MB); see [README.md](README.
 The original text is Spanish. Each language is a JSON dictionary in `resources/i18n/` (`"Spanish text": "translation"`); `en.json` is the English one. To add a language, copy `en.json`, translate the values and add the file to `CMakeLists.txt`. The `[30]` test fails if any text in the interface is missing from the dictionary.
 
 ## Documentation
-The user manual, roadmap and architecture are in [docs/](docs/) (in Spanish).
+**Version 1.0 "Jocker" is out**: download it from [Releases](https://github.com/chago2850-blip/Jocker-MX/releases). The [user manual is available in English](docs/en/USER-MANUAL.md); the roadmap and architecture docs in [docs/](docs/) are in Spanish.
 
 ## License
 Copyright © 2026 Santiago Miguel and Jocker-MX contributors. Distributed under the [GNU GPL v3.0 or later](LICENSE).

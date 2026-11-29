@@ -14,7 +14,11 @@
 | **0.5 "Cabina"** (beta) | 12 | Controladores (25+), FX nativos, sampler, pads, stems en tiempo real, grabación, Android alfa |
 | **0.8 "Escenario"** | 17 | Video, visuales, karaoke, automix, editores, sandbox, DVS, broadcast, remote |
 | **0.9 RC** | 21 | IA completa (asistente, letras, fluid grid, ShoutOut, AI scripting), Android beta, nube opcional |
-| **1.0 "Jocker"** | 24 | Paridad P0+P1, 50+ controladores, manual completo, instaladores firmados para las 4 plataformas |
+| **1.0 "Jocker"** ✅ | 24 | Publicada con alcance realista (ver abajo). Pendiente para 1.x: paridad P0+P1 completa, 50+ controladores probados, instaladores firmados |
+
+### Alcance real de la 1.0 (noviembre de 2026)
+Se publicó la 1.0 con lo imprescindible para tocar en vivo: 2 o 4 decks, funciones de cabina (slicer, reversa, slip, freno, backspin, censura), curvas del crossfader y mezcladora externa, elegir tarjeta de sonido y latencia, stems con IA, Automix, karaoke, video, transmisiones, radio local, Pide-MX, micrófono, DVS relativo, 17 plantillas de controladores en beta, interfaz y manual en español e inglés.
+Pasa a 1.1, 1.2…: probar las plantillas con equipos reales y llegar a 50+, capas SHIFT y controladores HID, DVS absoluto, más efectos, guardar stems, transcripción de letras con IA, firma de instaladores (cuando haya certificados) y la prueba de 8 horas continuas.
 
 ## 3. Fases
 Las fases se solapan; la columna "Meses" indica la ventana principal.

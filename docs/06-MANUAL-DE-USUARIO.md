@@ -1,5 +1,7 @@
 # 06 · Manual de usuario — Jocker-MX 1.0
 
+*English version: [en/USER-MANUAL.md](en/USER-MANUAL.md).*
+
 ## 0. Instalar
 Descarga el archivo de tu sistema en [Releases](https://github.com/chago2850-blip/Jocker-MX/releases):
 - **Windows 10/11**: instalador `.exe` (o `.zip` portátil). Si Windows muestra «Windows protegió su PC», pulsa **Más información → Ejecutar de todas formas** (pasa mientras el instalador no tenga firma digital).

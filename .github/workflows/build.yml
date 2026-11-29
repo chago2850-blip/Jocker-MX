@@ -264,28 +264,41 @@ jobs:
           merge-multiple: true
       - name: Lista de archivos
         run: ls -la dist
+      - name: Notas de la versión
+        id: notes
+        run: |
+          V=$(grep -oP 'JOCKER_VERSION_STRING "\K[^"]+' CMakeLists.txt)
+          # Versión estable (etiqueta sin guion, p. ej. v1.0.0): no es «prerelease» y usa sus notas
+          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != *-* ]]; then
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [[ -f "docs/notas-de-version/${V}.md" ]]; then
+            cp "docs/notas-de-version/${V}.md" notas.md
+          else
+            cat > notas.md <<EOF
+          ## Jocker-MX ${{ steps.ver.outputs.tag }} (versión de prueba)
+          Software DJ libre (GPL-3.0-or-later). Versión de prueba: puede tener errores.
+
+          | Sistema | Archivo | Cómo instalar |
+          |---|---|---|
+          | **macOS 12+** (Apple Silicon e Intel) | \`jocker-mx-…-Darwin.dmg\` | Abre el .dmg y arrastra Jocker-MX a Aplicaciones. Si macOS no la deja abrir: ábrela una vez y ve a *Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos* |
+          | **Windows 10/11** (64 bits) | \`jocker-mx-…-Windows.exe\` (instalador) o \`.zip\` (portátil) | Si SmartScreen avisa, pulsa *Más información → Ejecutar de todas formas* |
+          | **Ubuntu 24.04+ / Debian 13+** | \`jocker-mx_…_amd64.deb\` | \`sudo apt install ./jocker-mx_*_amd64.deb\` |
+          | **Fedora 40+** | \`jocker-mx-…x86_64.rpm\` | \`sudo dnf install ./jocker-mx-*.rpm\` |
+          | **Android 9+** (ARM64) | \`jocker-mx-…-android-arm64.apk\` | Permite instalar apps de orígenes desconocidos |
+
+          Manual: [español](https://github.com/${{ github.repository }}/blob/main/docs/06-MANUAL-DE-USUARIO.md) · [English](https://github.com/${{ github.repository }}/blob/main/docs/en/USER-MANUAL.md)
+          EOF
+            sed -i 's/^          //' notas.md
+          fi
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: Jocker-MX ${{ steps.ver.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          prerelease: true
+          prerelease: ${{ steps.notes.outputs.prerelease }}
           make_latest: true
           files: dist/*
-          body: |
-            ## Jocker-MX ${{ steps.ver.outputs.tag }} (alfa)
-            Software DJ libre (GPL-3.0-or-later). Versión de prueba: puede tener errores.
-
-            **Novedad: separación de stems con IA** (voz, batería, bajo y melodía) ejecutada en tu equipo, con el modelo
-            Spleeter de Deezer (MIT) y un motor de inferencia propio. Además: AAC/M4A, sampler, grabación, efectos,
-            tonalidad Camelot, biblioteca y controladores MIDI.
-
-            | Sistema | Archivo | Cómo instalar |
-            |---|---|---|
-            | **macOS 12+** (Apple Silicon e Intel) | `jocker-mx-…-Darwin.dmg` | Abre el .dmg y arrastra Jocker-MX a Aplicaciones. Si macOS no la deja abrir (compilación sin notarizar): ábrela una vez y luego ve a *Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos* |
-            | **Windows 10/11** (64 bits) | `jocker-mx-…-Windows.exe` (instalador) o `.zip` (portátil) | Si SmartScreen avisa, pulsa *Más información → Ejecutar de todas formas* |
-            | **Ubuntu 24.04+ / Debian 13+** | `jocker-mx_…_amd64.deb` | `sudo apt install ./jocker-mx_*_amd64.deb` |
-            | **Fedora 40+** | `jocker-mx-…x86_64.rpm` | `sudo dnf install ./jocker-mx-*.rpm` |
-            | **Android 9+** (ARM64) | `jocker-mx-…-android-arm64.apk` | Permite instalar apps de orígenes desconocidos; mejor en tableta en horizontal. Desinstala versiones anteriores antes de instalar |
-
-            Manual: [docs/06-MANUAL-DE-USUARIO.md](https://github.com/${{ github.repository }}/blob/main/docs/06-MANUAL-DE-USUARIO.md)
+          body_path: notas.md

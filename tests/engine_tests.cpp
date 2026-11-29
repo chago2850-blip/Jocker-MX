@@ -2726,7 +2726,7 @@ int main(int argc, char** argv) {
         auto run = [&](const QString& audio, const QString& artist, const QString& title, double dur) {
             fin = ok = false; msg.clear();
             finder.find(audio, artist, title, dur);
-            for (int i = 0; i < 300 && !fin; ++i) pump(10);
+            for (int i = 0; i < 2500 && !fin; ++i) pump(10);   // en Windows y macOS un puerto cerrado tarda ~2 s en fallar
         };
         const QString song = lyrDir.filePath("Artista - Canción.mp3");
         run(song, "Artista", "Canción", 180);

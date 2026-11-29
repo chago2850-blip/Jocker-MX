@@ -66,6 +66,11 @@ Clic en un efecto lo enciende (otro clic lo apaga). El botón numérico cambia l
 - **🎧**: manda el canal a los audífonos (PFL).
 - **Fader de canal** y **crossfader** (doble clic lo centra).
 - **MASTER**: volumen general; **CUE/MST** mezcla lo que oyes en audífonos; **PHONES** volumen de audífonos; **LIMIT** se enciende cuando el limitador protege la salida de saturar.
+- **⚙ XFADER** abre los ajustes del mezclador:
+  - **Curva del crossfader**: *Suave* (los dos al 100 % en el centro), *Mezcla larga* (potencia constante, para transiciones lentas) o *Corte (scratch)* (el otro lado entra completo apenas mueves el crossfader).
+  - **Lado de cada deck**: manda cada deck a la izquierda, a la derecha o **fuera** del crossfader (sólo con su fader).
+  - **4 decks: sí/no**. Con 4 decks, el lado izquierdo controla **A o C** y el derecho **B o D**. Cambia de capa con un clic en la letra del deck (la pastilla pequeña muestra el otro deck, con un punto verde si está sonando), con un clic en la letra del canal del mezclador (A·c / a·C), con `Shift+←` / `Shift+→` o con un botón de capa del controlador (acciones *Cambiar deck izquierdo/derecho* en la sección «4 decks» del MIDI). Los 4 decks se ven arriba en la forma de onda. **SYNC** se sincroniza con el deck que esté sonando más fuerte.
+  - **Mezcladora externa** (con tarjetas de 4 salidas o más): cada deck sale por su propio par de salidas (A por 1-2, B por 3-4, C por 5-6, D por 7-8) con su gain, EQ, filtro y efectos; el fader, el crossfader y los audífonos los pone tu mezcladora física.
 - **Audífonos**: funcionan con tarjetas de **4 salidas** (salidas 3-4) o con **SPLIT** activo en tarjetas estéreo (izquierda = audífonos, derecha = master en mono, con un cable divisor).
 
 ## 4. La biblioteca
@@ -321,6 +326,7 @@ Usa tus tocadiscos o CDJ con discos de control para mover las pistas de Jocker-M
 | `7 8 9 0` | Hot cues 1-4 del deck B |
 | `A` / `L` | Loop de 4 beats en A / B |
 | `←` / `→` | Mover el crossfader |
+| `Shift+←` / `Shift+→` | Con 4 decks: cambiar el lado izquierdo (A ↔ C) / derecho (B ↔ D). Los atajos de deck actúan sobre la capa visible |
 | `Z X C V B N M ,` | Pads 1-8 del sampler |
 | `Ctrl+R` | Iniciar / detener la grabación |
 | `Ctrl+M` | Encender / apagar el Automix |

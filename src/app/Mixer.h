@@ -6,6 +6,7 @@
 #include "engine/AudioEngine.h"
 
 #include <QObject>
+#include <QStringList>
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
 
@@ -17,6 +18,13 @@ class Mixer : public QObject {
     QML_ELEMENT
     QML_UNCREATABLE("Lo crea la aplicación")
     Q_PROPERTY(double crossfader READ crossfader WRITE setCrossfader NOTIFY changed)
+    Q_PROPERTY(int crossfaderCurve READ crossfaderCurve WRITE setCrossfaderCurve NOTIFY changed)   // 0 suave, 1 mezcla larga, 2 corte
+    Q_PROPERTY(QStringList curveNames READ curveNames CONSTANT)
+    Q_PROPERTY(int deckCount READ deckCount NOTIFY changed)              // decks visibles: 2 o 4
+    Q_PROPERTY(bool layerC READ layerC WRITE setLayerC NOTIFY layersChanged)   // con 4 decks: el lado izquierdo muestra/controla C
+    Q_PROPERTY(bool layerD READ layerD WRITE setLayerD NOTIFY layersChanged)   // el lado derecho muestra/controla D
+    Q_PROPERTY(bool externalMixer READ externalMixer WRITE setExternalMixer NOTIFY changed)   // cada deck a su propia salida
+    Q_PROPERTY(bool externalMixerAvailable READ externalMixerAvailable CONSTANT)
     Q_PROPERTY(double masterVolume READ masterVolume WRITE setMasterVolume NOTIFY changed)
     Q_PROPERTY(double cueMix READ cueMix WRITE setCueMix NOTIFY changed)
     Q_PROPERTY(double headphoneVolume READ headphoneVolume WRITE setHeadphoneVolume NOTIFY changed)
@@ -37,6 +45,20 @@ public:
 
     double crossfader() const { return m_engine->crossfader.load(); }
     void setCrossfader(double v) { m_engine->crossfader.store(static_cast<float>(std::clamp(v, -1.0, 1.0))); emit changed(); }
+    int crossfaderCurve() const { return m_engine->xfCurve.load(); }
+    void setCrossfaderCurve(int c);
+    QStringList curveNames() const;
+    int deckCount() const { return m_deckCount; }
+    Q_INVOKABLE void setDeckCount(int n);
+    bool layerC() const { return m_deckCount == 4 && m_layer[0]; }
+    void setLayerC(bool v) { if (v != m_layer[0]) { m_layer[0] = v; emit layersChanged(); } }
+    bool layerD() const { return m_deckCount == 4 && m_layer[1]; }
+    void setLayerD(bool v) { if (v != m_layer[1]) { m_layer[1] = v; emit layersChanged(); } }
+    // Deck que controla un lado (0 izquierda, 1 derecha) según la capa activa
+    int sideDeck(int side) const { return side == 0 ? (layerC() ? 2 : 0) : (layerD() ? 3 : 1); }
+    bool externalMixer() const { return m_engine->externalMixer.load(); }
+    void setExternalMixer(bool v);
+    bool externalMixerAvailable() const { return m_engine->outputChannels() >= 4; }
     double masterVolume() const { return m_engine->masterVolume.load(); }
     void setMasterVolume(double v) { m_engine->masterVolume.store(static_cast<float>(std::clamp(v, 0.0, 1.0))); emit changed(); }
     double cueMix() const { return m_engine->cueMix.load(); }
@@ -60,6 +82,7 @@ public:
 signals:
     void changed();
     void levelsChanged();
+    void layersChanged();
 
 private:
     void tick();
@@ -68,6 +91,8 @@ private:
     QTimer m_timer;
     double m_l = 0, m_r = 0;
     bool m_limiting = false;
+    int m_deckCount = 2;
+    bool m_layer[2] = {false, false};
 };
 
 } // namespace jx

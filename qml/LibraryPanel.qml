@@ -41,6 +41,8 @@ Rectangle {
         id: trackMenu
         JxMenuItem { text: qsTr("Cargar en deck A"); onTriggered: deckA.load(root.menuPath) }
         JxMenuItem { text: qsTr("Cargar en deck B"); onTriggered: deckB.load(root.menuPath) }
+        JxMenuItem { visible: mixer.deckCount === 4; height: visible ? implicitHeight : 0; text: qsTr("Cargar en deck C"); onTriggered: deckC.load(root.menuPath) }
+        JxMenuItem { visible: mixer.deckCount === 4; height: visible ? implicitHeight : 0; text: qsTr("Cargar en deck D"); onTriggered: deckD.load(root.menuPath) }
         MenuSeparator { contentItem: Rectangle { implicitHeight: 1; color: Theme.border } }
         JxMenuItem { text: qsTr("➕  Agregar a la cola de Automix"); onTriggered: automix.add([root.menuPath]) }
         JxMenuItem { text: qsTr("⤒  Automix: reproducir a continuación"); onTriggered: automix.addNext([root.menuPath]) }

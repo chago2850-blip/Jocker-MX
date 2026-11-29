@@ -2,6 +2,7 @@
 import QtQuick
 import JockerMX
 import QtQuick.Layouts
+import QtQuick.Controls
 
 // Mezclador de 2 canales: gain, EQ de 3 bandas con kill, filtro, fader, PFL, crossfader y master.
 Rectangle {
@@ -45,7 +46,13 @@ Rectangle {
         property var deck
         readonly property color accent: Theme.deckColor(deck.index)
         spacing: 0
-        Text { Layout.alignment: Qt.AlignHCenter; text: st.deck.name; color: st.accent; font.pixelSize: 15; font.weight: Font.Black }
+        Text {   // con 4 decks: clic para cambiar A ↔ C (o B ↔ D)
+            Layout.alignment: Qt.AlignHCenter
+            text: mixer.deckCount === 4 ? (st.deck.index % 2 === 0 ? (st.deck.index === 0 ? "A·c" : "a·C") : (st.deck.index === 1 ? "B·d" : "b·D")) : st.deck.name
+            color: st.accent; font.pixelSize: 15; font.weight: Font.Black
+            MouseArea { anchors.fill: parent; enabled: mixer.deckCount === 4; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: st.deck.index % 2 === 0 ? mixer.layerC = !mixer.layerC : mixer.layerD = !mixer.layerD }
+        }
         Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("GAIN"); value: st.deck.gain; accent: Theme.text; onMoved: function(v) { st.deck.gain = v } }
         Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("HIGH"); value: st.deck.eqHigh; accent: st.deck.eqHigh <= -0.97 ? Theme.red : Theme.cyan; onMoved: function(v) { st.deck.eqHigh = v } }
         Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("MID"); value: st.deck.eqMid; accent: st.deck.eqMid <= -0.97 ? Theme.red : Theme.gold; onMoved: function(v) { st.deck.eqMid = v } }
@@ -72,7 +79,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 4
-            Strip { deck: deckA; Layout.fillHeight: true; Layout.fillWidth: true }
+            Strip { deck: mixer.layerC ? deckC : deckA; Layout.fillHeight: true; Layout.fillWidth: true }
 
             ColumnLayout {      // master
                 Layout.fillHeight: true
@@ -84,6 +91,8 @@ Rectangle {
                 Knob { Layout.alignment: Qt.AlignHCenter; label: qsTr("PHONES"); from: 0; to: 1; defaultValue: 0.8; value: mixer.headphoneVolume; accent: Theme.orange; size: 30; onMoved: function(v) { mixer.headphoneVolume = v } }
                 JxButton { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 58; Layout.preferredHeight: 22; text: qsTr("SPLIT"); fontSize: 10
                            accent: Theme.orange; active: mixer.splitCue; onClicked: mixer.splitCue = !mixer.splitCue }
+                JxButton { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 58; Layout.preferredHeight: 22; text: qsTr("⚙ XFADER"); fontSize: 9
+                           accent: Theme.gold; active: settings.opened; onClicked: settings.open() }
                 Rectangle {
                     Layout.alignment: Qt.AlignHCenter
                     width: 52; height: 16; radius: 4
@@ -99,7 +108,7 @@ Rectangle {
                 }
             }
 
-            Strip { deck: deckB; Layout.fillHeight: true; Layout.fillWidth: true }
+            Strip { deck: mixer.layerD ? deckD : deckB; Layout.fillHeight: true; Layout.fillWidth: true }
         }
 
         // Crossfader
@@ -129,6 +138,56 @@ Rectangle {
                 onPressed: function(m) { setX(m.x) }
                 onPositionChanged: function(m) { setX(m.x) }
                 onDoubleClicked: mixer.crossfader = 0
+            }
+        }
+    }
+
+    // Ajustes del mezclador: curva y asignación del crossfader, 2/4 decks, mezcladora externa
+    Popup {
+        id: settings
+        x: (root.width - width) / 2; y: 40
+        width: 300; padding: 12
+        modal: false; focus: true
+        background: Rectangle { color: Theme.panel2; radius: 10; border.color: Theme.gold }
+        ColumnLayout {
+            width: parent.width; spacing: 6
+            Text { text: qsTr("CURVA DEL CROSSFADER"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
+            RowLayout {
+                Layout.fillWidth: true; spacing: 4
+                Repeater {
+                    model: mixer.curveNames
+                    JxButton { Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 26; fontSize: 10; text: modelData
+                               active: mixer.crossfaderCurve === index; onClicked: mixer.crossfaderCurve = index }
+                }
+            }
+            Text { text: qsTr("LADO DE CADA DECK"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1; Layout.topMargin: 4 }
+            Repeater {
+                model: mixer.deckCount === 4 ? [deckA, deckB, deckC, deckD] : [deckA, deckB]
+                RowLayout {
+                    id: sideRow
+                    Layout.fillWidth: true; spacing: 4
+                    Text { text: modelData.name; color: Theme.deckColor(modelData.index); font.pixelSize: 14; font.weight: Font.Black; Layout.preferredWidth: 18 }
+                    Repeater {
+                        model: [qsTr("◀ IZQ."), qsTr("FUERA"), qsTr("DER. ▶")]
+                        JxButton { required property int index; required property string modelData
+                                   Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 24; fontSize: 10; text: modelData
+                                   active: sideRow.modelDeck.xfAssign === index; onClicked: sideRow.modelDeck.xfAssign = index }
+                    }
+                    readonly property var modelDeck: modelData
+                }
+            }
+            JxButton { Layout.fillWidth: true; Layout.preferredHeight: 28; Layout.topMargin: 4; fontSize: 11; accent: Theme.orange
+                       text: mixer.deckCount === 4 ? qsTr("4 DECKS: SÍ") : qsTr("4 DECKS: NO"); active: mixer.deckCount === 4
+                       onClicked: mixer.setDeckCount(mixer.deckCount === 4 ? 2 : 4) }
+            JxButton { Layout.fillWidth: true; Layout.preferredHeight: 28; fontSize: 11; accent: Theme.cyan
+                       visible: mixer.externalMixerAvailable
+                       text: mixer.externalMixer ? qsTr("MEZCLADORA EXTERNA: SÍ") : qsTr("MEZCLADORA EXTERNA: NO"); active: mixer.externalMixer
+                       onClicked: mixer.externalMixer = !mixer.externalMixer }
+            Text {
+                Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.faint; font.pixelSize: 10
+                text: mixer.externalMixerAvailable
+                      ? qsTr("Mezcladora externa: el deck A sale por las salidas 1-2 y el B por 3-4 de tu tarjeta; el fader y el crossfader los pone tu mezcladora.")
+                      : qsTr("La mezcladora externa necesita una tarjeta de audio con 4 salidas o más.")
             }
         }
     }

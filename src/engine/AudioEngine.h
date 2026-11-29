@@ -29,6 +29,7 @@ struct ChannelParams {
     std::atomic<float> fader{1.f};      // 0..1
     std::atomic<bool>  pfl{false};      // escucha previa en audífonos
     std::atomic<float> peak{0.f};       // VU (post-fader)
+    std::atomic<int>   xfSide{-1};      // crossfader: -1 automático (A/C izquierda, B/D derecha), 0 izquierda, 1 fuera (thru), 2 derecha
 };
 
 // Motor de audio: dispositivo, decks y mezclador maestro.
@@ -47,7 +48,7 @@ public:
 
     bool start();          // abre el dispositivo por defecto (o el nulo si no hay audio)
     void stop();
-    void prepareOffline(double sampleRate);   // pruebas / render sin dispositivo
+    void prepareOffline(double sampleRate, int outChannels = 2);   // pruebas / render sin dispositivo
 
     int numDecks() const { return static_cast<int>(m_decks.size()); }
     Deck& deck(int i) { return *m_decks[i]; }
@@ -67,6 +68,9 @@ public:
     bool isNullDevice() const { return m_null; }
 
     std::atomic<float> crossfader{0.f};      // -1 (A) .. +1 (B)
+    std::atomic<int>   xfCurve{0};           // 0 suave (meseta al centro), 1 mezcla larga (potencia constante), 2 corte (scratch)
+    std::atomic<bool>  externalMixer{false}; // modo mezcladora externa: cada deck (con gain, EQ y FX) a su salida 1-2, 3-4…
+    static void crossfaderGains(float xf, int curve, float* left, float* right);
     std::atomic<float> masterVolume{0.85f};
     std::atomic<float> cueMix{0.5f};         // 0 = sólo cue, 1 = sólo master (audífonos)
     std::atomic<float> headphoneVolume{0.8f};

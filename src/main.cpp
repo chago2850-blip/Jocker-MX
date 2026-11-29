@@ -58,6 +58,9 @@ int main(int argc, char* argv[]) {
     cli.addVersionOption();
     QCommandLineOption optA({"a", "load-a"}, "Cargar archivo en el deck A", "archivo");
     QCommandLineOption optB({"b", "load-b"}, "Cargar archivo en el deck B", "archivo");
+    QCommandLineOption optC("load-c", "Cargar archivo en el deck C (activa los 4 decks)", "archivo");
+    QCommandLineOption optD("load-d", "Cargar archivo en el deck D (activa los 4 decks)", "archivo");
+    QCommandLineOption optDecks("decks", "Número de decks: 2 o 4 (se guarda)", "n");
     QCommandLineOption optPlay("play", "Reproducir los decks cargados al iniciar");
     QCommandLineOption optShot("screenshot", "Guardar captura de la ventana y salir", "png");
     QCommandLineOption optWait("wait", "Milisegundos antes de la captura", "ms", "2500");
@@ -82,7 +85,7 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optMic("mic", "Abrir el micrófono al iniciar (JX_FAKE_MIC=1: voz de prueba)");
     QCommandLineOption optCamera("camera", "Encender la cámara web al iniciar (JX_FAKE_CAMERA=1: cámara de prueba)");
     QCommandLineOption optAudience("audience", "Abrir la pantalla del público al iniciar (con --screenshot se guarda también como …-publico.png)");
-    cli.addOptions({optA, optB, optPlay, optShot, optWait, optLib, optPanel, optQueue, optAutomix, optBroadcast, optUi, optSize, optRadio,
+    cli.addOptions({optA, optB, optC, optD, optDecks, optPlay, optShot, optWait, optLib, optPanel, optQueue, optAutomix, optBroadcast, optUi, optSize, optRadio,
                     optVisual, optFx, optAudience, optStream, optStreamUrl, optStreamKey, optStreamRecord, optStreamQuality, optCamera, optMic, optRequests, optDvs});
     cli.process(app);
 
@@ -96,17 +99,21 @@ int main(int argc, char* argv[]) {
 
     if (!jx::LibraryDb::open()) qWarning("No se pudo abrir la base de datos de la biblioteca.");
 
-    jx::AudioEngine engine(2);
+    jx::AudioEngine engine(4);   // A y B siempre; C y D al activar 4 decks
     if (!engine.start()) qWarning("Sin dispositivo de audio: la interfaz funcionará en silencio.");
 
     jx::DeckController deckA(&engine, 0), deckB(&engine, 1);
     deckA.setPartner(&deckB);
     deckB.setPartner(&deckA);
-    jx::Mixer mixer(&engine, {&deckA, &deckB});
+    jx::DeckController deckC(&engine, 2), deckD(&engine, 3);
+    deckC.setPartner(&deckA);
+    deckD.setPartner(&deckB);
+    for (jx::DeckController* d : {&deckA, &deckB, &deckC, &deckD}) d->setPeers({&deckA, &deckB, &deckC, &deckD});
+    jx::Mixer mixer(&engine, {&deckA, &deckB, &deckC, &deckD});
     jx::LibraryModel library;
     jx::SamplerController sampler(&engine);
-    jx::RecordingController recorder(&engine, {&deckA, &deckB});
-    jx::MidiManager midi({&deckA, &deckB}, &mixer, &sampler, &recorder);
+    jx::RecordingController recorder(&engine, {&deckA, &deckB, &deckC, &deckD});
+    jx::MidiManager midi({&deckA, &deckB, &deckC, &deckD}, &mixer, &sampler, &recorder);
     jx::AutomixController automix(&deckA, &deckB, &mixer);
     midi.setAutomix(&automix);
     jx::EventScheduler scheduler(&automix, &deckA, &deckB, &mixer, &recorder);
@@ -132,6 +139,10 @@ int main(int argc, char* argv[]) {
     QObject::connect(&deckB, &jx::DeckController::trackLoaded, &library, &jx::LibraryModel::setAnalysis);
     QObject::connect(&deckA, &jx::DeckController::played, &library, &jx::LibraryModel::onPlayed);
     QObject::connect(&deckB, &jx::DeckController::played, &library, &jx::LibraryModel::onPlayed);
+    for (jx::DeckController* d : {&deckC, &deckD}) {
+        QObject::connect(d, &jx::DeckController::trackLoaded, &library, &jx::LibraryModel::setAnalysis);
+        QObject::connect(d, &jx::DeckController::played, &library, &jx::LibraryModel::onPlayed);
+    }
 
 #ifdef Q_OS_ANDROID
     // Permiso para leer la música del teléfono/tableta (Android 13+: READ_MEDIA_AUDIO; antes: almacenamiento)
@@ -154,6 +165,8 @@ int main(int argc, char* argv[]) {
     language.apply();
     qml.rootContext()->setContextProperty(QStringLiteral("deckA"), &deckA);
     qml.rootContext()->setContextProperty(QStringLiteral("deckB"), &deckB);
+    qml.rootContext()->setContextProperty(QStringLiteral("deckC"), &deckC);
+    qml.rootContext()->setContextProperty(QStringLiteral("deckD"), &deckD);
     qml.rootContext()->setContextProperty(QStringLiteral("mixer"), &mixer);
     qml.rootContext()->setContextProperty(QStringLiteral("library"), &library);
     qml.rootContext()->setContextProperty(QStringLiteral("midi"), &midi);
@@ -197,7 +210,11 @@ int main(int argc, char* argv[]) {
     });
 #endif
 
+    if (cli.isSet(optDecks)) mixer.setDeckCount(cli.value(optDecks).toInt());
+    if (cli.isSet(optC) || cli.isSet(optD)) mixer.setDeckCount(4);
     if (cli.isSet(optA)) deckA.load(cli.value(optA));
+    if (cli.isSet(optC)) deckC.load(cli.value(optC));
+    if (cli.isSet(optD)) deckD.load(cli.value(optD));
     if (cli.isSet(optB)) deckB.load(cli.value(optB));
     if (cli.isSet(optAutomix)) automix.setEnabled(true);
     if (cli.isSet(optBroadcast)) broadcast.start();
@@ -216,6 +233,8 @@ int main(int argc, char* argv[]) {
         };
         startWhenReady(&deckA);
         startWhenReady(&deckB);
+        if (cli.isSet(optC)) startWhenReady(&deckC);
+        if (cli.isSet(optD)) startWhenReady(&deckD);
     }
     // Pruebas de la navegación con control remoto: JX_SIMULATE_KEYS="Up,Right,Return,Back"
     if (const QByteArray keys = qgetenv("JX_SIMULATE_KEYS"); !keys.isEmpty()) {

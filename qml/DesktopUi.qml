@@ -41,22 +41,22 @@ Item {
                 anchors.margins: 6
                 spacing: 4
                 Repeater {
-                    model: [deckA, deckB]
+                    model: mixer.deckCount === 4 ? [deckA, deckB, deckC, deckD] : [deckA, deckB]
                     Item {
                         width: parent.width
-                        height: (parent.height - 4) / 2
+                        height: (parent.height - 4 * (mixer.deckCount - 1)) / mixer.deckCount
                         WaveformItem {
                             id: wf
                             anchors.fill: parent
                             deck: modelData
                             scrolling: true
-                            accent: Theme.deckColor(index)
+                            accent: Theme.deckColor(modelData.index)
                             secondsVisible: zoomA.value
                         }
                         Text {
                             anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 4
                             text: modelData.name + (modelData.loaded ? "  ·  " + modelData.title : "")
-                            color: Theme.deckColor(index); font.pixelSize: 11; font.weight: Font.Bold
+                            color: Theme.deckColor(modelData.index); font.pixelSize: 11; font.weight: Font.Bold
                             style: Text.Outline; styleColor: "#000000"
                         }
                         MouseArea {   // arrastrar la forma de onda = scratch / búsqueda fina
@@ -89,9 +89,9 @@ Item {
             Layout.minimumHeight: 526
             Layout.margins: 10
             spacing: 10
-            DeckPanel { deck: deckA; Layout.fillWidth: true; Layout.fillHeight: true }
+            DeckPanel { deck: mixer.layerC ? deckC : deckA; Layout.fillWidth: true; Layout.fillHeight: true }
             MixerPanel { Layout.preferredWidth: 300; Layout.fillHeight: true }
-            DeckPanel { deck: deckB; mirrored: true; Layout.fillWidth: true; Layout.fillHeight: true }
+            DeckPanel { deck: mixer.layerD ? deckD : deckB; mirrored: true; Layout.fillWidth: true; Layout.fillHeight: true }
         }
 
         // Pestañas inferiores: biblioteca / sampler / automix

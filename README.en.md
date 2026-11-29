@@ -16,7 +16,7 @@ The interface is available in **Spanish and English**: it follows your system la
 <p align="center"><img src="assets/screenshots/jocker-mx-dvs.png" alt="Control vinyl (DVS)" width="100%"></p>
 
 ## What already works
-- **Decks and mixer**: 2 decks (MP3, WAV, FLAC, OGG, AAC/M4A, AIFF, MIDI/KAR and video), automatic BPM, beatgrid and key detection (Camelot), pitch up to ±100 %, key lock, SYNC and LOCK, CDJ-style CUE, 8 hot cues, loops, beat jump, scratch on a virtual platter, 3-band EQ with kill, filter, headphone cue (PFL or SPLIT), limiter and 3-band waveforms.
+- **Decks and mixer**: 2 or 4 decks (C and D as layers, like 4-channel controllers; crossfader curves, per-deck crossfader assignment and an external-mixer mode that sends each deck to its own output pair) (MP3, WAV, FLAC, OGG, AAC/M4A, AIFF, MIDI/KAR and video), automatic BPM, beatgrid and key detection (Camelot), pitch up to ±100 %, key lock, SYNC and LOCK, CDJ-style CUE, 8 hot cues, loops, beat jump, scratch on a virtual platter, 3-band EQ with kill, filter, headphone cue (PFL or SPLIT), limiter and 3-band waveforms.
 - **AI stems**: vocals, drums, bass and melody separated on your own computer; acapella and instrumental in one click.
 - **Library**: SQLite database, incremental folder scan, tags, accent-insensitive search with `bpm:` and `key:` filters, history, most played, playlists and beatgrid editing.
 - **Automix**: a queue that mixes itself in time with the beat, with structure detection (intro, body, break, drop, outro), transition styles (blend, filter, echo, cut) and an event scheduler.

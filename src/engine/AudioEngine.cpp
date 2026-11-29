@@ -101,9 +101,9 @@ bool AudioEngine::start() {
     return true;
 }
 
-void AudioEngine::prepareOffline(double sampleRate) {
+void AudioEngine::prepareOffline(double sampleRate, int outChannels) {
     m_sr = sampleRate;
-    m_outCh = 2;
+    m_outCh = std::max(1, outChannels);
     m_null = true;
     for (auto& d : m_decks) d->prepare(m_sr, kMaxBlock);
     for (auto& f : m_fx) f->prepare(m_sr);
@@ -143,15 +143,32 @@ void AudioEngine::updateDsp(ChannelDsp& d, ChannelParams& p) {
     }
 }
 
+void AudioEngine::crossfaderGains(float xf, int curve, float* left, float* right) {
+    xf = std::clamp(xf, -1.f, 1.f);
+    const float t = (xf + 1.f) * 0.5f;   // 0 = todo a la izquierda, 1 = todo a la derecha
+    switch (curve) {
+    case 1:   // mezcla larga: potencia constante de punta a punta
+        *left = std::cos(t * kHalfPi);
+        *right = std::sin(t * kHalfPi);
+        break;
+    case 2:   // corte: el lado contrario entra completo en el primer 5 % (scratch)
+        *left = t < 0.95f ? 1.f : (1.f - t) / 0.05f;
+        *right = t > 0.05f ? 1.f : t / 0.05f;
+        break;
+    default:  // suave con meseta: ambos al 100 % en el centro
+        *left = xf <= 0.f ? 1.f : std::cos(xf * kHalfPi);
+        *right = xf >= 0.f ? 1.f : std::cos(-xf * kHalfPi);
+        break;
+    }
+}
+
 void AudioEngine::render(float* out, int n) {
     const int outCh = m_outCh;
     std::fill(m_master.begin(), m_master.begin() + n * 2, 0.f);
     std::fill(m_cue.begin(), m_cue.begin() + n * 2, 0.f);
 
-    const float xf = crossfader.load(std::memory_order_relaxed);
-    // Curva de crossfader suave con meseta: ambos al 100 % en el centro.
-    const float xA = xf <= 0.f ? 1.f : std::cos(xf * kHalfPi);
-    const float xB = xf >= 0.f ? 1.f : std::cos(-xf * kHalfPi);
+    float xA = 1.f, xB = 1.f;
+    crossfaderGains(crossfader.load(std::memory_order_relaxed), xfCurve.load(std::memory_order_relaxed), &xA, &xB);
 
     for (int d = 0; d < numDecks(); ++d) {
         float* buf = m_deckBuf[d].data();
@@ -171,7 +188,9 @@ void AudioEngine::render(float* out, int n) {
 
         const float targetGain = std::pow(10.f, p.gainDb.load(std::memory_order_relaxed) / 20.f);
         const float fader = p.fader.load(std::memory_order_relaxed);
-        const float xg = numDecks() >= 2 ? (d % 2 == 0 ? xA : xB) : 1.f;
+        int side = p.xfSide.load(std::memory_order_relaxed);
+        if (side < 0) side = numDecks() >= 2 ? (d % 2 == 0 ? 0 : 2) : 1;
+        const float xg = side == 0 ? xA : side == 2 ? xB : 1.f;
         const float targetFader = fader * fader * xg;   // curva cuadrática del fader
         const bool pfl = p.pfl.load(std::memory_order_relaxed);
         const float fi = p.filter.load(std::memory_order_relaxed);
@@ -265,6 +284,19 @@ void AudioEngine::render(float* out, int n) {
     const float cm = cueMix.load(std::memory_order_relaxed);
     const float hv = headphoneVolume.load(std::memory_order_relaxed);
     const bool split = splitCue.load(std::memory_order_relaxed) && outCh >= 2;
+    if (externalMixer.load(std::memory_order_relaxed) && outCh >= 4) {
+        // Mezcladora externa: el deck A sale por 1-2, el B por 3-4 (y C/D por 5-6/7-8 si la tarjeta los tiene).
+        // Fader y crossfader los pone la mezcladora; aquí sólo gain, EQ, filtro y efectos.
+        for (int i = 0; i < n; ++i) {
+            float* o = out + static_cast<size_t>(i) * outCh;
+            for (int c = 0; c < outCh; ++c) o[c] = 0.f;
+            for (int d = 0; d < numDecks() && 2 * d + 1 < outCh; ++d) {
+                o[2 * d] = std::clamp(m_deckBuf[d][2 * i], -1.f, 1.f);
+                o[2 * d + 1] = std::clamp(m_deckBuf[d][2 * i + 1], -1.f, 1.f);
+            }
+        }
+        return;
+    }
     for (int i = 0; i < n; ++i) {
         float* o = out + static_cast<size_t>(i) * outCh;
         const float l = m_master[2 * i], r = m_master[2 * i + 1];

@@ -46,6 +46,7 @@ Las fases se solapan; la columna "Meses" indica la ventana principal.
 - Motor de skins QML + `skin.json`; skins **Esencial** y **Pro** (Escenario en F7).
 - Formas de onda GPU (RGB, zoom, *Rhythm Wave* multidek), vista de pads, navegador con SideView.
 - Atajos de teclado, temas, i18n (es/en), accesibilidad, ayuda contextual y tutoriales integrados.
+  - ✅ **0.26.0-dev**: 4 decks en capas (A/C a la izquierda, B/D a la derecha) en la interfaz, el MIDI (botones de capa) y los atajos; sync con el deck que suena; curvas del crossfader (suave, potencia constante, corte), asignación de cada deck al crossfader y modo mezcladora externa (cada deck a su par de salidas).
   - ✅ **0.25.0-dev**: interfaz completa en español e inglés (diccionarios JSON, cambio en caliente, idioma del sistema), README en inglés y prueba que avisa si falta traducir algún texto. Pendiente: manual en inglés, página de Pide-MX y radio en inglés.
 - Diseño UX con pruebas con DJs reales (5 sesiones por iteración de skin).
 

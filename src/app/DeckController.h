@@ -65,6 +65,7 @@ class DeckController : public QObject {
     Q_PROPERTY(double filter READ filter WRITE setFilter NOTIFY mixerChanged)
     Q_PROPERTY(double volume READ volume WRITE setVolume NOTIFY mixerChanged) // 0..1
     Q_PROPERTY(bool pfl READ pfl WRITE setPfl NOTIFY mixerChanged)
+    Q_PROPERTY(int xfAssign READ xfAssign WRITE setXfAssign NOTIFY mixerChanged)
     Q_PROPERTY(double level READ level NOTIFY levelChanged)
     // Efectos
     Q_PROPERTY(int fxType READ fxType WRITE setFxType NOTIFY fxChanged)
@@ -91,6 +92,10 @@ public:
     DeckController(AudioEngine* engine, int index, QObject* parent = nullptr);
 
     void setPartner(DeckController* other) { m_partner = other; }
+    void setPeers(const QList<DeckController*>& all) { m_peers = all; }   // todos los decks (para sync con 4)
+    DeckController* syncTarget() const;
+    int xfAssign() const;               // 0 izquierda, 1 fuera del crossfader, 2 derecha
+    void setXfAssign(int side);
     const Track* track() const { return m_track.get(); }
 
     int index() const { return m_index; }
@@ -256,6 +261,7 @@ private:
     ChannelParams& m_ch;
     EffectUnit& m_fx;
     DeckController* m_partner = nullptr;
+    QList<DeckController*> m_peers;
     std::shared_ptr<Track> m_track;
     bool m_loading = false;
     QString m_error;

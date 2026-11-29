@@ -56,6 +56,7 @@ const ActionDef kGlobalActions[] = {
     {"sampler1", "Pad de sampler 1"}, {"sampler2", "Pad de sampler 2"}, {"sampler3", "Pad de sampler 3"},
     {"sampler4", "Pad de sampler 4"}, {"sampler5", "Pad de sampler 5"}, {"sampler6", "Pad de sampler 6"},
     {"sampler7", "Pad de sampler 7"}, {"sampler8", "Pad de sampler 8"},
+    {"layerleft", "Cambiar deck izquierdo (A ↔ C)"}, {"layerright", "Cambiar deck derecho (B ↔ D)"},
     {"automix", "Automix encendido/apagado"}, {"automixnow", "Automix: mezclar ya"}, {"automixskip", "Automix: saltar siguiente"},
 };
 double centered(double v) { const double x = v * 2.0 - 1.0; return std::abs(x) < 0.02 ? 0.0 : x; }
@@ -173,7 +174,8 @@ QVariantList MidiManager::actions() const {
     for (const ActionDef& a : kGlobalActions)
         out << QVariantMap{{"id", QString::fromLatin1(a.id)}, {"label", QString::fromUtf8(a.label)},
                            {"group", QString::fromLatin1(a.id).startsWith("sampler") ? "Sampler"
-                                    : QString::fromLatin1(a.id).startsWith("automix") ? "Automix" : "Mezclador y grabación"}};
+                                    : QString::fromLatin1(a.id).startsWith("automix") ? "Automix"
+                                    : QString::fromLatin1(a.id).startsWith("layer") ? "4 decks" : "Mezclador y grabación"}};
     return out;
 }
 
@@ -276,6 +278,8 @@ void MidiManager::dispatch(const QString& action, int type, int value, double v,
         else if (action == "samplervol" && m_sampler) m_sampler->setVolume(v);
         else if (action == "rec" && m_recorder && pressed) m_recorder->toggle();
         else if (action == "automix" && m_automix && pressed) m_automix->toggle();
+        else if (action == "layerleft" && pressed) m_mixer->setLayerC(!m_mixer->layerC());
+        else if (action == "layerright" && pressed) m_mixer->setLayerD(!m_mixer->layerD());
         else if (action == "automixnow" && m_automix && pressed) m_automix->mixNow();
         else if (action == "automixskip" && m_automix && pressed) m_automix->skipNext();
         else if (action.startsWith("sampler") && m_sampler) {
@@ -284,7 +288,8 @@ void MidiManager::dispatch(const QString& action, int type, int value, double v,
         }
         return;
     }
-    const int di = action.at(0).unicode() - 'A';
+    int di = action.at(0).unicode() - 'A';
+    if (di < 2 && di >= 0 && m_mixer && m_decks.size() >= 4) di = m_mixer->sideDeck(di);   // capa C/D del controlador
     if (di < 0 || di >= m_decks.size()) return;
     DeckController* d = m_decks[di];
     const QString a = action.mid(dot + 1);
@@ -438,9 +443,12 @@ int MidiManager::ledState(const QString& action) const {
     if (dot < 0) {
         if (action == "rec") return m_recorder && m_recorder->recording() ? 1 : 0;
         if (action == "automix") return m_automix && m_automix->enabled() ? 1 : 0;
+        if (action == "layerleft") return m_mixer && m_mixer->layerC() ? 1 : 0;
+        if (action == "layerright") return m_mixer && m_mixer->layerD() ? 1 : 0;
         return -1;
     }
-    const int di = action.at(0).unicode() - 'A';
+    int di = action.at(0).unicode() - 'A';
+    if (di < 2 && di >= 0 && m_mixer && m_decks.size() >= 4) di = m_mixer->sideDeck(di);
     if (di < 0 || di >= m_decks.size()) return -1;
     const DeckController* d = m_decks[di];
     const QString a = action.mid(dot + 1);

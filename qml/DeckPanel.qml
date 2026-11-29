@@ -38,6 +38,19 @@ Rectangle {
                 color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.18)
                 border.color: root.accent
                 Text { anchors.centerIn: parent; text: root.deck ? root.deck.name : ""; color: root.accent; font.pixelSize: 20; font.weight: Font.Black }
+                Rectangle {     // con 4 decks: el deck de la otra capa (clic = cambiar)
+                    visible: mixer.deckCount === 4
+                    anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: -5
+                    width: 16; height: 16; radius: 8
+                    readonly property var hidden: root.deck.index === 0 ? deckC : root.deck.index === 1 ? deckD : root.deck.index === 2 ? deckA : deckB
+                    color: Theme.bg2; border.color: Theme.deckColor(hidden.index)
+                    Text { anchors.centerIn: parent; text: parent.hidden.name; color: Theme.deckColor(parent.hidden.index); font.pixelSize: 9; font.weight: Font.Black }
+                    Rectangle { visible: parent.hidden.playing; width: 5; height: 5; radius: 3; color: Theme.green; anchors.top: parent.top; anchors.right: parent.right }
+                }
+                MouseArea {
+                    anchors.fill: parent; enabled: mixer.deckCount === 4; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: { if (root.deck.index % 2 === 0) mixer.layerC = !mixer.layerC; else mixer.layerD = !mixer.layerD }
+                }
             }
             ColumnLayout {
                 Layout.fillWidth: true
@@ -77,7 +90,7 @@ Rectangle {
             }
             Rectangle {     // tonalidad (Camelot), verde si combina con el otro deck
                 visible: root.deck.musicalKey.length > 0
-                readonly property var other: root.deck.index === 0 ? deckB : deckA
+                readonly property var other: root.deck.index % 2 === 0 ? (mixer.layerD ? deckD : deckB) : (mixer.layerC ? deckC : deckA)
                 readonly property bool compatible: other.loaded && other.keyCompatibleWith(root.deck.musicalKey)
                 width: keyTxt.implicitWidth + 16; height: 38; radius: 8
                 color: compatible ? Qt.rgba(0.33, 0.88, 0.54, 0.15) : Theme.panel2

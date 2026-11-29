@@ -15,21 +15,23 @@ ApplicationWindow {
     title: qsTr("Jocker-MX")
     color: Theme.bg
 
-    // Atajos de teclado (estilo de los programas DJ más usados)
-    Shortcut { sequence: "Q"; onActivated: deckA.playPause() }
-    Shortcut { sequence: "P"; onActivated: deckB.playPause() }
-    Shortcut { sequence: "W"; onActivated: deckA.sync() }
-    Shortcut { sequence: "O"; onActivated: deckB.sync() }
-    Shortcut { sequence: "1"; onActivated: deckA.hotCue(0) }
-    Shortcut { sequence: "2"; onActivated: deckA.hotCue(1) }
-    Shortcut { sequence: "3"; onActivated: deckA.hotCue(2) }
-    Shortcut { sequence: "4"; onActivated: deckA.hotCue(3) }
-    Shortcut { sequence: "7"; onActivated: deckB.hotCue(0) }
-    Shortcut { sequence: "8"; onActivated: deckB.hotCue(1) }
-    Shortcut { sequence: "9"; onActivated: deckB.hotCue(2) }
-    Shortcut { sequence: "0"; onActivated: deckB.hotCue(3) }
-    Shortcut { sequence: "A"; onActivated: deckA.autoLoop(4) }
-    Shortcut { sequence: "L"; onActivated: deckB.autoLoop(4) }
+    // Atajos de teclado (estilo de los programas DJ más usados). Con 4 decks actúan sobre la capa visible.
+    readonly property var leftDeck: mixer.layerC ? deckC : deckA
+    readonly property var rightDeck: mixer.layerD ? deckD : deckB
+    Shortcut { sequence: "Q"; onActivated: win.leftDeck.playPause() }
+    Shortcut { sequence: "P"; onActivated: win.rightDeck.playPause() }
+    Shortcut { sequence: "W"; onActivated: win.leftDeck.sync() }
+    Shortcut { sequence: "O"; onActivated: win.rightDeck.sync() }
+    Shortcut { sequence: "1"; onActivated: win.leftDeck.hotCue(0) }
+    Shortcut { sequence: "2"; onActivated: win.leftDeck.hotCue(1) }
+    Shortcut { sequence: "3"; onActivated: win.leftDeck.hotCue(2) }
+    Shortcut { sequence: "4"; onActivated: win.leftDeck.hotCue(3) }
+    Shortcut { sequence: "7"; onActivated: win.rightDeck.hotCue(0) }
+    Shortcut { sequence: "8"; onActivated: win.rightDeck.hotCue(1) }
+    Shortcut { sequence: "9"; onActivated: win.rightDeck.hotCue(2) }
+    Shortcut { sequence: "0"; onActivated: win.rightDeck.hotCue(3) }
+    Shortcut { sequence: "A"; onActivated: win.leftDeck.autoLoop(4) }
+    Shortcut { sequence: "L"; onActivated: win.rightDeck.autoLoop(4) }
     Shortcut { sequence: "Z"; onActivated: sampler.press(0) }
     Shortcut { sequence: "X"; onActivated: sampler.press(1) }
     Shortcut { sequence: "C"; onActivated: sampler.press(2) }
@@ -43,12 +45,14 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+K"; onActivated: karaoke.startNext() }
     Shortcut { sequence: "Ctrl+T"; onActivated: mic.toggle() }
     Shortcut { sequences: ["Ctrl+Return", "Ctrl+Enter"]; onActivated: automix.mixNow() }
-    Shortcut { sequence: "Shift+Q"; onActivated: deckA.acapella() }
-    Shortcut { sequence: "Shift+W"; onActivated: deckA.instrumental() }
-    Shortcut { sequence: "Shift+O"; onActivated: deckB.acapella() }
-    Shortcut { sequence: "Shift+P"; onActivated: deckB.instrumental() }
+    Shortcut { sequence: "Shift+Q"; onActivated: win.leftDeck.acapella() }
+    Shortcut { sequence: "Shift+W"; onActivated: win.leftDeck.instrumental() }
+    Shortcut { sequence: "Shift+O"; onActivated: win.rightDeck.acapella() }
+    Shortcut { sequence: "Shift+P"; onActivated: win.rightDeck.instrumental() }
     Shortcut { sequence: "Left"; onActivated: mixer.crossfader = Math.max(-1, mixer.crossfader - 0.1) }
     Shortcut { sequence: "Right"; onActivated: mixer.crossfader = Math.min(1, mixer.crossfader + 0.1) }
+    Shortcut { sequence: "Shift+Left"; onActivated: mixer.layerC = !mixer.layerC }
+    Shortcut { sequence: "Shift+Right"; onActivated: mixer.layerD = !mixer.layerD }
 
     MidiDialog { id: midiDialog }
     Binding { target: stream; property: "transition"; value: Stage.videoTransition }

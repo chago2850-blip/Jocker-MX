@@ -28,6 +28,28 @@ DeckController::DeckController(AudioEngine* engine, int index, QObject* parent)
     setVolume(m_volume);
 }
 
+DeckController* DeckController::syncTarget() const {
+    // Con 4 decks se sincroniza con el que suena (el de más volumen); si ninguno suena, con su pareja (A↔B, C↔D)
+    DeckController* best = nullptr;
+    for (DeckController* d : m_peers) {
+        if (d == this || !d->m_track || d->m_track->bpm <= 0 || !d->playing()) continue;
+        if (!best || d->volume() > best->volume()) best = d;
+    }
+    return best ? best : m_partner;
+}
+
+int DeckController::xfAssign() const {
+    const int s = m_ch.xfSide.load();
+    return s < 0 ? (m_index % 2 == 0 ? 0 : 2) : s;
+}
+
+void DeckController::setXfAssign(int side) {
+    side = std::clamp(side, 0, 2);
+    if (side == xfAssign()) return;
+    m_ch.xfSide.store(side);
+    emit mixerChanged();
+}
+
 QString DeckController::title() const { return m_track ? m_track->title : QString(); }
 QString DeckController::artist() const { return m_track ? m_track->artist : QString(); }
 QString DeckController::musicalKey() const { return m_track ? m_track->musicalKey : QString(); }
@@ -364,9 +386,10 @@ void DeckController::pause() {
 }
 
 void DeckController::matchTempo() {
-    if (!m_track || !m_partner || !m_partner->m_track || m_track->bpm <= 0 || m_partner->m_track->bpm <= 0)
+    DeckController* const p = syncTarget();
+    if (!m_track || !p || !p->m_track || m_track->bpm <= 0 || p->m_track->bpm <= 0)
         return;
-    double ratio = m_partner->bpm() / m_track->bpm;
+    double ratio = p->bpm() / m_track->bpm;
     while (ratio > 1.5) ratio /= 2.0;
     while (ratio < 0.67) ratio *= 2.0;
     const double absPitch = ratio - 1.0;
@@ -443,13 +466,14 @@ void DeckController::setSyncLock(bool on) {
 }
 
 void DeckController::sync() {
-    if (!m_track || !m_partner || !m_partner->m_track || m_track->bpm <= 0 || m_partner->m_track->bpm <= 0)
+    DeckController* const p = syncTarget();
+    if (!m_track || !p || !p->m_track || m_track->bpm <= 0 || p->m_track->bpm <= 0)
         return;
     matchTempo();
 
     // Alinear fase si el otro deck suena
-    if (m_partner->playing()) {
-        double d = m_partner->beatPhase() - beatPhase();
+    if (p->playing()) {
+        double d = p->beatPhase() - beatPhase();
         if (d > 0.5) d -= 1.0;
         if (d < -0.5) d += 1.0;
         const double newPos = m_deck.position.load() + d * m_track->beatLength();
@@ -679,9 +703,10 @@ void DeckController::tick() {
     const double nl = std::max(pk, m_level * 0.86);
     if (std::abs(nl - m_level) > 1e-4) { m_level = nl; emit levelChanged(); }
 
-    if (m_syncLock && m_partner && m_partner->m_track && m_track && m_track->bpm > 0 &&
-        (!m_partner->m_syncLock || m_index > m_partner->m_index)) {
-        double ratio = m_partner->bpm() / m_track->bpm;
+    DeckController* const p = m_syncLock ? syncTarget() : nullptr;
+    if (m_syncLock && p && p->m_track && m_track && m_track->bpm > 0 &&
+        (!p->m_syncLock || m_index > p->m_index)) {
+        double ratio = p->bpm() / m_track->bpm;
         while (ratio > 1.5) ratio /= 2.0;
         while (ratio < 0.67) ratio *= 2.0;
         const double want = std::clamp((ratio - 1.0) / m_range, -1.0, 1.0);

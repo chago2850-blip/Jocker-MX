@@ -2907,6 +2907,93 @@ int main(int argc, char** argv) {
         CHECK(QCoreApplication::translate("jx", "Automix apagado") == "Automix apagado", "al volver a español");
     }
 
+    std::printf("\n[31] 4 decks, curvas del crossfader y mezcladora externa\n");
+    {
+        float l = 0, r = 0;
+        jx::AudioEngine::crossfaderGains(0.f, 0, &l, &r);
+        CHECK(l == 1.f && r == 1.f, "suave: los dos lados completos al centro");
+        jx::AudioEngine::crossfaderGains(0.f, 1, &l, &r);
+        CHECK(std::abs(l * l + r * r - 1.f) < 1e-4 && std::abs(l - r) < 1e-4, "mezcla larga: potencia constante al centro (%.3f)", l);
+        jx::AudioEngine::crossfaderGains(-0.85f, 2, &l, &r);
+        CHECK(l == 1.f && r == 1.f, "corte: el otro lado entra completo casi en el borde");
+        jx::AudioEngine::crossfaderGains(-1.f, 2, &l, &r);
+        CHECK(l == 1.f && r == 0.f, "corte: en el borde, el otro lado en silencio");
+
+        jx::AudioEngine e4(4);
+        e4.prepareOffline(sr, 4);
+        jx::DeckController d0(&e4, 0), d1(&e4, 1), d2(&e4, 2), d3(&e4, 3);
+        d0.setPartner(&d1); d1.setPartner(&d0); d2.setPartner(&d0); d3.setPartner(&d1);
+        const QList<jx::DeckController*> all{&d0, &d1, &d2, &d3};
+        for (auto* d : all) d->setPeers(all);
+        CHECK(d2.name() == "C" && d3.name() == "D", "decks C y D");
+        d0.load(tmp.filePath("t124.wav"));
+        d2.load(tmp.filePath("t128.wav"));
+        CHECK(waitLoaded(d0) && waitLoaded(d2), "carga en los decks A y C");
+        std::vector<float> o4(512 * 4);
+        auto run = [&](double secs, std::vector<float>* cap = nullptr) {
+            for (int i = 0; i < int(secs * sr / 512); ++i) {
+                e4.render(o4.data(), 512);
+                if (cap) cap->insert(cap->end(), o4.begin(), o4.end());
+            }
+        };
+        auto chanRms = [](const std::vector<float>& v, int ch) {
+            double s2 = 0; size_t n = 0;
+            for (size_t i = ch; i < v.size(); i += 4) { s2 += double(v[i]) * v[i]; ++n; }
+            return n ? std::sqrt(s2 / n) : 0.0;
+        };
+        run(0.05);
+        d2.playPause();
+        std::vector<float> c4;
+        run(0.5, &c4);
+        CHECK(chanRms(c4, 0) > 0.02, "el deck C suena por el master (RMS %.3f)", chanRms(c4, 0));
+        // C va al lado izquierdo del crossfader por defecto: con el crossfader a la derecha se calla
+        e4.crossfader.store(1.f);
+        run(0.1); c4.clear(); run(0.3, &c4);
+        CHECK(chanRms(c4, 0) < 0.001, "C sigue el lado izquierdo del crossfader");
+        d2.setXfAssign(2);
+        run(0.1); c4.clear(); run(0.3, &c4);
+        CHECK(chanRms(c4, 0) > 0.02 && d2.xfAssign() == 2, "asignado a la derecha, C vuelve a sonar");
+        d2.setXfAssign(1);
+        e4.crossfader.store(-1.f);
+        run(0.1); c4.clear(); run(0.3, &c4);
+        CHECK(chanRms(c4, 0) > 0.02, "en «fuera» (thru) C ignora el crossfader");
+        // Sync con 4 decks: A se sincroniza con el que suena (C), no con su pareja B
+        CHECK(d0.syncTarget() == &d2, "sync con 4 decks: el deck que suena (C) y no la pareja");
+        d0.sync();
+        run(0.2);
+        CHECK(std::abs(d0.bpm() - d2.bpm()) < 0.05, "A toma el tempo de C (%.2f → %.2f)", d0.bpm(), d2.bpm());
+        // Mezcladora externa: el deck C sale por su propio par de salidas, aunque el fader esté abajo
+        d2.setVolume(0);
+        e4.externalMixer.store(true);
+        run(0.1); c4.clear(); run(0.3, &c4);
+        CHECK(chanRms(c4, 0) < 1e-6 && chanRms(c4, 1) < 1e-6 && chanRms(c4, 2) < 1e-6,
+              "externa: A (parado) y B en silencio en 1-2 y 3-4");
+        e4.externalMixer.store(false);
+        d2.setVolume(1);
+
+        jx::Mixer m4(&e4, all);
+        jx::MidiManager midi4(all, &m4);
+        m4.setDeckCount(4);
+        CHECK(m4.deckCount() == 4, "el mezclador pasa a 4 decks");
+        m4.setLayerC(false);
+        midi4.clearAll();
+        midi4.learn("A.volume");
+        midi4.injectMessage(0xB0, 7, 100);
+        midi4.injectMessage(0xB0, 7, 0);
+        CHECK(d0.volume() == 0.0, "sin capa, el fader A del controlador mueve A");
+        d0.setVolume(1);
+        midi4.learn("layerleft");
+        midi4.injectMessage(0x90, 60, 127);
+        midi4.injectMessage(0x80, 60, 0);
+        midi4.injectMessage(0x90, 60, 127);
+        midi4.injectMessage(0x80, 60, 0);
+        CHECK(m4.layerC() && m4.sideDeck(0) == 2, "el botón de capa cambia el lado izquierdo a C");
+        midi4.injectMessage(0xB0, 7, 0);
+        CHECK(d2.volume() == 0.0 && d0.volume() == 1.0, "con la capa C, el mismo fader mueve C y deja A");
+        m4.setDeckCount(2);
+        CHECK(!m4.layerC() && m4.sideDeck(0) == 0, "al volver a 2 decks, la capa se apaga");
+    }
+
     const QByteArray extra = qgetenv("JX_EXTRA_AUDIO");
     if (!extra.isEmpty()) {
         std::printf("\n[10] Archivos externos (%s)\n", extra.constData());

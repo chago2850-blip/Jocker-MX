@@ -23,6 +23,7 @@
 #include "broadcast/LocalRadio.h"
 #include "requests/RequestServer.h"
 #include "karaoke/Midi.h"
+#include "stream/Mp4.h"
 #include "ui/QrItem.h"
 #include "visuals/Spectrum.h"
 #include "visuals/VisualRenderer.h"
@@ -2190,6 +2191,79 @@ int main(int argc, char** argv) {
             }
             CHECK(flvData.startsWith("FLV\x01\x05") && pos == flvData.size() && ftags[18] == 1 && ftags[9] >= vids && ftags[8] >= auds,
                   "copia local .flv bien formada (%d etiquetas de video, %d de audio)", ftags[9], ftags[8]);
+        }
+        {
+            // Sólo grabar (sin servidor) en MP4 fragmentado
+            QTemporaryDir td;
+            const QString rec = td.filePath("set.mp4");
+            jx::VideoStreamer vs;
+            jx::VideoStreamer::Config c;
+            c.width = 320; c.height = 180; c.fps = 30; c.videoKbps = 600; c.audioKbps = 128; c.threads = 1;
+            c.network = false;
+            c.recordPath = rec;
+            QString err;
+            CHECK(vs.start(c, 48000, &err), "grabar video sin transmitir %s", qPrintable(err));
+            std::atomic<bool> feed{true};
+            std::thread feeder([&] {
+                const auto t = sineStereo(440, 0.01, 48000);
+                auto next = std::chrono::steady_clock::now();
+                while (feed) { vs.push(t.data(), 480); next += std::chrono::milliseconds(10); std::this_thread::sleep_until(next); }
+            });
+            const qint64 base = jx::VideoStreamer::nowMs() + 100;
+            auto next = std::chrono::steady_clock::now();
+            int frames = 0;
+            for (; frames < 150; ++frames) {   // 5 s
+                QImage im(320, 180, QImage::Format_RGB32);
+                im.fill(QColor::fromHsv((frames * 7) % 360, 220, 230));
+                vs.submitFrame(im, base + frames * 1000 / 30);
+                next += std::chrono::milliseconds(33);
+                std::this_thread::sleep_until(next);
+            }
+            vs.stop();
+            feed = false;
+            feeder.join();
+            QFile f(rec);
+            const QByteArray d = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+            auto be32 = [&](int at) { return at + 4 <= d.size() ? uint32_t(uint8_t(d[at])) << 24 | uint32_t(uint8_t(d[at + 1])) << 16 | uint32_t(uint8_t(d[at + 2])) << 8 | uint8_t(d[at + 3]) : 0u; };
+            QStringList top;
+            int pos = 0, moofs = 0, vSamples = 0, aSamples = 0;
+            bool offsetsOk = true, tfdtUp = true;
+            uint64_t lastVt = 0;
+            while (pos + 8 <= d.size()) {
+                const uint32_t sz = be32(pos);
+                const QByteArray type = d.mid(pos + 4, 4);
+                if (sz < 8 || pos + int(sz) > d.size()) break;
+                top << QString::fromLatin1(type);
+                if (type == "moof") {
+                    ++moofs;
+                    // trafs: tfhd (id), tfdt, trun (n, offset)
+                    int p = pos + 8;
+                    while (p < pos + int(sz)) {
+                        const uint32_t bs = be32(p);
+                        if (bs < 8) break;
+                        if (d.mid(p + 4, 4) == "traf") {
+                            const int tf = p + 8;
+                            const uint32_t id = be32(tf + 12);
+                            const int tfdtAt = tf + be32(tf);
+                            const uint64_t t = uint64_t(be32(tfdtAt + 12)) << 32 | be32(tfdtAt + 16);
+                            const int trunAt = tfdtAt + be32(tfdtAt);
+                            const uint32_t n = be32(trunAt + 12), off = be32(trunAt + 16);
+                            const int mdatAt = pos + int(sz);
+                            if (d.mid(mdatAt + 4, 4) != "mdat" || off < sz + 8 || pos + int(off) > mdatAt + int(be32(mdatAt))) offsetsOk = false;
+                            if (id == 1) { vSamples += int(n); if (moofs > 1 && t <= lastVt) tfdtUp = false; lastVt = t; }
+                            else aSamples += int(n);
+                        }
+                        p += int(bs);
+                    }
+                }
+                pos += int(sz);
+            }
+            CHECK(pos == d.size() && top.value(0) == "ftyp" && top.value(1) == "moov" && d.contains("avcC") && d.contains("esds") && d.contains("mvex"),
+                  "MP4: ftyp + moov (avcC, esds, mvex) y cajas completas (%s…)", qPrintable(top.mid(0, 4).join(' ')));
+            CHECK(moofs >= 2 && offsetsOk && tfdtUp && vSamples >= 100 && vSamples <= 152 && aSamples >= 200 && aSamples <= 240,
+                  "%d fragmentos de ~2 s, %d cuadros y %d tramas AAC con offsets válidos", moofs, vSamples, aSamples);
+            CHECK(jx::mp4::FragmentedWriter::esds(QByteArray("\x11\x90", 2)).contains(QByteArray("\x05\x80\x80\x80\x02\x11\x90", 7)),
+                  "esds con la configuración AAC");
         }
         {
             FakeRtmpServer srv;

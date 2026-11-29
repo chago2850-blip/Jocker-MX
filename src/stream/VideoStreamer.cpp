@@ -3,6 +3,7 @@
 #include "VideoStreamer.h"
 
 #include "Flv.h"
+#include "Mp4.h"
 #include "MediaEncoders.h"
 #include "Rtmp.h"
 #include "miniaudio.h"
@@ -155,9 +156,13 @@ void VideoStreamer::run() {
 
     // ---- Copia local
     flv::FileWriter file;
+    mp4::FragmentedWriter mp4file;
     qint64 fileT0 = -1;
     QByteArray fileSps;
-    if (!m_cfg.recordPath.isEmpty()) {
+    if (m_cfg.recordPath.endsWith(QLatin1String(".mp4"), Qt::CaseInsensitive)) {
+        if (!mp4file.open(m_cfg.recordPath, m_cfg.width, m_cfg.height, m_cfg.fps, aacRate, audio.audioSpecificConfig()))
+            setError(QStringLiteral("No se pudo crear %1").arg(m_cfg.recordPath));
+    } else if (!m_cfg.recordPath.isEmpty()) {
         if (file.open(m_cfg.recordPath, true, true)) {
             file.write(18, 0, flv::metadata(meta));
             file.write(8, 0, aacHeader);
@@ -251,6 +256,7 @@ void VideoStreamer::run() {
                     const QByteArray payload = flv::aacFrame(f);
                     if (rtmp) { rtmp->sendAudio(uint32_t(audioSamples * 1000 / aacRate), payload); m_bytes.fetch_add(payload.size()); }
                     if (file.isOpen()) file.write(8, uint32_t(fileAudioSamples * 1000 / aacRate), payload);
+                    if (mp4file.isOpen()) mp4file.addAudio(fileAudioSamples, f, audio.frameSamples());
                     audioSamples += audio.frameSamples();
                     fileAudioSamples += audio.frameSamples();
                 }
@@ -295,6 +301,8 @@ void VideoStreamer::run() {
                                 if (fr.key && video.sps() != fileSps) { file.write(9, fts, flv::avcSequenceHeader(video.sps(), video.pps())); fileSps = video.sps(); }
                                 if (!fileSps.isEmpty()) file.write(9, fts, payload);
                             }
+                            if (mp4file.isOpen() && fileT0 >= 0)
+                                mp4file.addVideo((slot + fileSlotOffset) * 1000 / m_cfg.fps, fr.nalus, fr.key, video.sps(), video.pps());
                             m_framesSent.fetch_add(1);
                         }
                     }
@@ -327,6 +335,7 @@ void VideoStreamer::run() {
         for (int i = 0; i < 20 && !m_stop.load(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     file.close();
+    mp4file.close();
     if (resample) ma_resampler_uninit(&rs, nullptr);
     m_accept.store(false, std::memory_order_release);
     if (state() != Error) setState(Off);

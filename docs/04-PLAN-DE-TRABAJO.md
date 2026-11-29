@@ -91,6 +91,7 @@ Las fases se solapan; la columna "Meses" indica la ventana principal.
 
 ### F9 · Grabación, transmisión, red y público (meses 15-19)
 - Grabación audio/video, *split* automático, cue sheet.
+  - ✅ **0.22.0-dev**: grabación del video del set en MP4 fragmentado (H.264 + AAC, a prueba de cortes de luz) sin transmitir, y copia local del video en vivo también en MP4. Pendiente: *split* automático por pista.
 - Icecast/Shoutcast, servidor de radio integrado, RTMP/SRT/WHIP con overlays.
   - ✅ **0.12.0-dev**: transmisión a Icecast 2 (PUT/SOURCE) y SHOUTcast v1/v2 en Opus (Ogg) o MP3, reconexión automática, títulos, estadísticas. Pendiente: RTMP/SRT/WHIP (video).
   - ✅ **0.17.0-dev**: video en vivo por RTMP/RTMPS (YouTube, Facebook, Twitch y servidores propios) con H.264 (OpenH264) + AAC (FAAC), imagen del programa del público, reconexión, descarte de cuadros por red lenta y copia .flv. Pendiente: SRT/WHIP, varias plataformas a la vez.

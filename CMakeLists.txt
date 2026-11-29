@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(JockerMX VERSION 0.21.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
-set(JOCKER_VERSION_STRING "0.21.0-dev")
+project(JockerMX VERSION 0.22.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
+set(JOCKER_VERSION_STRING "0.22.0-dev")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -214,6 +214,7 @@ qt_add_qml_module(jocker-mx
     src/app/MicController.h src/app/MicController.cpp
     src/stream/Amf0.h src/stream/Amf0.cpp
     src/stream/Flv.h src/stream/Flv.cpp
+    src/stream/Mp4.h src/stream/Mp4.cpp
     src/stream/Rtmp.h src/stream/Rtmp.cpp
     src/stream/MediaEncoders.h src/stream/MediaEncoders.cpp
     src/stream/VideoStreamer.h src/stream/VideoStreamer.cpp
@@ -443,6 +444,7 @@ if(JOCKER_BUILD_TESTS)
     src/app/MicController.h src/app/MicController.cpp
     src/stream/Amf0.h src/stream/Amf0.cpp
     src/stream/Flv.h src/stream/Flv.cpp
+    src/stream/Mp4.h src/stream/Mp4.cpp
     src/stream/Rtmp.h src/stream/Rtmp.cpp
     src/stream/MediaEncoders.h src/stream/MediaEncoders.cpp
     src/stream/VideoStreamer.h src/stream/VideoStreamer.cpp

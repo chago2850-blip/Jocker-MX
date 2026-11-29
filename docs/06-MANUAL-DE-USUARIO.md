@@ -201,7 +201,7 @@ Necesitas un servidor **Icecast 2** o **SHOUTcast** (propio o contratado con un 
 - **Qué se transmite**: lo mismo que la pantalla del público —karaoke, la mezcla de video (con su efecto), los visuales o la pantalla de espera con tu nombre— más la mezcla final de audio. La canción y tu nombre de DJ salen si están activados en *Video → Visuales*.
 - **📹 TRANSMITIR VIDEO** empieza; en la barra superior aparece **📹 VIDEO EN VIVO**. La vista previa muestra lo que se envía. *Cuadros/s* debe acercarse a la cadencia elegida; si *Saltados* sube, baja la calidad o los kbps (la red o el equipo no dan abasto; el audio nunca se corta).
 - Si se cae internet, se reconecta solo. Si la plataforma rechaza la clave, se detiene y lo dice.
-- **Guardar también una copia** graba lo mismo en un archivo `.flv` en la carpeta de grabaciones (se abre con VLC o cualquier editor de video).
+- **Guardar también una copia** graba lo mismo en un archivo `.mp4` en la carpeta de grabaciones (se abre en el celular, QuickTime, Windows, VLC o cualquier editor de video).
 - Ten en cuenta: YouTube tarda unos segundos en mostrar la señal; en el TV Box, usa 480p.
 - **Tu cámara encima**: en el mismo panel (o en *Video → Cámara*), **📷 Encender cámara**. La primera vez, macOS y Android piden permiso.
   - *Dónde va*: cualquier esquina o **pantalla completa** (sólo tú, sin visuales; útil para hablar con el público).
@@ -260,6 +260,16 @@ Pulsa **REC** en la barra superior (o `Ctrl+R`). El punto rojo parpadea y verás
 - `Mezcla … .txt`: la **lista de canciones** con el minuto en que entró cada una.
 - `Mezcla … .cue`: hoja CUE para quemar un CD o dividir la mezcla en pistas con otros programas.
 Un WAV de 24 bits ocupa unos 17 MB por minuto (alrededor de 1 GB por hora).
+
+### Grabar el video del set (MP4)
+Para tener el video de tu presentación (lo mismo que ve el público: karaoke, videos con su efecto o visuales, con la canción y tu nombre, más tu cámara si la encendiste) **sin transmitir a ningún lado**:
+1. Abre la pestaña **📹 Video en vivo** (en la interfaz táctil: **⋯ Más → 📹 Video en vivo**) y elige la calidad (480p, 720p o 1080p y 24/30/60 cuadros por segundo).
+2. Pulsa **⏺ SÓLO GRABAR VIDEO (MP4, sin internet)**. En la barra superior aparece **⏺ GRABANDO VIDEO**.
+3. Pulsa **DETENER GRABACIÓN** al terminar. El archivo `Jocker-MX video <fecha y hora>.mp4` queda en la carpeta de grabaciones.
+- Es un MP4 normal (H.264 + AAC) que se abre en cualquier teléfono, QuickTime, Windows, VLC y editores de video, y se puede subir directo a YouTube o redes.
+- Se guarda en bloques de 2 s: si se va la luz o se cierra la app, el video sigue sirviendo hasta ese momento.
+- Puedes grabar el audio en WAV con **REC** al mismo tiempo, si quieres la mezcla en máxima calidad aparte.
+- Desde la línea de comandos: `--stream-record archivo.mp4` empieza a grabar al abrir.
 
 ## 7. Controladores MIDI
 1. Conecta tu controlador por USB. En la barra superior el botón **MIDI** se pone verde y muestra cuántos dispositivos hay; el punto parpadea con cada mensaje recibido.

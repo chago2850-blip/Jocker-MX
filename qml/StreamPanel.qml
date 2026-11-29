@@ -106,7 +106,7 @@ Rectangle {
                         MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor
                                     onClicked: if (!root.locked) stream.saveCopy = !stream.saveCopy }
                     }
-                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Guardar también una copia en el equipo (.flv, en la carpeta de grabaciones)"
+                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Guardar también una copia en el equipo (.mp4, en la carpeta de grabaciones)"
                            color: Theme.text; font.pixelSize: 12 }
                 }
                 Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; height: 1; color: Theme.border }
@@ -141,7 +141,7 @@ Rectangle {
             Rectangle {
                 x: 8; y: 8; width: badge.implicitWidth + 14; height: 20; radius: 4
                 color: root.live ? Theme.red : Qt.rgba(0, 0, 0, 0.6)
-                Text { id: badge; anchors.centerIn: parent; text: root.live ? "● EN VIVO" : "VISTA PREVIA"
+                Text { id: badge; anchors.centerIn: parent; text: stream.recordingOnly ? "● GRABANDO" : (root.live ? "● EN VIVO" : "VISTA PREVIA")
                        color: "white"; font.pixelSize: 10; font.weight: Font.Black; font.letterSpacing: 1 }
             }
         }
@@ -169,10 +169,17 @@ Rectangle {
                         SequentialAnimation on opacity { running: root.live; loops: Animation.Infinite
                             NumberAnimation { to: 0.35; duration: 600 } NumberAnimation { to: 1; duration: 600 } }
                     }
-                    Text { text: stream.onAir ? "DETENER" : "📹  TRANSMITIR VIDEO"; color: stream.onAir ? Theme.red : Theme.text
+                    Text { text: stream.onAir ? (stream.recordingOnly ? "DETENER GRABACIÓN" : "DETENER") : "📹  TRANSMITIR VIDEO"; color: stream.onAir ? Theme.red : Theme.text
                            font.pixelSize: 17; font.weight: Font.Black; font.letterSpacing: 1.5 }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: stream.toggle() }
+            }
+            JxButton {
+                Layout.fillWidth: true; Layout.preferredHeight: uiPrefs.touch ? 44 : 30
+                visible: !stream.onAir
+                text: stream.recordingOnly ? "■  DETENER GRABACIÓN DE VIDEO" : "⏺  SÓLO GRABAR VIDEO (MP4, sin internet)"
+                accent: Theme.red; active: stream.recordingOnly; fontSize: 11
+                onClicked: stream.toggleRecording()
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -188,8 +195,8 @@ Rectangle {
                 visible: stream.onAir
                 Text { text: "Tiempo"; color: Theme.faint; font.pixelSize: 11 }
                 Text { text: root.hms(stream.seconds); color: Theme.text; font.pixelSize: 13; font.family: "monospace" }
-                Text { text: "Enviando"; color: Theme.faint; font.pixelSize: 11 }
-                Text { text: stream.kbps.toFixed(0) + " kbps"; color: Theme.text; font.pixelSize: 13; font.family: "monospace" }
+                Text { visible: !stream.recordingOnly; text: "Enviando"; color: Theme.faint; font.pixelSize: 11 }
+                Text { visible: !stream.recordingOnly; text: stream.kbps.toFixed(0) + " kbps"; color: Theme.text; font.pixelSize: 13; font.family: "monospace" }
                 Text { text: "Cuadros/s"; color: Theme.faint; font.pixelSize: 11 }
                 Text { text: stream.outFps.toFixed(1); color: stream.outFps < stream.fps * 0.8 && root.live ? Theme.gold : Theme.text
                        font.pixelSize: 13; font.family: "monospace" }
@@ -197,8 +204,8 @@ Rectangle {
                 Text { text: stream.dropped; color: stream.dropped ? Theme.gold : Theme.text; font.pixelSize: 13; font.family: "monospace" }
                 Text { text: "Codificar"; color: Theme.faint; font.pixelSize: 11 }
                 Text { text: stream.encodeMs.toFixed(1) + " ms"; color: Theme.text; font.pixelSize: 13; font.family: "monospace" }
-                Text { text: "Reconexiones"; color: Theme.faint; font.pixelSize: 11 }
-                Text { text: stream.reconnects; color: stream.reconnects ? Theme.gold : Theme.text; font.pixelSize: 13; font.family: "monospace" }
+                Text { visible: !stream.recordingOnly; text: "Reconexiones"; color: Theme.faint; font.pixelSize: 11 }
+                Text { visible: !stream.recordingOnly; text: stream.reconnects; color: stream.reconnects ? Theme.gold : Theme.text; font.pixelSize: 13; font.family: "monospace" }
             }
             Text { Layout.fillWidth: true; visible: stream.onAir && stream.recordPath.length > 0; elide: Text.ElideMiddle
                    text: "💾  " + stream.recordPath; color: Theme.cyan; font.pixelSize: 11 }

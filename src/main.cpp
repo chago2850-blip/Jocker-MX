@@ -67,7 +67,8 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optRequests("requests", "Encender Pide-MX (peticiones del público) al iniciar");
     QCommandLineOption optUi("ui", "Interfaz: tactil o escritorio (sin guardar la preferencia)", "modo");
     QCommandLineOption optSize("size", "Tamaño de la ventana, p. ej. 800x400 (pruebas)", "AxB");
-    QCommandLineOption optVisual("visual", "Estilo de visuales al iniciar (0 espectro, 1 ondas, 2 partículas, 3 túnel, 4 láser)", "n");
+    // «--visual» lo toma Qt en Linux/X11 como id de visual de X (y la ventana no abre): por eso «visual-style»
+    QCommandLineOption optVisual("visual-style", "Estilo de visuales al iniciar (0 espectro, 1 ondas, 2 partículas, 3 túnel, 4 láser)", "n");
     QCommandLineOption optFx("fx", "Efecto de video al iniciar (0 ninguno … 6 pulso)", "n");
     QCommandLineOption optStream("stream", "Empezar el video en vivo al iniciar (con la configuración guardada)");
     QCommandLineOption optStreamUrl("stream-url", "Servidor RTMP para el video en vivo (se guarda), p. ej. rtmp://localhost/live", "url");

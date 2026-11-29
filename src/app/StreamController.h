@@ -45,6 +45,7 @@ class StreamController : public QObject {
     Q_PROPERTY(bool fill READ fill WRITE setFill NOTIFY configChanged)
 
     Q_PROPERTY(bool onAir READ onAir NOTIFY statusChanged)
+    Q_PROPERTY(bool recordingOnly READ recordingOnly NOTIFY statusChanged)   // grabando video sin transmitir
     Q_PROPERTY(int state READ state NOTIFY statusChanged)
     Q_PROPERTY(QString stateText READ stateText NOTIFY statusChanged)
     Q_PROPERTY(QString errorText READ errorText NOTIFY statusChanged)
@@ -88,6 +89,7 @@ public:
     QString resolutionText() const;
 
     bool onAir() const { return m_streamer.running(); }
+    bool recordingOnly() const { return onAir() && m_recordOnly; }
     int state() const { return int(m_streamer.state()); }
     QString stateText() const;
     QString errorText() const { return m_error.isEmpty() ? m_streamer.lastError() : m_error; }
@@ -104,6 +106,7 @@ public:
     Q_INVOKABLE bool startRecordingOnly(const QString& path = {});
     Q_INVOKABLE void stop();
     Q_INVOKABLE void toggle() { onAir() ? stop() : (void)start(); }
+    Q_INVOKABLE void toggleRecording() { onAir() ? stop() : (void)startRecordingOnly(); }   // MP4 en la carpeta de grabaciones
 
     // La imagen del programa en este momento (también para pruebas y la vista previa).
     QImage composeFrame(const QSize& size);
@@ -134,6 +137,7 @@ private:
     QPointer<KaraokeController> m_karaoke;
     QPointer<VisualController> m_visuals;
     QPointer<RecordingController> m_recorder;
+    bool m_recordOnly = false;
     QPointer<CameraController> m_camera;
     VideoStreamer m_streamer;
     std::unique_ptr<VisualRenderer> m_renderer;

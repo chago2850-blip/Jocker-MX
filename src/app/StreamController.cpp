@@ -138,7 +138,7 @@ QString StreamController::stateText() const {
     if (!m_error.isEmpty()) return QStringLiteral("Error");
     switch (m_streamer.state()) {
     case VideoStreamer::Connecting: return QStringLiteral("Conectando…");
-    case VideoStreamer::Live: return QStringLiteral("EN VIVO");
+    case VideoStreamer::Live: return m_recordOnly ? QStringLiteral("GRABANDO") : QStringLiteral("EN VIVO");
     case VideoStreamer::Retrying: return QStringLiteral("Reconectando…");
     case VideoStreamer::Error: return QStringLiteral("Error");
     default: return QStringLiteral("Apagado");
@@ -169,9 +169,11 @@ bool StreamController::begin(bool network, const QString& pathIn) {
     if (path.isEmpty() && (m_saveCopy || !network)) {
         const QString folder = m_recorder ? m_recorder->folder() : QDir::homePath();
         QDir().mkpath(folder);
-        path = folder + QStringLiteral("/Jocker-MX en vivo %1.flv").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH.mm")));
+        path = folder + (network ? QStringLiteral("/Jocker-MX en vivo %1.mp4") : QStringLiteral("/Jocker-MX video %1.mp4"))
+                            .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH.mm.ss")));
     }
     c.recordPath = path;
+    m_recordOnly = !network;
     QString err;
     if (!m_streamer.start(c, m_engine ? m_engine->sampleRate() : 48000, &err)) {
         m_error = err;

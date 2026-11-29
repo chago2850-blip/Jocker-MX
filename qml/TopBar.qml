@@ -58,7 +58,7 @@ Rectangle {
             readonly property bool live: stream.state === 2
             color: live ? Qt.rgba(1, 0.25, 0.35, 0.18) : "transparent"
             border.color: live ? Theme.red : Theme.gold
-            Text { id: vTxt; anchors.centerIn: parent; text: parent.live ? "📹 VIDEO EN VIVO" : "📹 " + stream.stateText.toUpperCase()
+            Text { id: vTxt; anchors.centerIn: parent; text: stream.recordingOnly ? "⏺ GRABANDO VIDEO" : (parent.live ? "📹 VIDEO EN VIVO" : "📹 " + stream.stateText.toUpperCase())
                    color: parent.live ? Theme.red : Theme.gold; font.pixelSize: 11; font.weight: Font.Black }
         }
         Rectangle {     // Transmisión en vivo

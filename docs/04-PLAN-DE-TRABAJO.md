@@ -57,6 +57,7 @@ Las fases se solapan; la columna "Meses" indica la ventana principal.
 - 25 controladores prioritarios en 0.5 (Pioneer DDJ-FLX4/FLX10/REV, Numark Mixtrack/NS, Hercules Inpulse/DJControl, Denon MC/SC, Reloop, Rane…); 50+ en 1.0; importar mapeos de Mixxx.
 - Modos de audio: mezcladora externa, controlador con tarjeta, timecode.
 - DVS: decodificación de timecode (vinilo/CD), modos absoluto/relativo/smart, calibración.
+  - ✅ **0.28.0-dev**: 17 plantillas de controladores en beta, generadas de los mapeos MIDI de Mixxx con `tools/mixxx-a-jocker.py` (sin capas SHIFT ni lógica de scripts), detección automática del equipo y prueba que verifica que cada plantilla trae play, cue, plato y crossfader. Pendiente: probarlas con el equipo real, capas SHIFT, más marcas (HID: Traktor, Rane).
   - ✅ **0.24.0-dev**: DVS en modo relativo (Serato 1 kHz y Traktor 2 kHz, dos tocadiscos en una tarjeta de 4 entradas, scratch y sentido, aguja levantada = pausa), plantillas de mapeo (DDJ-400 beta, pads genéricos) con detección del equipo, luces del controlador, CC de 14 bits, codificación del plato e importar/exportar. Pendiente: DVS absoluto (posición desde el código), 4 decks, HID, JockerScript.
 - **Criterio:** latencia de jog → audio < 5 ms; prueba con 10 controladores físicos.
 

@@ -1,0 +1,293 @@
+{
+ "format": "jocker-mx-midi",
+ "version": 1,
+ "name": "Hercules DJControl Starlight (beta)",
+ "ticksPerTurn": 248,
+ "jogEncoding": "twos",
+ "ledFeedback": true,
+ "source": "Convertido del mapeo de Mixxx de DJ Phatso for Hercules Technical Support, contributions by Kerrick Staley (GPL-2.0+)",
+ "bindings": [
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 7,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 6,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 5,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 12,
+   "action": "A.pfl"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 8,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 7,
+   "action": "B.play"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 6,
+   "action": "B.cue"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 5,
+   "action": "B.sync"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 12,
+   "action": "B.pfl"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 8,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 0,
+   "action": "A.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 1,
+   "action": "A.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 2,
+   "action": "A.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 3,
+   "action": "A.hotcue4"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 16,
+   "action": "A.loop1"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 17,
+   "action": "A.loop2"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 18,
+   "action": "A.loop4"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 19,
+   "action": "A.loop8"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 48,
+   "action": "sampler1"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 49,
+   "action": "sampler2"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 50,
+   "action": "sampler3"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 51,
+   "action": "sampler4"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 0,
+   "action": "B.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 1,
+   "action": "B.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 2,
+   "action": "B.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 3,
+   "action": "B.hotcue4"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 16,
+   "action": "B.loop1"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 17,
+   "action": "B.loop2"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 18,
+   "action": "B.loop4"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 19,
+   "action": "B.loop8"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 48,
+   "action": "sampler5"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 49,
+   "action": "sampler6"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 50,
+   "action": "sampler7"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 51,
+   "action": "sampler8"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 0,
+   "action": "xfader"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 0,
+   "action": "A.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 2,
+   "action": "A.eqlow"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 1,
+   "action": "A.filter"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 8,
+   "action": "A.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 10,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 9,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 0,
+   "action": "B.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 2,
+   "action": "B.eqlow"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 1,
+   "action": "B.filter"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 8,
+   "action": "B.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 10,
+   "action": "B.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 9,
+   "action": "B.jog"
+  }
+ ]
+}

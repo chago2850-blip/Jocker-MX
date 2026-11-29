@@ -2876,6 +2876,20 @@ int main(int argc, char** argv) {
         CHECK(!midi.importMapping(tmp.filePath("otro.json")), "rechaza archivos que no son mapeos");
         const QString pads = QStringLiteral(JX_TEST_DATA_DIR "/../../resources/mapeos/teclado-pads.json");
         CHECK(midi.importMapping(pads) && midi.bindings().value("sampler1").toString().contains("Nota 36"), "plantilla de pads genéricos");
+        // Cada plantilla incluida carga y trae lo básico de los dos decks
+        QStringList incomplete;
+        int presetCount = 0;
+        for (const QVariant& pv : midi.presets()) {
+            const QString id = pv.toMap().value("id").toString();
+            if (id == "teclado-pads") continue;
+            ++presetCount;
+            const bool ok = midi.importMapping(QStringLiteral(JX_TEST_DATA_DIR "/../../resources/mapeos/%1.json").arg(id));
+            const QVariantMap b = midi.bindings();
+            for (const char* need : {"A.play", "B.play", "A.cue", "B.cue", "A.jog", "B.jog", "xfader"})
+                if (!ok || b.value(QString::fromLatin1(need)).toString().isEmpty()) incomplete << id + ":" + need;
+        }
+        CHECK(presetCount >= 15 && incomplete.isEmpty(), "%d plantillas de controladores completas%s%s", presetCount,
+              incomplete.isEmpty() ? "" : " — faltan: ", qPrintable(incomplete.mid(0, 6).join(", ")));
         midi.clearAll();
     }
 

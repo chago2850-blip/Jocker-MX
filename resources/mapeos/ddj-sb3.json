@@ -1,0 +1,695 @@
+{
+ "format": "jocker-mx-midi",
+ "version": 1,
+ "name": "Pioneer DJ DDJ-SB3 (beta)",
+ "ticksPerTurn": 720,
+ "jogEncoding": "centered64",
+ "ledFeedback": true,
+ "source": "Convertido del mapeo de Mixxx de Dancephy.com (GPL-2.0+)",
+ "bindings": [
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 11,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 11,
+   "action": "B.play"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 11,
+   "action": "C.play"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 11,
+   "action": "D.play"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 12,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 12,
+   "action": "B.cue"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 12,
+   "action": "C.cue"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 12,
+   "action": "D.cue"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 88,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 88,
+   "action": "B.sync"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 88,
+   "action": "C.sync"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 88,
+   "action": "D.sync"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 34,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 34,
+   "action": "B.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 34,
+   "action": "C.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 34,
+   "action": "D.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 35,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 35,
+   "action": "B.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 35,
+   "action": "C.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 35,
+   "action": "D.jog"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 54,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 54,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 54,
+   "action": "C.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 54,
+   "action": "D.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 53,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 53,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 53,
+   "action": "C.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 53,
+   "action": "D.jogtouch"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 33,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 33,
+   "action": "B.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 33,
+   "action": "C.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 33,
+   "action": "D.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 0,
+   "action": "A.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 0,
+   "action": "B.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 0,
+   "action": "C.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 0,
+   "action": "D.pitch"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 26,
+   "action": "A.keylock"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 26,
+   "action": "B.keylock"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 26,
+   "action": "C.keylock"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 26,
+   "action": "D.keylock"
+  },
+  {
+   "type": "cc",
+   "channel": 7,
+   "number": 8,
+   "action": "master"
+  },
+  {
+   "type": "cc",
+   "channel": 7,
+   "number": 13,
+   "action": "phones"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 18,
+   "action": "A.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 18,
+   "action": "B.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 18,
+   "action": "C.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 18,
+   "action": "D.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 19,
+   "action": "A.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 19,
+   "action": "B.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 19,
+   "action": "C.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 19,
+   "action": "D.loopdouble"
+  },
+  {
+   "type": "cc",
+   "channel": 7,
+   "number": 31,
+   "action": "xfader"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 66,
+   "action": "A.jumpback"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 66,
+   "action": "B.jumpback"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 66,
+   "action": "C.jumpback"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 66,
+   "action": "D.jumpback"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 67,
+   "action": "A.jumpfwd"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 67,
+   "action": "B.jumpfwd"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 67,
+   "action": "C.jumpfwd"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 67,
+   "action": "D.jumpfwd"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 71,
+   "action": "A.reverse"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 71,
+   "action": "B.reverse"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 71,
+   "action": "C.reverse"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 71,
+   "action": "D.reverse"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 0,
+   "action": "A.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 0,
+   "action": "B.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 0,
+   "action": "C.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 0,
+   "action": "D.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 1,
+   "action": "A.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 1,
+   "action": "B.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 1,
+   "action": "C.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 1,
+   "action": "D.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 2,
+   "action": "A.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 2,
+   "action": "B.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 2,
+   "action": "C.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 2,
+   "action": "D.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 3,
+   "action": "A.hotcue4"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 3,
+   "action": "B.hotcue4"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 3,
+   "action": "C.hotcue4"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 3,
+   "action": "D.hotcue4"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 4,
+   "action": "A.hotcue5"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 4,
+   "action": "B.hotcue5"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 4,
+   "action": "C.hotcue5"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 4,
+   "action": "D.hotcue5"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 5,
+   "action": "A.hotcue6"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 5,
+   "action": "B.hotcue6"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 5,
+   "action": "C.hotcue6"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 6,
+   "action": "A.hotcue7"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 6,
+   "action": "B.hotcue7"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 6,
+   "action": "C.hotcue7"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 6,
+   "action": "D.hotcue7"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 7,
+   "action": "A.hotcue8"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 7,
+   "action": "B.hotcue8"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 7,
+   "action": "C.hotcue8"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 7,
+   "action": "D.hotcue8"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 27,
+   "action": "A.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 27,
+   "action": "B.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 27,
+   "action": "C.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 27,
+   "action": "D.hotcue4"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 48,
+   "action": "sampler1"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 48,
+   "action": "sampler5"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 48,
+   "action": "sampler1"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 48,
+   "action": "sampler5"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 49,
+   "action": "sampler2"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 49,
+   "action": "sampler6"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 49,
+   "action": "sampler2"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 49,
+   "action": "sampler6"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 50,
+   "action": "sampler3"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 50,
+   "action": "sampler7"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 50,
+   "action": "sampler3"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 50,
+   "action": "sampler7"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 51,
+   "action": "sampler4"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 51,
+   "action": "sampler8"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 51,
+   "action": "sampler4"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 51,
+   "action": "sampler8"
+  }
+ ]
+}

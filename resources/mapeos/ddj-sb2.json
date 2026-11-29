@@ -1,0 +1,383 @@
+{
+ "format": "jocker-mx-midi",
+ "version": 1,
+ "name": "Pioneer DJ DDJ-SB2 (beta)",
+ "ticksPerTurn": 720,
+ "jogEncoding": "centered64",
+ "ledFeedback": true,
+ "source": "Convertido del mapeo de Mixxx de Be, Michael Stahl (DG3NEC) (GPL-2.0+)",
+ "bindings": [
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 11,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 11,
+   "action": "B.play"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 11,
+   "action": "C.play"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 11,
+   "action": "D.play"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 12,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 12,
+   "action": "B.cue"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 12,
+   "action": "C.cue"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 12,
+   "action": "D.cue"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 88,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 88,
+   "action": "B.sync"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 88,
+   "action": "C.sync"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 88,
+   "action": "D.sync"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 34,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 34,
+   "action": "B.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 34,
+   "action": "C.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 34,
+   "action": "D.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 35,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 35,
+   "action": "B.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 35,
+   "action": "C.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 35,
+   "action": "D.jog"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 54,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 54,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 54,
+   "action": "C.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 54,
+   "action": "D.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 53,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 53,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 53,
+   "action": "C.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 53,
+   "action": "D.jogtouch"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 33,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 33,
+   "action": "B.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 33,
+   "action": "C.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 33,
+   "action": "D.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 0,
+   "action": "A.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 0,
+   "action": "B.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 0,
+   "action": "C.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 0,
+   "action": "D.pitch"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 26,
+   "action": "A.keylock"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 26,
+   "action": "B.keylock"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 26,
+   "action": "C.keylock"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 26,
+   "action": "D.keylock"
+  },
+  {
+   "type": "cc",
+   "channel": 7,
+   "number": 31,
+   "action": "xfader"
+  },
+  {
+   "type": "cc",
+   "channel": 7,
+   "number": 5,
+   "action": "cuemix"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 48,
+   "action": "sampler1"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 48,
+   "action": "sampler1"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 48,
+   "action": "sampler1"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 48,
+   "action": "sampler1"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 49,
+   "action": "sampler2"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 49,
+   "action": "sampler2"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 49,
+   "action": "sampler2"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 49,
+   "action": "sampler2"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 50,
+   "action": "sampler3"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 50,
+   "action": "sampler3"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 50,
+   "action": "sampler3"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 50,
+   "action": "sampler3"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 35,
+   "action": "A.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 35,
+   "action": "B.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 35,
+   "action": "C.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 35,
+   "action": "D.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 51,
+   "action": "sampler4"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 51,
+   "action": "sampler4"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 51,
+   "action": "sampler4"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 51,
+   "action": "sampler4"
+  }
+ ]
+}

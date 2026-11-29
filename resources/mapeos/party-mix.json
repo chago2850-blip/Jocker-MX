@@ -1,0 +1,119 @@
+{
+ "format": "jocker-mx-midi",
+ "version": 1,
+ "name": "Numark Party Mix (beta)",
+ "ticksPerTurn": 340,
+ "jogEncoding": "twos",
+ "ledFeedback": true,
+ "source": "Convertido del mapeo de Mixxx de olaf (GPL-2.0+)",
+ "bindings": [
+  {
+   "type": "cc",
+   "channel": 16,
+   "number": 10,
+   "action": "master"
+  },
+  {
+   "type": "cc",
+   "channel": 16,
+   "number": 13,
+   "action": "cuemix"
+  },
+  {
+   "type": "cc",
+   "channel": 16,
+   "number": 12,
+   "action": "phones"
+  },
+  {
+   "type": "cc",
+   "channel": 16,
+   "number": 8,
+   "action": "xfader"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 27,
+   "action": "A.pfl"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 27,
+   "action": "B.pfl"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 28,
+   "action": "A.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 28,
+   "action": "B.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 9,
+   "action": "A.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 9,
+   "action": "B.pitch"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 2,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 2,
+   "action": "B.sync"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 1,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 1,
+   "action": "B.cue"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 0,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 0,
+   "action": "B.play"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 6,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 6,
+   "action": "B.jog"
+  }
+ ]
+}

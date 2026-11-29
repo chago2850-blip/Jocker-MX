@@ -1,0 +1,191 @@
+{
+ "format": "jocker-mx-midi",
+ "version": 1,
+ "name": "Numark Mixtrack Pro FX (beta)",
+ "ticksPerTurn": 1024,
+ "jogEncoding": "twos",
+ "ledFeedback": true,
+ "source": "Convertido del mapeo de Mixxx de h67ma, bad1dea5, photoenix (GPL-2.0+)",
+ "bindings": [
+  {
+   "type": "cc",
+   "channel": 16,
+   "number": 8,
+   "action": "xfader"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 8,
+   "action": "xfader"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 26,
+   "action": "A.filter"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 26,
+   "action": "B.filter"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 28,
+   "action": "A.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 28,
+   "action": "B.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 9,
+   "action": "A.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 9,
+   "action": "B.pitch"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 2,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 2,
+   "action": "B.sync"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 3,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 3,
+   "action": "B.sync"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 1,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 1,
+   "action": "B.cue"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 5,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 5,
+   "action": "B.cue"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 0,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 0,
+   "action": "B.play"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 4,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 4,
+   "action": "B.play"
+  },
+  {
+   "type": "note",
+   "channel": 5,
+   "number": 53,
+   "action": "A.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 6,
+   "number": 53,
+   "action": "B.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 5,
+   "number": 55,
+   "action": "A.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 6,
+   "number": 55,
+   "action": "B.loopdouble"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 6,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 6,
+   "action": "B.jog"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 6,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 6,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 27,
+   "action": "A.pfl"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 27,
+   "action": "B.pfl"
+  }
+ ]
+}

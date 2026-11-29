@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(JockerMX VERSION 0.27.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
-set(JOCKER_VERSION_STRING "0.27.0-dev")
+project(JockerMX VERSION 0.28.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
+set(JOCKER_VERSION_STRING "0.28.0-dev")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -282,6 +282,22 @@ qt_add_qml_module(jocker-mx
     resources/logo-3d-256.png
     resources/fonts/Montserrat.ttf
     resources/mapeos/ddj-400.json
+    resources/mapeos/ddj-flx4.json
+    resources/mapeos/ddj-200.json
+    resources/mapeos/ddj-sb3.json
+    resources/mapeos/ddj-sb2.json
+    resources/mapeos/inpulse-300.json
+    resources/mapeos/starlight.json
+    resources/mapeos/mixtrack-platinum-fx.json
+    resources/mapeos/mixtrack-platinum.json
+    resources/mapeos/mixtrack-pro-fx.json
+    resources/mapeos/mixtrack-3.json
+    resources/mapeos/party-mix.json
+    resources/mapeos/mixstream-pro.json
+    resources/mapeos/mc4000.json
+    resources/mapeos/mc7000.json
+    resources/mapeos/mc6000mk2.json
+    resources/mapeos/mixage.json
     resources/mapeos/teclado-pads.json
     resources/i18n/en.json
 )

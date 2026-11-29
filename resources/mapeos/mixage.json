@@ -1,0 +1,323 @@
+{
+ "format": "jocker-mx-midi",
+ "version": 1,
+ "name": "Reloop Mixage (beta)",
+ "ticksPerTurn": 620,
+ "jogEncoding": "centered64",
+ "ledFeedback": true,
+ "source": "Convertido del mapeo de Mixxx de HorstBaerbel & gqzomer (GPL-2.0+)",
+ "bindings": [
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 51,
+   "action": "A.gain"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 114,
+   "action": "A.gain"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 6,
+   "action": "A.loopexit"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 115,
+   "action": "A.filter"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 71,
+   "action": "A.keylock"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 36,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 99,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 36,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 99,
+   "action": "A.jog"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 9,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 72,
+   "action": "A.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 73,
+   "action": "A.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 11,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 74,
+   "action": "A.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 12,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 75,
+   "action": "A.hotcue4"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 53,
+   "action": "A.eqhigh"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 116,
+   "action": "A.eqhigh"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 54,
+   "action": "A.eqmid"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 117,
+   "action": "A.eqmid"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 55,
+   "action": "A.eqlow"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 118,
+   "action": "A.eqlow"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 14,
+   "action": "A.pfl"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 56,
+   "action": "A.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 119,
+   "action": "A.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 57,
+   "action": "B.gain"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 120,
+   "action": "B.gain"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 20,
+   "action": "B.loopexit"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 121,
+   "action": "B.filter"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 85,
+   "action": "B.keylock"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 37,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 100,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 37,
+   "action": "B.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 100,
+   "action": "B.jog"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 23,
+   "action": "B.sync"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 86,
+   "action": "B.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 87,
+   "action": "B.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 25,
+   "action": "B.cue"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 88,
+   "action": "B.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 26,
+   "action": "B.play"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 89,
+   "action": "B.hotcue4"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 59,
+   "action": "B.eqhigh"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 122,
+   "action": "B.eqhigh"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 60,
+   "action": "B.eqmid"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 123,
+   "action": "B.eqmid"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 61,
+   "action": "B.eqlow"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 124,
+   "action": "B.eqlow"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 28,
+   "action": "B.pfl"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 62,
+   "action": "B.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 125,
+   "action": "B.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 50,
+   "action": "cuemix"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 49,
+   "action": "xfader"
+  }
+ ]
+}

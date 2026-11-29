@@ -1,0 +1,191 @@
+{
+ "format": "jocker-mx-midi",
+ "version": 1,
+ "name": "Numark Mixstream Pro (beta)",
+ "ticksPerTurn": 400,
+ "jogEncoding": "twos",
+ "ledFeedback": true,
+ "source": "Convertido del mapeo de Mixxx de danielkinahan and ptrex (aka audministrator) (GPL-2.0+)",
+ "bindings": [
+  {
+   "type": "cc",
+   "channel": 16,
+   "number": 15,
+   "action": "master"
+  },
+  {
+   "type": "cc",
+   "channel": 16,
+   "number": 9,
+   "action": "cuemix"
+  },
+  {
+   "type": "cc",
+   "channel": 16,
+   "number": 10,
+   "action": "phones"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 4,
+   "action": "A.eqhigh"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 4,
+   "action": "B.eqhigh"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 6,
+   "action": "A.eqmid"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 6,
+   "action": "B.eqmid"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 8,
+   "action": "A.eqlow"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 8,
+   "action": "B.eqlow"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 3,
+   "action": "A.gain"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 3,
+   "action": "B.gain"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 8,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 8,
+   "action": "B.sync"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 9,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 9,
+   "action": "B.cue"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 10,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 10,
+   "action": "B.play"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 11,
+   "action": "A.filter"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 11,
+   "action": "B.filter"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 13,
+   "action": "A.pfl"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 13,
+   "action": "B.pfl"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 14,
+   "action": "A.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 14,
+   "action": "B.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 16,
+   "number": 14,
+   "action": "xfader"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 31,
+   "action": "A.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 31,
+   "action": "B.pitch"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 33,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 33,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 55,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 55,
+   "action": "B.jog"
+  }
+ ]
+}

@@ -1,0 +1,413 @@
+{
+ "format": "jocker-mx-midi",
+ "version": 1,
+ "name": "Numark Mixtrack Platinum (beta)",
+ "ticksPerTurn": 1240,
+ "jogEncoding": "twos",
+ "ledFeedback": true,
+ "source": "Convertido del mapeo de Mixxx de Matthew Nicholson (GPL-2.0+)",
+ "bindings": [
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 0,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 0,
+   "action": "B.play"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 0,
+   "action": "C.play"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 0,
+   "action": "D.play"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 1,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 1,
+   "action": "B.cue"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 1,
+   "action": "C.cue"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 1,
+   "action": "D.cue"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 2,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 2,
+   "action": "B.sync"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 2,
+   "action": "C.sync"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 2,
+   "action": "D.sync"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 3,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 3,
+   "action": "B.sync"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 3,
+   "action": "C.sync"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 3,
+   "action": "D.sync"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 4,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 4,
+   "action": "B.play"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 4,
+   "action": "C.play"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 4,
+   "action": "D.play"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 5,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 5,
+   "action": "B.cue"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 5,
+   "action": "C.cue"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 5,
+   "action": "D.cue"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 6,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 6,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 6,
+   "action": "C.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 6,
+   "action": "D.jogtouch"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 6,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 6,
+   "action": "B.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 6,
+   "action": "C.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 6,
+   "action": "D.jog"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 7,
+   "action": "A.jog"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 7,
+   "action": "B.jog"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 7,
+   "action": "C.jog"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 7,
+   "action": "D.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 16,
+   "number": 8,
+   "action": "xfader"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 9,
+   "action": "A.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 9,
+   "action": "B.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 9,
+   "action": "C.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 9,
+   "action": "D.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 16,
+   "number": 10,
+   "action": "master"
+  },
+  {
+   "type": "cc",
+   "channel": 16,
+   "number": 13,
+   "action": "cuemix"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 26,
+   "action": "A.filter"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 26,
+   "action": "B.filter"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 26,
+   "action": "C.filter"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 26,
+   "action": "D.filter"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 27,
+   "action": "A.pfl"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 27,
+   "action": "B.pfl"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 27,
+   "action": "C.pfl"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 27,
+   "action": "D.pfl"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 28,
+   "action": "A.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 28,
+   "action": "B.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 28,
+   "action": "C.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 28,
+   "action": "D.volume"
+  },
+  {
+   "type": "note",
+   "channel": 5,
+   "number": 50,
+   "action": "A.loopexit"
+  },
+  {
+   "type": "note",
+   "channel": 6,
+   "number": 50,
+   "action": "B.loopexit"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 50,
+   "action": "C.loopexit"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 50,
+   "action": "D.loopexit"
+  },
+  {
+   "type": "note",
+   "channel": 5,
+   "number": 52,
+   "action": "A.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 6,
+   "number": 52,
+   "action": "B.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 52,
+   "action": "C.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 52,
+   "action": "D.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 5,
+   "number": 53,
+   "action": "A.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 6,
+   "number": 53,
+   "action": "B.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 53,
+   "action": "C.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 53,
+   "action": "D.loopdouble"
+  }
+ ]
+}

@@ -1,0 +1,359 @@
+{
+ "format": "jocker-mx-midi",
+ "version": 1,
+ "name": "Pioneer DJ DDJ-FLX4 (beta)",
+ "ticksPerTurn": 720,
+ "jogEncoding": "centered64",
+ "ledFeedback": true,
+ "source": "Convertido del mapeo de Mixxx de Robert904 (GPL-2.0+)",
+ "bindings": [
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 11,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 11,
+   "action": "B.play"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 12,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 12,
+   "action": "B.cue"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 34,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 35,
+   "action": "A.jog"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 54,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 33,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 34,
+   "action": "B.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 35,
+   "action": "B.jog"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 54,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 33,
+   "action": "B.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 0,
+   "action": "A.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 0,
+   "action": "B.pitch"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 88,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 88,
+   "action": "B.sync"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 77,
+   "action": "A.loopexit"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 77,
+   "action": "B.loopexit"
+  },
+  {
+   "type": "cc",
+   "channel": 7,
+   "number": 31,
+   "action": "xfader"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 19,
+   "action": "A.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 19,
+   "action": "B.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 4,
+   "action": "A.gain"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 4,
+   "action": "B.gain"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 7,
+   "action": "A.eqhigh"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 11,
+   "action": "A.eqmid"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 15,
+   "action": "A.eqlow"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 7,
+   "action": "B.eqhigh"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 11,
+   "action": "B.eqmid"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 15,
+   "action": "B.eqlow"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 84,
+   "action": "A.pfl"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 84,
+   "action": "B.pfl"
+  },
+  {
+   "type": "cc",
+   "channel": 7,
+   "number": 12,
+   "action": "cuemix"
+  },
+  {
+   "type": "cc",
+   "channel": 7,
+   "number": 23,
+   "action": "A.filter"
+  },
+  {
+   "type": "cc",
+   "channel": 7,
+   "number": 24,
+   "action": "B.filter"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 0,
+   "action": "A.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 0,
+   "action": "B.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 1,
+   "action": "A.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 1,
+   "action": "B.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 2,
+   "action": "A.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 2,
+   "action": "B.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 3,
+   "action": "A.hotcue4"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 3,
+   "action": "B.hotcue4"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 4,
+   "action": "A.hotcue5"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 4,
+   "action": "B.hotcue5"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 5,
+   "action": "A.hotcue6"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 5,
+   "action": "B.hotcue6"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 6,
+   "action": "A.hotcue7"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 6,
+   "action": "B.hotcue7"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 7,
+   "action": "A.hotcue8"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 7,
+   "action": "B.hotcue8"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 98,
+   "action": "A.loop1"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 98,
+   "action": "B.loop1"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 99,
+   "action": "A.loop2"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 99,
+   "action": "B.loop2"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 100,
+   "action": "A.loop4"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 100,
+   "action": "B.loop4"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 101,
+   "action": "A.loop8"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 101,
+   "action": "B.loop8"
+  }
+ ]
+}

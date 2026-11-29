@@ -26,7 +26,7 @@ The interface is available in **Spanish and English**: it follows your system la
 - **Live**: Icecast/SHOUTcast radio, **live video to YouTube, Facebook and Twitch** (RTMP/RTMPS) with your webcam on top, **MP4 recording of the set**, a **local radio** over Wi-Fi with a QR code, and a WAV recording of the mix with its track list.
 - **DJ microphone** with talkover, low cut, noise gate, compressor and MC echo.
 - **Pide-MX**: the crowd scans a QR code, searches your music from their phones and **requests songs**; they vote and you send them to Automix or a deck.
-- **Controllers**: any USB MIDI controller with **MIDI learn** for 65 actions, ready-made **templates** (Pioneer DDJ-400 beta, generic pads), **button lights**, 14-bit faders and mapping **import/export**.
+- **Controllers**: any USB MIDI controller with **MIDI learn** for 65 actions, **17 ready-made beta templates** offered automatically when the device is plugged in (Pioneer DDJ-400/FLX4/200/SB2/SB3, Numark Mixtrack Platinum FX/Platinum/Pro FX/Pro 3, Party Mix, Mixstream Pro, Hercules Inpulse 300/Starlight, Denon MC4000/MC6000MK2/MC7000, Reloop Mixage; converted from Mixxx's community mappings and not yet tested on every unit) plus generic pads, **button lights**, 14-bit faders and mapping **import/export**.
 - **Control vinyl (DVS, relative mode)**: turntables or CDJs with **Serato** (1 kHz) or **Traktor** (2 kHz) control records move the tracks: speed, direction and scratching.
 - **Touch interface** for phones, tablets and TV boxes (remote control), in landscape and portrait.
 

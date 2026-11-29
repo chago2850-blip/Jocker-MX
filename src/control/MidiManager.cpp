@@ -401,6 +401,22 @@ namespace {
 struct PresetDef { const char* id; const char* name; const char* match; };
 const PresetDef kPresets[] = {
     {"ddj-400", "Pioneer DJ DDJ-400 (beta)", "DDJ-400"},
+    {"ddj-flx4", "Pioneer DJ DDJ-FLX4 (beta)", "DDJ-FLX4"},
+    {"ddj-200", "Pioneer DJ DDJ-200 (beta)", "DDJ-200"},
+    {"ddj-sb3", "Pioneer DJ DDJ-SB3 (beta)", "DDJ-SB3"},
+    {"ddj-sb2", "Pioneer DJ DDJ-SB2 (beta)", "DDJ-SB2"},
+    {"inpulse-300", "Hercules DJControl Inpulse 300 (beta)", "Inpulse 300"},
+    {"starlight", "Hercules DJControl Starlight (beta)", "Starlight"},
+    {"mixtrack-platinum-fx", "Numark Mixtrack Platinum FX (beta)", "Platinum FX"},
+    {"mixtrack-platinum", "Numark Mixtrack Platinum (beta)", "Mixtrack Platinum"},
+    {"mixtrack-pro-fx", "Numark Mixtrack Pro FX (beta)", "Pro FX"},
+    {"mixtrack-3", "Numark Mixtrack (Pro) 3 (beta)", "Mixtrack Pro 3|Mixtrack 3"},
+    {"party-mix", "Numark Party Mix (beta)", "Party Mix|PartyMix"},
+    {"mixstream-pro", "Numark Mixstream Pro (beta)", "Mixstream"},
+    {"mc4000", "Denon DJ MC4000 (beta)", "MC4000"},
+    {"mc7000", "Denon DJ MC7000 (beta)", "MC7000"},
+    {"mc6000mk2", "Denon DJ MC6000MK2 (beta)", "MC6000"},
+    {"mixage", "Reloop Mixage (beta)", "Mixage"},
     {"teclado-pads", "Teclado o pads MIDI genéricos (notas 36-51)", ""},
 };
 QString localPath(const QString& fileOrUrl) {
@@ -419,8 +435,9 @@ QVariantList MidiManager::presets() const {
 QString MidiManager::suggestedPreset() const {
     for (const PresetDef& p : kPresets) {
         if (!*p.match) continue;
-        for (const QString& d : m_deviceNames)
-            if (d.contains(QLatin1String(p.match), Qt::CaseInsensitive)) return QString::fromLatin1(p.id);
+        for (const QString& m : QString::fromLatin1(p.match).split('|'))
+            for (const QString& d : m_deviceNames)
+                if (d.contains(m, Qt::CaseInsensitive)) return QString::fromLatin1(p.id);
     }
     return {};
 }

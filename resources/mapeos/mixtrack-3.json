@@ -1,0 +1,251 @@
+{
+ "format": "jocker-mx-midi",
+ "version": 1,
+ "name": "Numark Mixtrack (Pro) 3 (beta)",
+ "ticksPerTurn": 1200,
+ "jogEncoding": "twos",
+ "ledFeedback": true,
+ "source": "Convertido del mapeo de Mixxx de Stéphane Morin (GPL-2.0+)",
+ "bindings": [
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 7,
+   "action": "xfader"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 5,
+   "action": "A.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 5,
+   "action": "B.volume"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 10,
+   "action": "master"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 9,
+   "action": "cuemix"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 8,
+   "action": "phones"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 14,
+   "action": "A.pfl"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 15,
+   "action": "B.pfl"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 1,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 1,
+   "action": "B.play"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 3,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 3,
+   "action": "B.cue"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 2,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 2,
+   "action": "B.sync"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 3,
+   "action": "A.eqlow"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 3,
+   "action": "B.eqlow"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 2,
+   "action": "A.eqmid"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 2,
+   "action": "B.eqmid"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 1,
+   "action": "A.eqhigh"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 1,
+   "action": "B.eqhigh"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 4,
+   "action": "A.filter"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 4,
+   "action": "B.filter"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 21,
+   "action": "A.loopexit"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 21,
+   "action": "B.loopexit"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 22,
+   "action": "A.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 22,
+   "action": "B.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 27,
+   "action": "A.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 27,
+   "action": "B.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 28,
+   "action": "A.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 28,
+   "action": "B.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 29,
+   "action": "A.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 29,
+   "action": "B.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 30,
+   "action": "A.hotcue4"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 30,
+   "action": "B.hotcue4"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 17,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 17,
+   "action": "B.jog"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 12,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 12,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 6,
+   "action": "A.jog"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 6,
+   "action": "B.jog"
+  }
+ ]
+}

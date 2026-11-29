@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Santiago Miguel y colaboradores de Jocker-MX
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "AudioEngine.h"
+#include "MicChannel.h"
 
 #include "miniaudio.h"
 
@@ -39,6 +40,9 @@ AudioEngine::AudioEngine(int numDecks) {
     m_deckBuf.assign(numDecks, std::vector<float>(kMaxBlock * 2, 0.f));
     m_master.assign(kMaxBlock * 2, 0.f);
     m_cue.assign(kMaxBlock * 2, 0.f);
+    m_stream.assign(kMaxBlock * 2, 0.f);
+    m_micBuf.assign(kMaxBlock, 0.f);
+    m_duckBuf.assign(kMaxBlock, 1.f);
 }
 
 AudioEngine::~AudioEngine() { m_recorder.stop(); stop(); }
@@ -86,6 +90,7 @@ bool AudioEngine::start() {
     for (auto& d : m_decks) d->prepare(m_sr, kMaxBlock);
     for (auto& f : m_fx) f->prepare(m_sr);
     m_sampler.prepare(m_sr);
+    m_mic.prepare(m_sr);
 
     if (ma_device_start(m_dev) != MA_SUCCESS) {
         qWarning() << "No se pudo iniciar el dispositivo de audio";
@@ -103,6 +108,7 @@ void AudioEngine::prepareOffline(double sampleRate) {
     for (auto& d : m_decks) d->prepare(m_sr, kMaxBlock);
     for (auto& f : m_fx) f->prepare(m_sr);
     m_sampler.prepare(m_sr);
+    m_mic.prepare(m_sr);
 }
 
 void AudioEngine::stop() {
@@ -207,25 +213,50 @@ void AudioEngine::render(float* out, int n) {
     // Sampler directo al master (y a audífonos si está en PFL)
     m_sampler.process(m_master.data(), m_cue.data(), n);
 
+    // Micrófono del DJ con talkover: la música baja mientras hablas. Puede ir a las bocinas, a la
+    // transmisión/grabación, o a ambas; si los destinos difieren se arma un segundo bus para la transmisión.
+    m_mic.process(m_micBuf.data(), m_duckBuf.data(), n);
+    const bool micSpk = m_mic.toSpeakers.load(std::memory_order_relaxed);
+    const bool micStr = m_mic.toStream.load(std::memory_order_relaxed);
+    const bool twoBuses = micSpk != micStr;
+    for (int i = 0; i < n; ++i) {
+        const float dk = m_duckBuf[i], v = m_micBuf[i];
+        const float ml = m_master[2 * i], mr = m_master[2 * i + 1];
+        if (twoBuses) {
+            m_stream[2 * i] = micStr ? ml * dk + v : ml;
+            m_stream[2 * i + 1] = micStr ? mr * dk + v : mr;
+        }
+        if (micSpk) { m_master[2 * i] = ml * dk + v; m_master[2 * i + 1] = mr * dk + v; }
+    }
+
     // Volumen maestro + limitador (ataque instantáneo, liberación ~120 ms)
     const float mv = masterVolume.load(std::memory_order_relaxed);
     const float rel = std::exp(-1.f / (0.12f * static_cast<float>(m_sr)));
     const float ceiling = 0.97f;
+    auto limit = [&](float* buf, float& env, float* pkLo, float* pkRo, float* minGo) {
+        float pkL = 0.f, pkR = 0.f, minG = 1.f;
+        for (int i = 0; i < n; ++i) {
+            float l = buf[2 * i] * mv, r = buf[2 * i + 1] * mv;
+            const float pk = std::max(std::abs(l), std::abs(r));
+            const float need = pk > ceiling ? ceiling / pk : 1.f;
+            env = need < env ? need : (1.f - (1.f - env) * rel);
+            env = std::min(env, 1.f);
+            l *= env; r *= env;
+            minG = std::min(minG, env);
+            buf[2 * i] = l; buf[2 * i + 1] = r;
+            pkL = std::max(pkL, std::abs(l)); pkR = std::max(pkR, std::abs(r));
+        }
+        if (pkLo) *pkLo = pkL;
+        if (pkRo) *pkRo = pkR;
+        if (minGo) *minGo = minG;
+    };
     float pkL = 0.f, pkR = 0.f, minG = 1.f;
-    for (int i = 0; i < n; ++i) {
-        float l = m_master[2 * i] * mv, r = m_master[2 * i + 1] * mv;
-        const float pk = std::max(std::abs(l), std::abs(r));
-        const float need = pk > ceiling ? ceiling / pk : 1.f;
-        m_limEnv = need < m_limEnv ? need : (1.f - (1.f - m_limEnv) * rel);
-        m_limEnv = std::min(m_limEnv, 1.f);
-        l *= m_limEnv; r *= m_limEnv;
-        minG = std::min(minG, m_limEnv);
-        m_master[2 * i] = l; m_master[2 * i + 1] = r;
-        pkL = std::max(pkL, std::abs(l)); pkR = std::max(pkR, std::abs(r));
-    }
-    m_recorder.push(m_master.data(), n);     // grabación del master final (sin bloqueos)
+    limit(m_master.data(), m_limEnv, &pkL, &pkR, &minG);
+    const float* busOut = m_master.data();
+    if (twoBuses) { limit(m_stream.data(), m_limEnv2, nullptr, nullptr, nullptr); busOut = m_stream.data(); }
+    m_recorder.push(busOut, n);              // grabación del master final (sin bloqueos)
     for (auto& slot : m_taps)
-        if (AudioTap* tap = slot.load(std::memory_order_acquire)) tap->push(m_master.data(), n);
+        if (AudioTap* tap = slot.load(std::memory_order_acquire)) tap->push(busOut, n);
     masterPeakL.store(pkL, std::memory_order_relaxed);
     masterPeakR.store(pkR, std::memory_order_relaxed);
     limiterGainReduction.store(1.f - minG, std::memory_order_relaxed);

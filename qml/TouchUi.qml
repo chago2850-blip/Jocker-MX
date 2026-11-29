@@ -11,7 +11,7 @@ Item {
     id: t
     signal openMidi()
     property int page: startupPanel === "biblioteca" ? 1 : startupPanel === "automix" ? 2 : startupPanel === "sampler" ? 3
-                     : startupPanel === "karaoke" ? 4 : (startupPanel === "video" || startupPanel === "camara" || startupPanel === "envivo" || startupPanel === "radio" || startupPanel === "videovivo" || startupPanel === "mas") ? 5 : 0
+                     : startupPanel === "karaoke" ? 4 : (startupPanel === "video" || startupPanel === "camara" || startupPanel === "envivo" || startupPanel === "radio" || startupPanel === "videovivo" || startupPanel === "mic" || startupPanel === "mas") ? 5 : 0
     readonly property bool landscape: width >= height
     focus: true
 
@@ -20,6 +20,7 @@ Item {
         else if (startupPanel === "envivo") more.sub = 2
         else if (startupPanel === "radio") more.sub = 3
         else if (startupPanel === "videovivo") more.sub = 4
+        else if (startupPanel === "mic") more.sub = 5
         navRep.itemAt(t.page).forceActiveFocus()
     }
 
@@ -77,6 +78,13 @@ Item {
                     color: Qt.rgba(tint.r, tint.g, tint.b, 0.18); border.color: tint
                     Text { id: pl; anchors.centerIn: parent; text: parent.label; color: parent.tint; font.pixelSize: 11; font.weight: Font.Black }
                     MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: parent.tapped() }
+                }
+                Rectangle {   // micrófono: siempre a mano
+                    Layout.preferredHeight: 30; Layout.preferredWidth: 44; radius: 15
+                    color: mic.on ? Qt.rgba(1, 0.25, 0.35, mic.talking ? 0.45 : 0.22) : Theme.panel2
+                    border.color: mic.on ? Theme.red : Theme.border
+                    Text { anchors.centerIn: parent; text: "🎤"; font.pixelSize: 16; opacity: mic.on ? 1 : 0.6 }
+                    MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: mic.toggle(); onPressAndHold: { t.page = 5; more.sub = 5 } }
                 }
                 Pill { label: automix.mixing ? "AUTO · mezclando" : "AUTO"; on: automix.enabled; tint: Theme.green; onTapped: t.page = 2 }
                 Pill { label: "REC " + Theme.formatTime(recorder.seconds).slice(0, 5); on: recorder.recording; tint: Theme.red; onTapped: { t.page = 5; more.sub = 0 } }

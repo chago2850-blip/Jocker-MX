@@ -174,6 +174,15 @@ Necesitas un servidor **Icecast 2** o **SHOUTcast** (propio o contratado con un 
 - Errores típicos: «Usuario o contraseña incorrectos», «El punto de montaje está en uso» (ya hay otra fuente conectada), «No se pudo conectar» (dirección o puerto equivocados, o un cortafuegos).
 - La configuración (incluida la contraseña) se guarda en este equipo. Desde la línea de comandos, `--broadcast` sale en vivo al abrir la app.
 
+## 5 sexies quater. Micrófono del DJ
+- **🎤 MIC** en la barra superior (o `Ctrl+T`) abre y cierra el micrófono. En la interfaz táctil, el botón 🎤 de arriba hace lo mismo; mantenlo pulsado para ver los ajustes (también en **Más → 🎤 Micrófono**).
+- La primera vez, macOS y Android piden permiso para usar el micrófono.
+- **Talkover**: *Cuando hablo* (lo normal) baja la música en cuanto empiezas a hablar y la regresa suave medio segundo después de callar. *Siempre* la mantiene baja mientras el micrófono esté abierto. Elige cuánto baja: -6, -12, -18 o -24 dB.
+- **Voz**: *Quitar graves* elimina golpes y retumbe (90 Hz); *Quitar ruido* calla el micrófono cuando no hablas; *Compresor* empareja la voz para que se entienda; *Eco de MC*, para animar.
+- **Ganancia**: súbela si la barra *Entrada* casi no se mueve; bájala si *Voz* llega al rojo. **Volumen en la mezcla**: qué tan fuerte queda la voz frente a la música.
+- **Se oye en**: *Bocinas del lugar* y/o *Transmisión y grabación* (video en vivo, radio por internet, radio local y grabación). Si se acopla (pitido) porque el micrófono está frente a las bocinas, quita *Bocinas del lugar*: el público en línea te seguirá oyendo.
+- **Entrada de audio**: la del sistema o la que elijas (micrófono USB, interfaz de audio, entrada de línea).
+
 ## 5 sexies ter. Video en vivo (YouTube, Facebook, Twitch)
 - Pestaña **📹 Video en vivo** (en la interfaz táctil: **Más → 📹 Video en vivo**).
 - **Plataforma**: YouTube, Facebook o Twitch llenan la dirección del servidor; con *Otro (RTMP)* escribe la de tu servidor (Kick, Restream, nginx-rtmp, Owncast…). Si la dirección ya trae la clave al final, deja la clave vacía.
@@ -253,6 +262,7 @@ Próximamente: mapeos listos para los controladores más populares y luces (LED)
 | `Z X C V B N M ,` | Pads 1-8 del sampler |
 | `Ctrl+R` | Iniciar / detener la grabación |
 | `Ctrl+M` | Encender / apagar el Automix |
+| `Ctrl+T` | Abrir/cerrar el micrófono |
 | `Ctrl+K` | Karaoke: siguiente cantante |
 | `Ctrl+Intro` | Automix: mezclar en el siguiente compás |
 

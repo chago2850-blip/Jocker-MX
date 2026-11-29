@@ -6,7 +6,7 @@ import JockerMX
 // «Más»: video, transmisión en vivo, grabación, MIDI, pantalla del público y modo de interfaz.
 Item {
     id: root
-    property int sub: 0          // 0 menú, 1 video, 2 en vivo, 3 radio local, 4 video en vivo
+    property int sub: 0          // 0 menú, 1 video, 2 en vivo, 3 radio local, 4 video en vivo, 5 micrófono
     signal openMidi()
 
     function back() { if (sub !== 0) { sub = 0; return true } return false }
@@ -28,6 +28,8 @@ Item {
                     Layout.minimumHeight: 64
                     fontSize: 17
                 }
+                Tile { text: "🎤  Micrófono"; sub: mic.on ? (mic.talking ? "hablando" : "abierto") : "talkover"
+                       accent: Theme.red; active: mic.on; onClicked: root.sub = 5 }
                 Tile { text: "🎬  Video"; sub: deckA.hasVideo || deckB.hasVideo ? "hay video cargado" : "visuales y efectos"; onClicked: root.sub = 1 }
                 Tile { text: "📡  En vivo"; sub: broadcast.onAir ? broadcast.stateText : "Icecast / SHOUTcast"
                        accent: Theme.red; active: broadcast.onAir; onClicked: root.sub = 2 }
@@ -49,5 +51,6 @@ Item {
         BroadcastPanel {}
         RadioPanel {}
         StreamPanel {}
+        MicPanel {}
     }
 }

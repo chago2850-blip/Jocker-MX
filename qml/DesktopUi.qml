@@ -99,7 +99,7 @@ Item {
             Layout.leftMargin: 14
             spacing: 6
             Repeater {
-                model: ["🎵  Biblioteca", "🥁  Sampler", "🔁  Automix", "🎤  Karaoke", "🎬  Video", "📡  En vivo", "📻  Radio", "📹  Video en vivo"]
+                model: ["🎵  Biblioteca", "🥁  Sampler", "🔁  Automix", "🎤  Karaoke", "🎬  Video", "📡  En vivo", "📻  Radio", "📹  Video en vivo", "🎤  Micrófono"]
                 Rectangle {
                     width: Math.max(108, tabTxt.implicitWidth + 24); height: 26; radius: 6
                     color: bottomTabs.currentIndex === index ? Theme.panel : "transparent"
@@ -116,7 +116,7 @@ Item {
             Layout.fillHeight: true
             Layout.margins: 10
             Layout.topMargin: 4
-            currentIndex: startupPanel === "sampler" ? 1 : (startupPanel === "automix" || startupPanel === "programacion" ? 2 : (startupPanel === "karaoke" ? 3 : (startupPanel === "video" || startupPanel === "camara" ? 4 : (startupPanel === "envivo" ? 5 : (startupPanel === "radio" ? 6 : (startupPanel === "videovivo" ? 7 : 0))))))
+            currentIndex: startupPanel === "sampler" ? 1 : (startupPanel === "automix" || startupPanel === "programacion" ? 2 : (startupPanel === "karaoke" ? 3 : (startupPanel === "video" || startupPanel === "camara" ? 4 : (startupPanel === "envivo" ? 5 : (startupPanel === "radio" ? 6 : (startupPanel === "videovivo" ? 7 : (startupPanel === "mic" ? 8 : 0)))))))
             LibraryPanel {}
             SamplerPanel {}
             AutomixPanel {}
@@ -125,6 +125,7 @@ Item {
             BroadcastPanel {}
             RadioPanel {}
             StreamPanel {}
+            MicPanel {}
         }
     }
     }

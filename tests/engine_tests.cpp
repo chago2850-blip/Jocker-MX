@@ -27,6 +27,8 @@
 #include "app/VisualController.h"
 #include "app/StreamController.h"
 #include "app/CameraController.h"
+#include "app/MicController.h"
+#include "engine/MicChannel.h"
 #include "video/CameraOverlay.h"
 #include "stream/Amf0.h"
 #include "stream/Flv.h"
@@ -2196,6 +2198,133 @@ int main(int argc, char** argv) {
         }
         CHECK(yuyvOk, "cuadros YUYV de cámara web se convierten a color");
 #endif
+    }
+
+    std::printf("\n[26] Micrófono del DJ y talkover\n");
+    {
+        const int msr = 48000;
+        auto feed = [&](jx::MicChannel& m, const std::vector<float>& in, std::vector<float>* outMic, std::vector<float>* outDuck) {
+            std::vector<float> mic(256), duck(256);
+            for (size_t pos = 0; pos + 256 <= in.size(); pos += 256) {
+                m.pushInput(in.data() + pos, 256);
+                m.process(mic.data(), duck.data(), 256);
+                if (outMic) outMic->insert(outMic->end(), mic.begin(), mic.end());
+                if (outDuck) outDuck->insert(outDuck->end(), duck.begin(), duck.end());
+            }
+        };
+        auto tone = [&](double hz, double amp, double secs) {
+            std::vector<float> v(size_t(secs * msr));
+            for (size_t i = 0; i < v.size(); ++i) v[i] = float(amp * std::sin(2 * M_PI * hz * i / msr));
+            return v;
+        };
+        auto rms = [](const std::vector<float>& v, size_t a, size_t b) {
+            double s = 0; b = std::min(b, v.size());
+            for (size_t i = a; i < b; ++i) s += double(v[i]) * v[i];
+            return b > a ? std::sqrt(s / double(b - a)) : 0.0;
+        };
+        {
+            jx::MicChannel m; m.prepare(msr);
+            m.on = true; m.talkover = jx::MicChannel::TalkAuto; m.duckDb = -12; m.gateDb = -80; m.compressor = false;
+            std::vector<float> in = tone(300, 0.3, 1.0), silence(size_t(1.6 * msr), 0.f);
+            in.insert(in.end(), silence.begin(), silence.end());
+            std::vector<float> mic, duck;
+            feed(m, in, &mic, &duck);
+            // la entrada llega con ~10 ms de colchón; buscar cuándo baja la música
+            size_t down = 0; while (down < duck.size() && duck[down] > 0.3f) ++down;
+            const double downMs = down * 1000.0 / msr;
+            const float during = duck[size_t(0.8 * msr)];
+            const float after15 = duck[size_t(2.5 * msr)];
+            const float atHold = duck[size_t(1.3 * msr)];
+            CHECK(downMs < 200 && std::abs(during - 0.251f) < 0.02f && atHold < 0.35f && after15 > 0.85f,
+                  "talkover: la música baja %.0f dB en %.0f ms al hablar, espera al callar y vuelve (%.2f a 1,5 s)",
+                  20 * std::log10(during), downMs, after15);
+            CHECK(rms(mic, size_t(0.3 * msr), size_t(0.8 * msr)) > 0.18 && rms(mic, size_t(1.4 * msr), size_t(2.4 * msr)) < 0.001,
+                  "la voz pasa a la mezcla y el silencio queda en silencio");
+        }
+        {
+            jx::MicChannel m; m.prepare(msr);
+            m.on = true; m.talkover = jx::MicChannel::TalkOff; m.gateDb = -80; m.compressor = false; m.lowCut = true;
+            std::vector<float> lo, hi, duck;
+            feed(m, tone(40, 0.3, 0.6), &lo, &duck);
+            feed(m, tone(1000, 0.3, 0.6), &hi, nullptr);
+            const double rlo = rms(lo, size_t(0.3 * msr), lo.size()), rhi = rms(hi, size_t(0.3 * msr), hi.size());
+            CHECK(rlo < rhi * 0.35 && rhi > 0.19 && *std::min_element(duck.begin(), duck.end()) > 0.999f,
+                  "filtro de graves: 40 Hz baja %.0f dB, 1 kHz pasa; sin talkover la música no se toca", 20 * std::log10(rlo / rhi));
+        }
+        {
+            jx::MicChannel g; g.prepare(msr);
+            g.on = true; g.talkover = jx::MicChannel::TalkOff; g.compressor = false; g.lowCut = false; g.gateDb = -50;
+            std::vector<float> withGate, noGate;
+            feed(g, tone(500, 0.001, 0.8), &withGate, nullptr);   // ruido de fondo a -60 dB
+            g.gateDb = -80;
+            feed(g, tone(500, 0.001, 0.8), &noGate, nullptr);
+            CHECK(rms(withGate, size_t(0.5 * msr), withGate.size()) < 0.00005 && rms(noGate, size_t(0.5 * msr), noGate.size()) > 0.0005,
+                  "quitar ruido: el zumbido de fondo desaparece con la compuerta y se oye sin ella");
+        }
+        {
+            jx::MicChannel c; c.prepare(msr);
+            c.on = true; c.talkover = jx::MicChannel::TalkAlways; c.duckDb = -18; c.gateDb = -80; c.compressor = true;
+            std::vector<float> quiet, loud, duck;
+            feed(c, tone(400, 0.05, 0.6), &quiet, &duck);
+            feed(c, tone(400, 0.8, 0.6), &loud, nullptr);
+            const double rq = rms(quiet, size_t(0.3 * msr), quiet.size()), rl = rms(loud, size_t(0.3 * msr), loud.size());
+            CHECK(rl / rq < 6.0 && std::abs(duck.back() - 0.126f) < 0.02f,
+                  "compresor: 24 dB de diferencia en la entrada quedan en %.1f dB; «siempre» baja la música %.0f dB", 20 * std::log10(rl / rq), 20 * std::log10(duck.back()));
+            c.on = false;
+            std::vector<float> off, duckOff;
+            feed(c, tone(400, 0.5, 2.5), &off, &duckOff);
+            CHECK(rms(off, size_t(0.2 * msr), off.size()) < 0.0001 && duckOff.back() > 0.97f, "micrófono cerrado: nada de voz y la música vuelve");
+        }
+        {
+            // En el motor: voz sólo a la transmisión (no a las bocinas)
+            struct Cap : jx::AudioTap { std::vector<float> d; void push(const float* s, int n) override { d.insert(d.end(), s, s + 2 * n); } };
+            jx::AudioEngine eng(2);
+            eng.prepareOffline(msr);
+            Cap cap;
+            eng.setTap(0, &cap);
+            jx::MicChannel& m = eng.mic();
+            m.on = true; m.gateDb = -80; m.compressor = false; m.toSpeakers = false; m.toStream = true;
+            const auto v = tone(500, 0.3, 0.5);
+            std::vector<float> out(512 * 2), spk;
+            for (size_t pos = 0; pos + 512 <= v.size(); pos += 512) {
+                m.pushInput(v.data() + pos, 512);
+                eng.render(out.data(), 512);
+                spk.insert(spk.end(), out.begin(), out.end());
+            }
+            const double rSpk = rms(spk, spk.size() / 2, spk.size()), rStr = rms(cap.d, cap.d.size() / 2, cap.d.size());
+            m.toSpeakers = true;
+            for (size_t pos = 0; pos + 512 <= v.size(); pos += 512) { m.pushInput(v.data() + pos, 512); eng.render(out.data(), 512); }
+            const double rSpk2 = rms(out, 0, out.size());
+            eng.setTap(0, nullptr);
+            m.on = false;
+            CHECK(rSpk < 0.0005 && rStr > 0.15 && rSpk2 > 0.15, "destinos: sólo a la transmisión (bocinas %.4f, transmisión %.2f) y luego también a las bocinas", rSpk, rStr);
+        }
+        {
+            // Controlador con la voz de prueba en tiempo real
+            qputenv("JX_FAKE_MIC", "1");
+            jx::AudioEngine eng(2);
+            eng.prepareOffline(msr);
+            jx::MicController mc(&eng);
+            mc.setTalkover(1); mc.setGate(true);
+            mc.setOn(true);
+            bool talked = false; double minDuck = 1;
+            std::vector<float> out(480 * 2);
+            QElapsedTimer t; t.start();
+            auto next = std::chrono::steady_clock::now();
+            while (t.elapsed() < 2200) {
+                eng.render(out.data(), 480);
+                talked = talked || mc.talking();
+                minDuck = std::min(minDuck, mc.duck());
+                next += std::chrono::milliseconds(10);
+                std::this_thread::sleep_until(next);
+            }
+            CHECK(mc.capturing() && mc.on() && talked && minDuck < 0.3 && mc.devices().value(0) == "Micrófono de prueba",
+                  "controlador: abre el micrófono de prueba, detecta la voz y baja la música (%.2f)", minDuck);
+            mc.setOn(false);
+            pump(400);
+            CHECK(!mc.on() && !mc.capturing(), "al cerrar el micrófono se libera la entrada");
+            qunsetenv("JX_FAKE_MIC");
+        }
     }
 
     const QByteArray extra = qgetenv("JX_EXTRA_AUDIO");

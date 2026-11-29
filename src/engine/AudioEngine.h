@@ -5,6 +5,7 @@
 #include "Biquad.h"
 #include "Deck.h"
 #include "Effects.h"
+#include "MicChannel.h"
 #include "Recorder.h"
 #include "Sampler.h"
 
@@ -54,6 +55,7 @@ public:
     EffectUnit& effects(int i) { return *m_fx[i]; }
     Sampler& sampler() { return m_sampler; }
     Recorder& recorder() { return m_recorder; }
+    MicChannel& mic() { return m_mic; }
     static constexpr int kTapSlots = 4;   // 0 = transmisión a servidor, 1 = radio local, 2 = visuales, 3 = video en vivo
     void setTap(int slot, AudioTap* t) { m_taps[slot].store(t, std::memory_order_release); }   // nullptr = quitar
 
@@ -91,6 +93,9 @@ private:
     std::vector<float> m_master, m_cue;
     Sampler m_sampler;
     Recorder m_recorder;
+    MicChannel m_mic;
+    std::vector<float> m_micBuf, m_duckBuf, m_stream;
+    float m_limEnv2 = 1.f;
     std::atomic<AudioTap*> m_taps[kTapSlots] = {};
 
     ma_context* m_ctx = nullptr;

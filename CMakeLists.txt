@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(JockerMX VERSION 0.18.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
-set(JOCKER_VERSION_STRING "0.18.0-dev")
+project(JockerMX VERSION 0.19.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
+set(JOCKER_VERSION_STRING "0.19.0-dev")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -166,6 +166,8 @@ qt_add_executable(jocker-mx WIN32 MACOSX_BUNDLE
   src/engine/Effects.h src/engine/Effects.cpp
   src/engine/Sampler.h src/engine/Sampler.cpp
   src/engine/Recorder.h src/engine/Recorder.cpp
+  src/engine/MicChannel.h src/engine/MicChannel.cpp
+  src/engine/MicInput.h src/engine/MicInput.cpp
   src/analysis/Analyzer.h src/analysis/Analyzer.cpp
   src/analysis/KeyDetector.h src/analysis/KeyDetector.cpp src/analysis/Structure.cpp
   src/analysis/PlatformDecoder.h src/analysis/PlatformDecoder.cpp
@@ -206,6 +208,7 @@ qt_add_qml_module(jocker-mx
     src/video/VideoPaint.h src/video/VideoPaint.cpp
     src/video/CameraOverlay.h src/video/CameraOverlay.cpp
     src/app/CameraController.h src/app/CameraController.cpp
+    src/app/MicController.h src/app/MicController.cpp
     src/stream/Amf0.h src/stream/Amf0.cpp
     src/stream/Flv.h src/stream/Flv.cpp
     src/stream/Rtmp.h src/stream/Rtmp.cpp
@@ -237,6 +240,7 @@ qt_add_qml_module(jocker-mx
     qml/RadioPanel.qml
     qml/StreamPanel.qml
     qml/CameraControls.qml
+    qml/MicPanel.qml
     qml/TouchButton.qml
     qml/TouchFader.qml
     qml/nav.js
@@ -320,7 +324,7 @@ if(ANDROID)
     QT_ANDROID_PACKAGE_NAME "org.jockermx.app"
     QT_ANDROID_APP_NAME "Jocker-MX"
     QT_ANDROID_VERSION_NAME "${JOCKER_VERSION_STRING}"
-    QT_ANDROID_VERSION_CODE 7
+    QT_ANDROID_VERSION_CODE 8
     QT_ANDROID_TARGET_SDK_VERSION 34
     QT_ANDROID_MIN_SDK_VERSION 28
     QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/android")
@@ -417,7 +421,7 @@ if(JOCKER_BUILD_TESTS)
   enable_testing()
   add_executable(jx-tests
     tests/engine_tests.cpp
-    src/engine/Deck.cpp src/engine/AudioEngine.cpp src/engine/Effects.cpp src/engine/Sampler.cpp src/engine/Recorder.cpp
+    src/engine/Deck.cpp src/engine/AudioEngine.cpp src/engine/Effects.cpp src/engine/Sampler.cpp src/engine/Recorder.cpp src/engine/MicChannel.cpp src/engine/MicInput.cpp
     src/analysis/Analyzer.cpp src/analysis/KeyDetector.cpp src/analysis/Structure.cpp src/analysis/PlatformDecoder.cpp
     src/karaoke/Cdg.cpp src/karaoke/Lrc.cpp
     src/video/DeckVideo.h src/video/DeckVideo.cpp
@@ -431,6 +435,7 @@ if(JOCKER_BUILD_TESTS)
     src/video/VideoPaint.h src/video/VideoPaint.cpp
     src/video/CameraOverlay.h src/video/CameraOverlay.cpp
     src/app/CameraController.h src/app/CameraController.cpp
+    src/app/MicController.h src/app/MicController.cpp
     src/stream/Amf0.h src/stream/Amf0.cpp
     src/stream/Flv.h src/stream/Flv.cpp
     src/stream/Rtmp.h src/stream/Rtmp.cpp

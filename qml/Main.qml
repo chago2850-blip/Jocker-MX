@@ -41,6 +41,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+R"; onActivated: recorder.toggle() }
     Shortcut { sequence: "Ctrl+M"; onActivated: automix.toggle() }
     Shortcut { sequence: "Ctrl+K"; onActivated: karaoke.startNext() }
+    Shortcut { sequence: "Ctrl+T"; onActivated: mic.toggle() }
     Shortcut { sequences: ["Ctrl+Return", "Ctrl+Enter"]; onActivated: automix.mixNow() }
     Shortcut { sequence: "Shift+Q"; onActivated: deckA.acapella() }
     Shortcut { sequence: "Shift+W"; onActivated: deckA.instrumental() }

@@ -30,6 +30,15 @@ Rectangle {
             color: Qt.rgba(0.33, 0.88, 0.54, 0.15); border.color: Theme.green
             Text { id: rTxt; anchors.centerIn: parent; text: "📻 RADIO · " + radio.listeners; color: Theme.green; font.pixelSize: 11; font.weight: Font.Black }
         }
+        Rectangle {     // Micrófono (clic: abrir/cerrar)
+            Layout.preferredHeight: 28; Layout.preferredWidth: micTxt.implicitWidth + 20
+            radius: 6
+            color: mic.on ? Qt.rgba(1, 0.25, 0.35, 0.15 + (mic.talking ? 0.25 : 0)) : (micMa.containsMouse ? Theme.panel2 : "transparent")
+            border.color: mic.on ? Theme.red : Theme.border
+            Text { id: micTxt; anchors.centerIn: parent; text: mic.on ? (mic.talking ? "🎤 HABLANDO" : "🎤 MIC ABIERTO") : "🎤 MIC"
+                   color: mic.on ? Theme.red : Theme.dim; font.pixelSize: 11; font.weight: Font.Black }
+            MouseArea { id: micMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mic.toggle() }
+        }
         Rectangle {     // Video en vivo (YouTube, Facebook…)
             visible: stream.onAir
             Layout.preferredHeight: 28; Layout.preferredWidth: vTxt.implicitWidth + 20

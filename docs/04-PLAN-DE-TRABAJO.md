@@ -96,6 +96,7 @@ Las fases se solapan; la columna "Meses" indica la ventana principal.
   - ✅ **0.18.0-dev**: cámara web encima del video en vivo y de la pantalla del público (esquina, tamaño, círculo, espejo, pantalla completa).
   - ✅ **0.15.0-dev**: servidor de radio integrado en la red local (MP3 y Opus por HTTP, página para el celular, código QR, varios oyentes).
 - Ableton Link, JACK/PipeWire, micrófono con *talkover*, line-in con análisis en vivo.
+  - ✅ **0.19.0-dev**: micrófono del DJ con talkover automático, filtro de graves, compuerta de ruido, compresor, eco y destinos (bocinas / transmisión).
 - **Jocker Remote** (Android + PWA) y **Pide-MX** (peticiones del público con QR).
 - DMX: OS2L, Art-Net, sACN.
 

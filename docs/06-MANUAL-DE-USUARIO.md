@@ -174,6 +174,20 @@ Necesitas un servidor **Icecast 2** o **SHOUTcast** (propio o contratado con un 
 - Errores típicos: «Usuario o contraseña incorrectos», «El punto de montaje está en uso» (ya hay otra fuente conectada), «No se pudo conectar» (dirección o puerto equivocados, o un cortafuegos).
 - La configuración (incluida la contraseña) se guarda en este equipo. Desde la línea de comandos, `--broadcast` sale en vivo al abrir la app.
 
+## 5 sexies ter. Video en vivo (YouTube, Facebook, Twitch)
+- Pestaña **📹 Video en vivo** (en la interfaz táctil: **Más → 📹 Video en vivo**).
+- **Plataforma**: YouTube, Facebook o Twitch llenan la dirección del servidor; con *Otro (RTMP)* escribe la de tu servidor (Kick, Restream, nginx-rtmp, Owncast…). Si la dirección ya trae la clave al final, deja la clave vacía.
+- **Clave de transmisión**: cópiala de la plataforma (el panel dice dónde está). Se guarda en este equipo.
+  - YouTube: YouTube Studio → Crear → Transmitir en vivo.
+  - Facebook: Video en vivo → Usar clave de transmisión (usa `rtmps://`, conexión cifrada).
+  - Twitch: Panel del creador → Configuración → Transmisión.
+- **Calidad**: 480p, 720p (recomendado) o 1080p, a 24, 30 o 60 cuadros por segundo. Los kbps de video se ajustan solos a lo que recomiendan las plataformas (puedes cambiarlos). Audio AAC de 128 a 256 kbps.
+- **Qué se transmite**: lo mismo que la pantalla del público —karaoke, la mezcla de video (con su efecto), los visuales o la pantalla de espera con tu nombre— más la mezcla final de audio. La canción y tu nombre de DJ salen si están activados en *Video → Visuales*.
+- **📹 TRANSMITIR VIDEO** empieza; en la barra superior aparece **📹 VIDEO EN VIVO**. La vista previa muestra lo que se envía. *Cuadros/s* debe acercarse a la cadencia elegida; si *Saltados* sube, baja la calidad o los kbps (la red o el equipo no dan abasto; el audio nunca se corta).
+- Si se cae internet, se reconecta solo. Si la plataforma rechaza la clave, se detiene y lo dice.
+- **Guardar también una copia** graba lo mismo en un archivo `.flv` en la carpeta de grabaciones (se abre con VLC o cualquier editor de video).
+- Ten en cuenta: YouTube tarda unos segundos en mostrar la señal; en el TV Box, usa 480p.
+
 ## 5 sexies bis. Radio local (por la Wi-Fi, con código QR)
 Para que los asistentes escuchen la mezcla en su celular **sin internet ni servidor**: en una silent disco, en otro salón, en el estacionamiento o simplemente si están lejos de las bocinas.
 1. Abre la pestaña **📻 Radio** (en la interfaz táctil: **⋯ Más → 📻 Radio local**).

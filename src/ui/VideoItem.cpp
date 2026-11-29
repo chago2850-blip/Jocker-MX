@@ -7,19 +7,6 @@
 
 namespace jx {
 
-void drawFitted(QPainter* p, const QImage& img, const QRectF& area, bool fill) {
-    if (img.isNull() || area.isEmpty()) return;
-    const double sx = area.width() / img.width(), sy = area.height() / img.height();
-    const double s = fill ? std::max(sx, sy) : std::min(sx, sy);
-    const QRectF r(area.center().x() - img.width() * s / 2, area.center().y() - img.height() * s / 2,
-                   img.width() * s, img.height() * s);
-    p->save();
-    p->setClipRect(area, Qt::IntersectClip);
-    p->setRenderHint(QPainter::SmoothPixmapTransform, true);
-    p->drawImage(r, img);
-    p->restore();
-}
-
 // ------------------------------------------------------------------ deck
 VideoItem::VideoItem(QQuickItem* parent) : QQuickPaintedItem(parent) { setOpaquePainting(true); }
 
@@ -85,34 +72,6 @@ void VideoMixItem::paint(QPainter* p) {
     p->drawImage(area.topLeft(), applyVideoFx(img, fx, m_vis ? m_vis->beat() : 0.f));
 }
 
-void VideoMixItem::paintMix(QPainter* p, const QRectF& area) {
-    p->fillRect(area, Qt::black);
-    const bool va = m_a && m_a->hasVideo(), vb = m_b && m_b->hasVideo();
-    if (!va && !vb) return;
-    // Si sólo un deck tiene video, se muestra ese (la otra pista es sólo audio).
-    if (va != vb) {
-        drawFitted(p, (va ? m_a : m_b)->video()->image(), area, m_fill);
-        return;
-    }
-    const double w = DeckVideo::mixWeightB(m_xf, m_transition);
-    const QImage& ia = m_a->video()->image();
-    const QImage& ib = m_b->video()->image();
-    if (m_transition == 1) {   // barrido de izquierda a derecha
-        const double split = area.width() * w;
-        p->save();
-        p->setClipRect(QRectF(area.left() + split, area.top(), area.width() - split, area.height()));
-        drawFitted(p, ia, area, m_fill);
-        p->setClipRect(QRectF(area.left(), area.top(), split, area.height()));
-        drawFitted(p, ib, area, m_fill);
-        p->restore();
-        return;
-    }
-    if (w < 1.0) drawFitted(p, ia, area, m_fill);
-    if (w > 0.0) {
-        p->setOpacity(w);
-        drawFitted(p, ib, area, m_fill);
-        p->setOpacity(1.0);
-    }
-}
+void VideoMixItem::paintMix(QPainter* p, const QRectF& area) { paintVideoMix(p, area, m_a, m_b, m_xf, m_transition, m_fill); }
 
 } // namespace jx

@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "app/StreamController.h"
 #include "app/VisualController.h"
 #include "visuals/VisualRenderer.h"
 
 #include <QPointer>
 #include <QQuickPaintedItem>
+#include <QTimer>
 #include <QtQml/qqmlregistration.h>
 
 namespace jx {
@@ -56,6 +58,30 @@ private:
     ViewerLink m_link;
     int m_style = -1, m_effect = -1;
     bool m_overlay = true;
+};
+
+
+
+// Vista previa del programa que sale en el video en vivo (lo enviado, o un ensayo a 10 cps si no se transmite).
+class StreamPreviewItem : public QQuickPaintedItem {
+    Q_OBJECT
+    QML_ELEMENT
+    Q_PROPERTY(jx::StreamController* source READ source WRITE setSource NOTIFY changed)
+public:
+    explicit StreamPreviewItem(QQuickItem* parent = nullptr);
+    StreamController* source() const { return m_src; }
+    void setSource(StreamController* s);
+    void paint(QPainter* p) override;
+signals:
+    void changed();
+protected:
+    void itemChange(ItemChange change, const ItemChangeData& data) override;
+private:
+    void sync();
+    QPointer<StreamController> m_src;
+    QTimer m_timer;
+    QImage m_preview;
+    ViewerLink m_link;
 };
 
 } // namespace jx

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(JockerMX VERSION 0.16.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
-set(JOCKER_VERSION_STRING "0.16.0-dev")
+project(JockerMX VERSION 0.17.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
+set(JOCKER_VERSION_STRING "0.17.0-dev")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -85,6 +85,44 @@ if(NOT MSVC)
 endif()
 set_target_properties(jxshine PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
+# Codificadores para video en vivo (RTMP): H.264 con openh264 (BSD-2, sin ensamblador) y AAC con FAAC (LGPL-2.1+)
+file(GLOB JX_H264_SOURCES
+  third_party/openh264/codec/common/src/*.cpp
+  third_party/openh264/codec/encoder/core/src/*.cpp
+  third_party/openh264/codec/encoder/plus/src/*.cpp
+  third_party/openh264/codec/processing/src/*/*.cpp)
+add_library(jxh264 STATIC ${JX_H264_SOURCES})
+target_include_directories(jxh264 PUBLIC third_party/openh264/codec/api/wels
+  PRIVATE third_party/openh264/codec/common/inc third_party/openh264/codec/encoder/core/inc
+          third_party/openh264/codec/encoder/plus/inc third_party/openh264/codec/processing/interface
+          third_party/openh264/codec/processing/src/common third_party/openh264/codec/processing/src/adaptivequantization
+          third_party/openh264/codec/processing/src/downsample third_party/openh264/codec/processing/src/scrolldetection
+          third_party/openh264/codec/processing/src/vaacalc)
+set_target_properties(jxh264 PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+  target_compile_options(jxh264 PRIVATE /w)
+  target_compile_definitions(jxh264 PRIVATE _CRT_SECURE_NO_WARNINGS)
+else()
+  target_compile_options(jxh264 PRIVATE -w)
+endif()
+find_package(Threads REQUIRED)
+target_link_libraries(jxh264 PUBLIC Threads::Threads)
+
+file(GLOB JX_FAAC_SOURCES third_party/faac/libfaac/*.c)
+add_library(jxfaac STATIC ${JX_FAAC_SOURCES})
+target_include_directories(jxfaac PUBLIC third_party/faac/include PRIVATE third_party/faac third_party/faac/libfaac)
+target_compile_definitions(jxfaac PUBLIC FAACAPI=)
+set_target_properties(jxfaac PROPERTIES POSITION_INDEPENDENT_CODE ON C_STANDARD 11)
+if(MSVC)
+  target_compile_options(jxfaac PRIVATE /FI${CMAKE_CURRENT_SOURCE_DIR}/third_party/faac/config.h /w)
+  target_compile_definitions(jxfaac PRIVATE _CRT_SECURE_NO_WARNINGS _USE_MATH_DEFINES)
+else()
+  target_compile_options(jxfaac PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/faac/config.h -w)
+endif()
+if(UNIX AND NOT APPLE)
+  target_link_libraries(jxfaac PRIVATE m)
+endif()
+
 # Decodificador del sistema para AAC/M4A (AudioToolbox / Media Foundation / FFmpeg)
 add_library(jxplatformdec INTERFACE)
 if(APPLE)
@@ -165,6 +203,13 @@ qt_add_qml_module(jocker-mx
     src/visuals/VisualRenderer.h src/visuals/VisualRenderer.cpp
     src/app/VisualController.h src/app/VisualController.cpp
     src/ui/VisualItem.h src/ui/VisualItem.cpp
+    src/video/VideoPaint.h src/video/VideoPaint.cpp
+    src/stream/Amf0.h src/stream/Amf0.cpp
+    src/stream/Flv.h src/stream/Flv.cpp
+    src/stream/Rtmp.h src/stream/Rtmp.cpp
+    src/stream/MediaEncoders.h src/stream/MediaEncoders.cpp
+    src/stream/VideoStreamer.h src/stream/VideoStreamer.cpp
+    src/app/StreamController.h src/app/StreamController.cpp
     src/control/MidiManager.h src/control/MidiManager.cpp
     src/app/SamplerController.h src/app/SamplerController.cpp
     src/app/RecordingController.h src/app/RecordingController.cpp
@@ -188,6 +233,7 @@ qt_add_qml_module(jocker-mx
     qml/TouchAutomix.qml
     qml/TouchKaraoke.qml
     qml/RadioPanel.qml
+    qml/StreamPanel.qml
     qml/TouchButton.qml
     qml/TouchFader.qml
     qml/nav.js
@@ -244,7 +290,7 @@ if(MSVC)
   target_compile_definitions(jocker-mx PRIVATE _USE_MATH_DEFINES NOMINMAX)
 endif()
 target_link_libraries(jocker-mx PRIVATE
-  Qt6::Core Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Concurrent Qt6::Sql Qt6::Network rubberband miniaudio rtmidi jxplatformdec jxopus jxshine jxqr)
+  Qt6::Core Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Concurrent Qt6::Sql Qt6::Network rubberband miniaudio rtmidi jxplatformdec jxopus jxshine jxqr jxh264 jxfaac)
 
 set_target_properties(jocker-mx PROPERTIES
   OUTPUT_NAME "jocker-mx"
@@ -270,11 +316,16 @@ if(ANDROID)
     QT_ANDROID_PACKAGE_NAME "org.jockermx.app"
     QT_ANDROID_APP_NAME "Jocker-MX"
     QT_ANDROID_VERSION_NAME "${JOCKER_VERSION_STRING}"
-    QT_ANDROID_VERSION_CODE 5
+    QT_ANDROID_VERSION_CODE 6
     QT_ANDROID_TARGET_SDK_VERSION 34
     QT_ANDROID_MIN_SDK_VERSION 28
     QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/android")
   target_link_libraries(jocker-mx PRIVATE Qt6::CorePrivate)
+  # OpenSSL para rtmps:// (Facebook): en Android, Qt sólo tiene ese motor TLS (github.com/KDAB/android_openssl)
+  if(ANDROID_OPENSSL_DIR AND EXISTS "${ANDROID_OPENSSL_DIR}/android_openssl.cmake")
+    include("${ANDROID_OPENSSL_DIR}/android_openssl.cmake")
+    add_android_openssl_libraries(jocker-mx)
+  endif()
 endif()
 
 # --- Instalación y paquetes -------------------------------------------------
@@ -373,6 +424,13 @@ if(JOCKER_BUILD_TESTS)
     src/visuals/Spectrum.h src/visuals/Spectrum.cpp
     src/visuals/VisualRenderer.h src/visuals/VisualRenderer.cpp
     src/app/VisualController.h src/app/VisualController.cpp
+    src/video/VideoPaint.h src/video/VideoPaint.cpp
+    src/stream/Amf0.h src/stream/Amf0.cpp
+    src/stream/Flv.h src/stream/Flv.cpp
+    src/stream/Rtmp.h src/stream/Rtmp.cpp
+    src/stream/MediaEncoders.h src/stream/MediaEncoders.cpp
+    src/stream/VideoStreamer.h src/stream/VideoStreamer.cpp
+    src/app/StreamController.h src/app/StreamController.cpp
     src/library/TagReader.cpp src/library/LibraryDb.cpp
     src/stems/StemModel.cpp src/stems/StemSeparator.cpp src/stems/StemsService.h src/stems/StemsService.cpp
     src/app/DeckController.h src/app/DeckController.cpp
@@ -390,6 +448,6 @@ if(JOCKER_BUILD_TESTS)
   if(MSVC)
     target_compile_definitions(jx-tests PRIVATE _USE_MATH_DEFINES NOMINMAX)
   endif()
-  target_link_libraries(jx-tests PRIVATE jxopus jxshine jxqr Qt6::Quick Qt6::Network Qt6::Core Qt6::Gui Qt6::Qml Qt6::Concurrent Qt6::Sql rubberband miniaudio rtmidi jxplatformdec)
+  target_link_libraries(jx-tests PRIVATE jxopus jxshine jxqr jxh264 jxfaac Qt6::Quick Qt6::Network Qt6::Core Qt6::Gui Qt6::Qml Qt6::Concurrent Qt6::Sql rubberband miniaudio rtmidi jxplatformdec)
   add_test(NAME motor COMMAND jx-tests)
 endif()

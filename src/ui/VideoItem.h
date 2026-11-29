@@ -4,6 +4,7 @@
 
 #include "app/DeckController.h"
 #include "ui/VisualItem.h"
+#include "video/VideoPaint.h"
 
 #include <QPointer>
 #include <QQuickPaintedItem>
@@ -11,8 +12,6 @@
 
 namespace jx {
 
-// Dibuja una imagen ajustada (sin deformar) o recortada para llenar.
-void drawFitted(QPainter* p, const QImage& img, const QRectF& area, bool fill);
 
 // Video de un deck.
 class VideoItem : public QQuickPaintedItem {

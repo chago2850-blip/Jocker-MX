@@ -35,7 +35,10 @@ Jocker-MX se distribuye bajo **GNU General Public License v3.0 o posterior** (`G
 | libopus 1.5.2 (incluido en `third_party/opus`, sólo C genérico) | BSD-3-Clause | Sí | Codificador Opus para la transmisión en vivo (y decodificador en las pruebas) |
 | Shine (incluido en `third_party/shine`) | LGPL-2.0-or-later | Sí | Codificador MP3 de punto fijo para la transmisión en vivo |
 | QR Code generator de Nayuki (incluido en `third_party/qrcodegen`) | MIT | Sí | Código QR de la radio local |
-| Qt Network / Qt Multimedia | LGPL-3.0 | Sí | Conexión con Icecast/SHOUTcast; video y decodificador de respaldo |
+| OpenH264 2.5.0 de Cisco (incluido en `third_party/openh264`, sólo el codificador, sin ensamblador) | BSD-2-Clause | Sí | Video H.264 para el video en vivo (RTMP) |
+| FAAC 2.2 (incluido en `third_party/faac`, sólo libfaac) | LGPL-2.1-or-later | Sí | Audio AAC-LC para el video en vivo (RTMP) |
+| OpenSSL 3 para Android (KDAB/android_openssl, se descarga al compilar el APK) | Apache-2.0 | Sí | TLS para `rtmps://` (Facebook) en Android |
+| Qt Network / Qt Multimedia | LGPL-3.0 | Sí | Conexión con Icecast/SHOUTcast y RTMP/RTMPS; video y decodificador de respaldo |
 | ONNX Runtime | MIT | Sí | Proveedores CUDA/TensorRT usan bibliotecas propietarias de NVIDIA: opcionales, cargadas en tiempo de ejecución, nunca incluidas |
 | llama.cpp / whisper.cpp | MIT | Sí | |
 | Piper TTS | GPL-3.0 | Sí | Verificar licencia de cada voz |
@@ -55,6 +58,8 @@ Jocker-MX se distribuye bajo **GNU General Public License v3.0 o posterior** (`G
 | Mapeos de Mixxx (importación) | GPL-2.0+ | Sí | Conservar créditos |
 | NDI SDK | Propietario | **No** | Sólo como plugin separado opcional, nunca en la distribución principal |
 | Bibliotecas de conectores de streaming propietarias | Propietario | **No** | Sólo APIs HTTP públicas/autorizadas |
+
+> **Nota sobre H.264 y AAC.** Las licencias de OpenH264 y FAAC permiten distribuir su código con Jocker-MX (GPL-3.0-or-later). La licencia de patentes que Cisco paga por H.264 cubre sólo sus binarios oficiales, no el código compilado por terceros; en algunos países el uso comercial de H.264/AAC puede requerir licencias de patentes (MPEG LA / Via LA). Las plataformas de transmisión (YouTube, Facebook, Twitch) exigen estos formatos.
 
 ## 4. Modelos de IA y datos
 - Sólo se distribuyen pesos con licencia compatible (MIT, Apache-2.0, BSD, CC-BY, CC0, GPL). Modelos con cláusulas **no comerciales** (p. ej. CC-BY-NC) **no** se incluyen.

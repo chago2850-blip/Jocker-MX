@@ -21,6 +21,12 @@
 #include "visuals/Spectrum.h"
 #include "visuals/VisualRenderer.h"
 #include "app/VisualController.h"
+#include "app/StreamController.h"
+#include "stream/Amf0.h"
+#include "stream/Flv.h"
+#include "stream/MediaEncoders.h"
+#include "stream/Rtmp.h"
+#include "stream/VideoStreamer.h"
 #include <QImage>
 #include <QPainter>
 #include "miniaudio.h"
@@ -29,6 +35,8 @@
 #include <QTcpSocket>
 #include <QRandomGenerator>
 #include <functional>
+#include <atomic>
+#include <mutex>
 #include <thread>
 #include <chrono>
 #include <memory>
@@ -294,6 +302,122 @@ struct FakeServer {
     }
     quint16 port() const { return server.serverPort(); }
 };
+
+// ---- Servidor RTMP de prueba (bloqueante, en su propio hilo)
+struct RtmpMsg { int type = 0; uint32_t ts = 0; uint32_t msid = 0; QByteArray body; };
+struct FakeRtmpServer {
+    bool rejectKey = false;
+    std::atomic<bool> stop{false}, connected{false};
+    std::atomic<int> port{0};
+    std::mutex mu;
+    std::vector<RtmpMsg> msgs;
+    QString app, tcUrl, publishName;
+    bool gotPong = false, gotUnpublish = false;
+    std::thread th;
+
+    static void be(QByteArray& o, uint32_t v, int n) { for (int i = n - 1; i >= 0; --i) o.append(char((v >> (i * 8)) & 0xff)); }
+    static void send(QTcpSocket& s, int csid, int type, uint32_t msid, const QByteArray& body) {
+        QByteArray o;
+        o.append(char(csid)); be(o, 0, 3); be(o, uint32_t(body.size()), 3); o.append(char(type));
+        for (int i = 0; i < 4; ++i) o.append(char((msid >> (i * 8)) & 0xff));
+        for (int pos = 0; pos < body.size(); pos += 128) {
+            if (pos) o.append(char(0xc0 | csid));
+            o.append(body.mid(pos, 128));
+        }
+        s.write(o);
+        s.waitForBytesWritten(1000);
+    }
+    void start() {
+        th = std::thread([this] {
+            QTcpServer srv;
+            srv.listen(QHostAddress::LocalHost, 0);
+            port = srv.serverPort();
+            while (!stop && !srv.waitForNewConnection(50)) {}
+            if (stop) return;
+            std::unique_ptr<QTcpSocket> s(srv.nextPendingConnection());
+            QByteArray in;
+            auto need = [&](int n) { while (in.size() < n && !stop) { if (s->waitForReadyRead(50)) in += s->readAll(); else if (s->state() != QAbstractSocket::ConnectedState) return false; } return in.size() >= n; };
+            if (!need(1537)) return;
+            QByteArray s012; s012.append(char(3)); s012.append(QByteArray(1536, 7)); s012.append(in.mid(1, 1536));
+            s->write(s012); s->waitForBytesWritten(1000);
+            in.remove(0, 1537);
+            if (!need(1536)) return;
+            in.remove(0, 1536);
+            connected = true;
+            int inChunk = 128;
+            struct St { uint32_t ts = 0, len = 0, msid = 0; int type = 0; QByteArray buf; };
+            QHash<int, St> st;
+            bool pinged = false;
+            while (!stop) {
+                if (s->waitForReadyRead(20)) in += s->readAll();
+                else if (s->state() != QAbstractSocket::ConnectedState) break;
+                for (;;) {   // el cliente sólo usa fmt 0 y 3
+                    if (in.isEmpty()) break;
+                    const int fmt = uint8_t(in[0]) >> 6, cs = uint8_t(in[0]) & 0x3f;
+                    St x = st.value(cs);
+                    int pos = 1;
+                    if (fmt == 0) {
+                        if (in.size() < 12) break;
+                        auto rd = [&](int p, int n) { uint32_t v = 0; for (int i = 0; i < n; ++i) v = v << 8 | uint8_t(in[p + i]); return v; };
+                        x.ts = rd(1, 3); x.len = rd(4, 3); x.type = uint8_t(in[7]);
+                        x.msid = uint32_t(uint8_t(in[8])) | uint32_t(uint8_t(in[9])) << 8;
+                        pos = 12;
+                        if (x.ts == 0xffffff) { if (in.size() < 16) break; x.ts = rd(12, 4); pos = 16; }
+                    }
+                    const int n = std::min(int(x.len) - int(x.buf.size()), inChunk);
+                    if (in.size() < pos + n) break;
+                    x.buf += in.mid(pos, n);
+                    in.remove(0, pos + n);
+                    if (x.buf.size() >= int(x.len)) {
+                        RtmpMsg m{x.type, x.ts, x.msid, x.buf};
+                        x.buf.clear();
+                        if (m.type == 1) inChunk = int(uint8_t(m.body[0]) << 24 | uint8_t(m.body[1]) << 16 | uint8_t(m.body[2]) << 8 | uint8_t(m.body[3]));
+                        if (m.type == 4 && m.body.size() >= 2 && uint8_t(m.body[1]) == 7) { std::lock_guard<std::mutex> l(mu); gotPong = true; }
+                        if (m.type == 20) {
+                            const QVariantList v = jx::amf0::readAll(m.body);
+                            const QString name = v.value(0).toString();
+                            const double tx = v.value(1).toDouble();
+                            QByteArray r;
+                            if (name == "connect") {
+                                { std::lock_guard<std::mutex> l(mu); app = v.value(2).toMap().value("app").toString(); tcUrl = v.value(2).toMap().value("tcUrl").toString(); }
+                                QByteArray win; be(win, 2500000, 4); send(*s, 2, 5, 0, win);
+                                jx::amf0::writeString(r, "_result"); jx::amf0::writeNumber(r, tx);
+                                jx::amf0::writeObject(r, {{"fmsVer", QString("FMS/3,0,1,123")}, {"capabilities", 31.0}});
+                                jx::amf0::writeObject(r, {{"level", QString("status")}, {"code", QString("NetConnection.Connect.Success")},
+                                                          {"description", QString("Connection succeeded. Una descripción bastante larga para pasar de 128 bytes y obligar a partir el mensaje.")}});
+                                send(*s, 3, 20, 0, r);
+                            } else if (name == "createStream") {
+                                jx::amf0::writeString(r, "_result"); jx::amf0::writeNumber(r, tx); jx::amf0::writeNull(r); jx::amf0::writeNumber(r, 1);
+                                send(*s, 3, 20, 0, r);
+                            } else if (name == "publish") {
+                                { std::lock_guard<std::mutex> l(mu); publishName = v.value(3).toString(); }
+                                jx::amf0::writeString(r, "onStatus"); jx::amf0::writeNumber(r, 0); jx::amf0::writeNull(r);
+                                jx::amf0::writeObject(r, {{"level", QString(rejectKey ? "error" : "status")},
+                                                          {"code", QString(rejectKey ? "NetStream.Publish.BadName" : "NetStream.Publish.Start")},
+                                                          {"description", QString(rejectKey ? "Stream key invalid" : "Publishing")}});
+                                send(*s, 5, 20, 1, r);
+                            } else if (name == "FCUnpublish" || name == "deleteStream") {
+                                std::lock_guard<std::mutex> l(mu); gotUnpublish = true;
+                            }
+                        }
+                        if (m.type == 8 || m.type == 9 || m.type == 18) {
+                            std::lock_guard<std::mutex> l(mu);
+                            msgs.push_back(m);
+                            if (!pinged && msgs.size() > 20) {   // ping del servidor: el cliente debe contestar
+                                pinged = true;
+                                QByteArray p; be(p, 6, 2); be(p, 12345, 4); send(*s, 2, 4, 0, p);
+                            }
+                        }
+                    }
+                    st.insert(cs, x);
+                }
+            }
+        });
+        while (port == 0) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    ~FakeRtmpServer() { stop = true; if (th.joinable()) th.join(); }
+};
+
 static void pump(int ms) {
     QElapsedTimer t; t.start();
     while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
@@ -1770,6 +1894,210 @@ int main(int argc, char** argv) {
             CHECK(p0 == src && pz.pixel(0, 0) != src.pixel(0, 0) && std::abs(qRed(pz.pixel(32, 18)) - qRed(src.pixel(32, 18))) <= 8,
                   "pulso: acerca la imagen en el golpe y la deja igual entre golpes");
             CHECK(jx::applyVideoFx(src, 0, 1.f) == src, "sin efecto, la imagen no cambia");
+        }
+    }
+
+    std::printf("\n[24] Video en vivo (RTMP)\n");
+    {
+        // AMF0 de ida y vuelta
+        QByteArray a;
+        jx::amf0::writeString(a, "connect");
+        jx::amf0::writeNumber(a, 1);
+        jx::amf0::writeObject(a, {{"app", QString("live2")}, {"n", 2.5}, {"ok", true}});
+        jx::amf0::writeNull(a);
+        bool aok = false;
+        const QVariantList av = jx::amf0::readAll(a, &aok);
+        CHECK(aok && av.size() == 4 && av[0] == "connect" && av[1].toDouble() == 1 && av[2].toMap().value("app") == "live2"
+              && av[2].toMap().value("n").toDouble() == 2.5 && av[2].toMap().value("ok").toBool() && !av[3].isValid(),
+              "AMF0: cadena, número, objeto y nulo de ida y vuelta");
+
+        // Direcciones de las plataformas
+        QString uerr;
+        const jx::RtmpUrl yt = jx::RtmpUrl::parse("rtmp://a.rtmp.youtube.com/live2", "abcd-1234", &uerr);
+        const jx::RtmpUrl fb = jx::RtmpUrl::parse("rtmps://live-api-s.facebook.com:443/rtmp/", "FB-99?s_bl=1", &uerr);
+        const jx::RtmpUrl one = jx::RtmpUrl::parse("rtmp://localhost:1936/live/miclave", "", &uerr);
+        const jx::RtmpUrl bad = jx::RtmpUrl::parse("http://youtube.com/live", "x", &uerr);
+        CHECK(yt.host == "a.rtmp.youtube.com" && yt.port == 1935 && yt.app == "live2" && yt.tcUrl == "rtmp://a.rtmp.youtube.com/live2" && !yt.tls
+              && fb.tls && fb.port == 443 && fb.app == "rtmp" && fb.stream == "FB-99?s_bl=1" && fb.tcUrl == "rtmps://live-api-s.facebook.com/rtmp"
+              && one.port == 1936 && one.app == "live" && one.stream == "miclave" && bad.host.isEmpty() && uerr.contains("rtmp://"),
+              "direcciones: YouTube, Facebook (rtmps), clave en la URL y una inválida");
+
+        // Conversión de color BT.709 (rango limitado)
+        QImage white(4, 4, QImage::Format_RGB32); white.fill(Qt::white);
+        QImage red(4, 4, QImage::Format_RGB32); red.fill(Qt::red);
+        uint8_t y[16], u[4], v[4];
+        jx::H264Encoder::rgbToI420(white, y, u, v);
+        const bool wOk = y[0] == 235 && u[0] == 128 && v[0] == 128;
+        jx::H264Encoder::rgbToI420(red, y, u, v);
+        CHECK(wOk && std::abs(y[0] - 63) <= 1 && std::abs(v[0] - 240) <= 1 && std::abs(u[0] - 102) <= 1,
+              "RGB → YUV BT.709: blanco (235,128,128), rojo (%d,%d,%d)", y[0], u[0], v[0]);
+
+        // H.264
+        jx::H264Encoder h;
+        jx::H264Encoder::Config hc; hc.width = 320; hc.height = 180; hc.fps = 30; hc.kbps = 600; hc.threads = 1;
+        QString herr;
+        const bool hopen = h.open(hc, &herr);
+        int keys = 0, frames = 0; bool firstKey = false; size_t hbytes = 0;
+        for (int i = 0; i < 70 && hopen; ++i) {
+            QImage im(320, 180, QImage::Format_RGB32);
+            im.fill(QColor::fromHsv((i * 5) % 360, 200, 220));
+            QPainter(&im).fillRect(i * 3 % 300, 40, 40, 40, Qt::white);
+            if (i == 40) h.forceKeyframe();
+            jx::H264Encoder::Frame f;
+            if (h.encode(im, i * 33, f) && !f.empty()) {
+                if (frames == 0) firstKey = f.key;
+                ++frames; keys += f.key;
+                for (auto& n : f.nalus) hbytes += size_t(n.size());
+            }
+        }
+        int sw = 0, shh = 0, prof = 0;
+        CHECK(hopen && frames == 70 && firstKey && keys >= 2 && jx::flv::spsDimensions(h.sps(), &sw, &shh, &prof) && sw == 320 && shh == 180 && prof == 66 && !h.pps().isEmpty(),
+              "H.264: %d cuadros, el primero clave, %d claves (una forzada), SPS %d×%d perfil %d, %.0f kbps", frames, keys, sw, shh, prof, hbytes * 8.0 / (70 / 30.0) / 1000);
+        const QByteArray seq = jx::flv::avcSequenceHeader(h.sps(), h.pps());
+        CHECK(uint8_t(seq[0]) == 0x17 && seq[1] == 0 && seq[5] == 1 && seq[6] == h.sps()[1] && uint8_t(seq[9]) == 0xff && uint8_t(seq[10]) == 0xe1,
+              "FLV: cabecera AVC (AVCDecoderConfigurationRecord)");
+
+        // AAC
+        jx::AacEncoder aac;
+        QString aerr;
+        const bool aopen = aac.open(48000, 128, &aerr);
+        const auto tone = sineStereo(440, 1.0, 48000);
+        size_t abytes = 0, aframes = 0;
+        for (size_t pos = 0; pos + 960 * 2 <= tone.size(); pos += 960 * 2)
+            for (const QByteArray& f : aac.encode(tone.data() + pos, 960)) { abytes += size_t(f.size()); ++aframes; }
+        const QByteArray asc = aac.audioSpecificConfig();
+        const double akbps = aframes ? abytes * 8.0 / (aframes * 1024.0 / 48000) / 1000 : 0;
+        CHECK(aopen && asc.size() == 2 && uint8_t(asc[0]) == 0x11 && uint8_t(asc[1]) == 0x90 && aframes >= 44 && aframes <= 47 && akbps > 60 && akbps < 200,
+              "AAC-LC 48 kHz estéreo: ASC 11 90, %zu tramas en 1 s, %.0f kbps (%s)", aframes, akbps, qPrintable(aerr));
+
+        // Transmisión completa contra un servidor RTMP de prueba
+        auto runStream = [&](FakeRtmpServer& srv, double secs, jx::VideoStreamer& vs, const QString& rec) {
+            jx::VideoStreamer::Config c;
+            c.server = QString("rtmp://127.0.0.1:%1/live").arg(srv.port.load());
+            c.key = "secreta";
+            c.width = 320; c.height = 180; c.fps = 30; c.videoKbps = 600; c.audioKbps = 128; c.threads = 1; c.retrySeconds = 1;
+            c.recordPath = rec;
+            QString err;
+            if (!vs.start(c, 48000, &err)) return err;
+            std::atomic<bool> feed{true};
+            std::thread feeder([&] {   // audio en tiempo real
+                const auto t = sineStereo(440, 0.01, 48000);
+                auto next = std::chrono::steady_clock::now();
+                while (feed) { vs.push(t.data(), 480); next += std::chrono::milliseconds(10); std::this_thread::sleep_until(next); }
+            });
+            QElapsedTimer t; t.start();
+            int i = 0;
+            while (t.elapsed() < secs * 1000) {
+                QImage im(320, 180, QImage::Format_RGB32);
+                im.fill(QColor::fromHsv((i * 7) % 360, 220, 230));
+                vs.submitFrame(im, jx::VideoStreamer::nowMs());
+                ++i;
+                std::this_thread::sleep_for(std::chrono::milliseconds(33));
+            }
+            vs.stop();
+            feed = false;
+            feeder.join();
+            return QString();
+        };
+        {
+            FakeRtmpServer srv;
+            srv.start();
+            jx::VideoStreamer vs;
+            QTemporaryDir td;
+            const QString rec = td.filePath("copia.flv");
+            const QString err = runStream(srv, 3.0, vs, rec);
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            std::lock_guard<std::mutex> l(srv.mu);
+            CHECK(err.isEmpty() && srv.app == "live" && srv.tcUrl == QString("rtmp://127.0.0.1:%1/live").arg(srv.port.load()) && srv.publishName == "secreta",
+                  "RTMP: saludo, connect (app «%s») y publish con la clave", qPrintable(srv.app));
+            int vids = 0, auds = 0, keysR = 0;
+            bool order = !srv.msgs.empty() && srv.msgs[0].type == 18, vHead = false, aHead = false, mono = true, vFirstKey = false;
+            uint32_t lastV = 0, lastA = 0, maxV = 0;
+            int vw = 0, vh = 0;
+            for (const RtmpMsg& m : srv.msgs) {
+                if (m.type == 9) {
+                    if (uint8_t(m.body[1]) == 0) {
+                        vHead = true;
+                        const int sl = uint8_t(m.body[11]) << 8 | uint8_t(m.body[12]);
+                        jx::flv::spsDimensions(m.body.mid(13, sl), &vw, &vh);
+                        continue;
+                    }
+                    if (!vHead) order = false;
+                    if (vids == 0) vFirstKey = uint8_t(m.body[0]) == 0x17;
+                    keysR += uint8_t(m.body[0]) == 0x17;
+                    if (vids && m.ts <= lastV) mono = false;
+                    lastV = m.ts; maxV = std::max(maxV, m.ts); ++vids;
+                } else if (m.type == 8) {
+                    if (uint8_t(m.body[1]) == 0) { aHead = m.body.size() == 4 && uint8_t(m.body[0]) == 0xaf; continue; }
+                    if (!aHead) order = false;
+                    if (auds && m.ts <= lastA) mono = false;
+                    lastA = m.ts; ++auds;
+                }
+            }
+            const QVariantList meta = jx::amf0::readAll(srv.msgs.empty() ? QByteArray() : srv.msgs[0].body);
+            CHECK(order && vHead && aHead && vw == 320 && vh == 180 && vFirstKey && meta.value(2).toMap().value("width").toDouble() == 320,
+                  "metadatos, cabeceras AVC/AAC primero, video %d×%d que empieza en cuadro clave", vw, vh);
+            CHECK(auds >= 125 && auds <= 150 && vids >= 60 && vids <= 95 && mono && keysR >= 2 && std::abs(int(lastA) - int(maxV)) < 300,
+                  "3 s al aire: %d tramas AAC y %d cuadros (%d claves), tiempos crecientes, audio y video a la par (%u / %u ms)",
+                  auds, vids, keysR, lastA, maxV);
+            CHECK(srv.gotPong && srv.gotUnpublish, "contesta el ping del servidor y al detener cierra el flujo (FCUnpublish)");
+            CHECK(vs.framesSent() == vids && vs.bytesSent() > 20000 && vs.state() == jx::VideoStreamer::Off,
+                  "estadísticas: %lld cuadros, %.0f kB enviados", (long long)vs.framesSent(), vs.bytesSent() / 1024.0);
+            QFile f(rec);
+            const QByteArray flvData = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+            int ftags[32] = {}; int pos = 13;
+            while (pos + 11 <= flvData.size()) {
+                const int type = uint8_t(flvData[pos]);
+                const int len = uint8_t(flvData[pos + 1]) << 16 | uint8_t(flvData[pos + 2]) << 8 | uint8_t(flvData[pos + 3]);
+                if (type < 32) ftags[type]++;
+                pos += 11 + len + 4;
+            }
+            CHECK(flvData.startsWith("FLV\x01\x05") && pos == flvData.size() && ftags[18] == 1 && ftags[9] >= vids && ftags[8] >= auds,
+                  "copia local .flv bien formada (%d etiquetas de video, %d de audio)", ftags[9], ftags[8]);
+        }
+        {
+            FakeRtmpServer srv;
+            srv.rejectKey = true;
+            srv.start();
+            jx::VideoStreamer vs;
+            jx::VideoStreamer::Config c;
+            c.server = QString("rtmp://127.0.0.1:%1/live").arg(srv.port.load());
+            c.key = "mala"; c.width = 320; c.height = 180; c.threads = 1;
+            QString err;
+            vs.start(c, 48000, &err);
+            QElapsedTimer t; t.start();
+            while (vs.state() != jx::VideoStreamer::Error && t.elapsed() < 5000) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            CHECK(vs.state() == jx::VideoStreamer::Error && vs.lastError().contains("Clave"), "clave rechazada: «%s»", qPrintable(vs.lastError()));
+            vs.stop();
+        }
+        {
+            jx::VideoStreamer vs;
+            jx::VideoStreamer::Config c;
+            c.server = "rtmp://127.0.0.1:1/live"; c.key = "x"; c.width = 320; c.height = 180; c.threads = 1; c.retrySeconds = 1;
+            QString err;
+            vs.start(c, 48000, &err);
+            QElapsedTimer t; t.start();
+            while (vs.reconnects() < 1 && t.elapsed() < 6000) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            CHECK(vs.state() == jx::VideoStreamer::Retrying && vs.reconnects() >= 1 && vs.lastError().contains("No se pudo conectar"),
+                  "sin servidor: reintenta solo («%s»)", qPrintable(vs.lastError()));
+            vs.stop();
+            CHECK(vs.state() == jx::VideoStreamer::Off, "detener corta los reintentos");
+        }
+        {
+            // Imagen del programa: visuales siempre, con efecto
+            jx::AudioEngine eng(2);
+            eng.prepareOffline(48000);
+            jx::VisualController vcx(&eng, nullptr, nullptr, nullptr);
+            vcx.setMode(1); vcx.setShowTitle(false); vcx.setEffect(int(jx::VideoFx::Caleidoscopio));
+            jx::StreamController sc(&eng, nullptr, nullptr, nullptr, nullptr, &vcx, nullptr);
+            const QImage fr = sc.composeFrame(QSize(320, 180));
+            bool sym = true;
+            for (int yy = 0; yy < 180; yy += 7) for (int xx = 0; xx < 160; xx += 5) if (fr.pixel(xx, yy) != fr.pixel(319 - xx, yy)) sym = false;
+            CHECK(fr.size() == QSize(320, 180) && sym && fr.pixel(160, 90) != qRgb(0, 0, 0),
+                  "la imagen del programa lleva los visuales y el efecto (caleidoscopio)");
+            CHECK(jx::StreamController::defaultServer(0).contains("youtube") && jx::StreamController::defaultServer(1).startsWith("rtmps://")
+                  && jx::StreamController::defaultServer(2).contains("twitch"), "servidores de YouTube, Facebook (rtmps) y Twitch");
+            vcx.setMode(0); vcx.setShowTitle(true); vcx.setEffect(0);
         }
     }
 

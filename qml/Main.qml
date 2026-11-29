@@ -50,6 +50,8 @@ ApplicationWindow {
     Shortcut { sequence: "Right"; onActivated: mixer.crossfader = Math.min(1, mixer.crossfader + 0.1) }
 
     MidiDialog { id: midiDialog }
+    Binding { target: stream; property: "transition"; value: Stage.videoTransition }
+    Binding { target: stream; property: "fill"; value: Stage.videoFill }
     Component.onCompleted: { if (startupPanel === "midi") midiDialog.open(); if (startupAudience) Stage.audienceVisible = true }
 
     background: Rectangle {

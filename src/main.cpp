@@ -11,6 +11,7 @@
 #include "app/UiPrefs.h"
 #include "app/RadioController.h"
 #include "app/VisualController.h"
+#include "app/StreamController.h"
 #include "app/SamplerController.h"
 #include "control/MidiManager.h"
 #include "engine/AudioEngine.h"
@@ -55,7 +56,7 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optShot("screenshot", "Guardar captura de la ventana y salir", "png");
     QCommandLineOption optWait("wait", "Milisegundos antes de la captura", "ms", "2500");
     QCommandLineOption optLib("library", "Carpeta de música para el navegador", "carpeta");
-    QCommandLineOption optPanel("panel", "Abrir un panel al iniciar (midi, sampler, automix, programacion, karaoke, video, envivo, radio)", "nombre");
+    QCommandLineOption optPanel("panel", "Abrir un panel al iniciar (midi, sampler, automix, programacion, karaoke, video, envivo, radio, videovivo)", "nombre");
     QCommandLineOption optQueue("queue", "Agregar un archivo a la cola de Automix (se puede repetir)", "archivo");
     QCommandLineOption optAutomix("automix", "Encender el Automix al iniciar");
     QCommandLineOption optBroadcast("broadcast", "Salir en vivo al iniciar (con la configuración guardada)");
@@ -64,9 +65,14 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optSize("size", "Tamaño de la ventana, p. ej. 800x400 (pruebas)", "AxB");
     QCommandLineOption optVisual("visual", "Estilo de visuales al iniciar (0 espectro, 1 ondas, 2 partículas, 3 túnel, 4 láser)", "n");
     QCommandLineOption optFx("fx", "Efecto de video al iniciar (0 ninguno … 6 pulso)", "n");
+    QCommandLineOption optStream("stream", "Empezar el video en vivo al iniciar (con la configuración guardada)");
+    QCommandLineOption optStreamUrl("stream-url", "Servidor RTMP para el video en vivo (se guarda), p. ej. rtmp://localhost/live", "url");
+    QCommandLineOption optStreamKey("stream-key", "Clave de transmisión (se guarda)", "clave");
+    QCommandLineOption optStreamRecord("stream-record", "Guardar el programa (video + audio) en un .flv, sin servidor", "archivo");
+    QCommandLineOption optStreamQuality("stream-quality", "Calidad del video en vivo: 480, 720 o 1080 (se guarda)", "p");
     QCommandLineOption optAudience("audience", "Abrir la pantalla del público al iniciar (con --screenshot se guarda también como …-publico.png)");
     cli.addOptions({optA, optB, optPlay, optShot, optWait, optLib, optPanel, optQueue, optAutomix, optBroadcast, optUi, optSize, optRadio,
-                    optVisual, optFx, optAudience});
+                    optVisual, optFx, optAudience, optStream, optStreamUrl, optStreamKey, optStreamRecord, optStreamQuality});
     cli.process(app);
 
     const int fontId = QFontDatabase::addApplicationFont(QStringLiteral(":/JockerMX/resources/fonts/Montserrat.ttf"));
@@ -99,6 +105,10 @@ int main(int argc, char* argv[]) {
     jx::VisualController visuals(&engine, &deckA, &deckB, &mixer);
     if (cli.isSet(optVisual)) { visuals.setAutoCycle(false); visuals.setStyle(cli.value(optVisual).toInt()); }
     if (cli.isSet(optFx)) visuals.setEffect(cli.value(optFx).toInt());
+    jx::StreamController stream(&engine, &deckA, &deckB, &mixer, &karaoke, &visuals, &recorder);
+    if (cli.isSet(optStreamUrl)) { stream.setService(3); stream.setServer(cli.value(optStreamUrl)); }
+    if (cli.isSet(optStreamKey)) stream.setStreamKey(cli.value(optStreamKey));
+    if (cli.isSet(optStreamQuality)) { const int q = cli.value(optStreamQuality).toInt(); stream.setQuality(q >= 1080 ? 2 : q >= 720 ? 1 : 0); }
     if (cli.isSet(optQueue)) { automix.clear(); automix.add(cli.values(optQueue)); }
     if (cli.isSet(optLib)) library.setFolder(cli.value(optLib));
     QObject::connect(&deckA, &jx::DeckController::trackLoaded, &library, &jx::LibraryModel::setAnalysis);
@@ -136,6 +146,7 @@ int main(int argc, char* argv[]) {
     qml.rootContext()->setContextProperty(QStringLiteral("uiPrefs"), &ui);
     qml.rootContext()->setContextProperty(QStringLiteral("radio"), &radio);
     qml.rootContext()->setContextProperty(QStringLiteral("visuals"), &visuals);
+    qml.rootContext()->setContextProperty(QStringLiteral("stream"), &stream);
     qml.rootContext()->setContextProperty(QStringLiteral("startupAudience"), cli.isSet(optAudience));
     qml.rootContext()->setContextProperty(QStringLiteral("startupPanel"), cli.value(optPanel));
     qml.rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(JOCKER_VERSION));
@@ -165,6 +176,8 @@ int main(int argc, char* argv[]) {
     if (cli.isSet(optAutomix)) automix.setEnabled(true);
     if (cli.isSet(optBroadcast)) broadcast.start();
     if (cli.isSet(optRadio)) radio.start();
+    if (cli.isSet(optStream)) stream.start();
+    if (cli.isSet(optStreamRecord)) stream.startRecordingOnly(cli.value(optStreamRecord));
     if (cli.isSet(optPlay)) {
         auto startWhenReady = [](jx::DeckController* d) {
             QObject::connect(d, &jx::DeckController::trackChanged, d, [d]() {
@@ -207,6 +220,7 @@ int main(int argc, char* argv[]) {
         });
     }
     const int rc = app.exec();
+    stream.stop();     // cierra el video en vivo (y su copia .flv)
     recorder.stop();   // cierra el WAV y escribe la lista de canciones
     engine.stop();
     return rc;

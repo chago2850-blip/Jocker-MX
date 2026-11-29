@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "VisualItem.h"
 
+#include "app/StreamController.h"
+#include "video/VideoPaint.h"
+
 #include <QPainter>
 
 namespace jx {
@@ -42,6 +45,49 @@ void VisualItem::paint(QPainter* p) {
     }
     p->drawImage(area.topLeft(), applyVideoFx(img, fx, f.beat));
     if (title) VisualRenderer::drawTitle(p, area, m_src->title(), m_src->djName(), f.beat);
+}
+
+// ------------------------------------------------------------------ vista previa del video en vivo
+StreamPreviewItem::StreamPreviewItem(QQuickItem* parent) : QQuickPaintedItem(parent) {
+    setOpaquePainting(true);
+    m_timer.setInterval(100);
+    connect(&m_timer, &QTimer::timeout, this, [this]() {
+        if (!m_src || m_src->onAir()) return;
+        const QSize full = m_src->frameSize();
+        m_preview = m_src->composeFrame(QSize(480, 480 * full.height() / std::max(1, full.width())));
+        update();
+    });
+}
+
+void StreamPreviewItem::setSource(StreamController* s) {
+    if (s == m_src) return;
+    if (m_src) disconnect(m_src, nullptr, this, nullptr);
+    m_src = s;
+    if (m_src) {
+        connect(m_src, &StreamController::frameReady, this, [this]() { update(); });
+        connect(m_src, &StreamController::statusChanged, this, [this]() { sync(); });
+    }
+    sync();
+    emit changed();
+}
+
+void StreamPreviewItem::itemChange(ItemChange change, const ItemChangeData& data) {
+    QQuickPaintedItem::itemChange(change, data);
+    if (change == ItemVisibleHasChanged || change == ItemSceneChange) sync();
+}
+
+void StreamPreviewItem::sync() {
+    const bool rehearse = m_src && isVisible() && !m_src->onAir();
+    if (rehearse && !m_timer.isActive()) m_timer.start();
+    if (!rehearse) m_timer.stop();
+    m_link.sync(m_src ? m_src->visuals() : nullptr, rehearse);
+}
+
+void StreamPreviewItem::paint(QPainter* p) {
+    p->fillRect(boundingRect(), Qt::black);
+    if (!m_src) return;
+    const QImage& img = m_src->onAir() ? m_src->lastFrame() : m_preview;
+    drawFitted(p, img, boundingRect(), false);
 }
 
 } // namespace jx

@@ -54,7 +54,7 @@ public:
     EffectUnit& effects(int i) { return *m_fx[i]; }
     Sampler& sampler() { return m_sampler; }
     Recorder& recorder() { return m_recorder; }
-    static constexpr int kTapSlots = 3;   // 0 = transmisión a servidor, 1 = radio local, 2 = visuales
+    static constexpr int kTapSlots = 4;   // 0 = transmisión a servidor, 1 = radio local, 2 = visuales, 3 = video en vivo
     void setTap(int slot, AudioTap* t) { m_taps[slot].store(t, std::memory_order_release); }   // nullptr = quitar
 
     double sampleRate() const { return m_sr; }

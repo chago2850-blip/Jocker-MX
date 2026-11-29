@@ -30,6 +30,16 @@ Rectangle {
             color: Qt.rgba(0.33, 0.88, 0.54, 0.15); border.color: Theme.green
             Text { id: rTxt; anchors.centerIn: parent; text: "📻 RADIO · " + radio.listeners; color: Theme.green; font.pixelSize: 11; font.weight: Font.Black }
         }
+        Rectangle {     // Video en vivo (YouTube, Facebook…)
+            visible: stream.onAir
+            Layout.preferredHeight: 28; Layout.preferredWidth: vTxt.implicitWidth + 20
+            radius: 6
+            readonly property bool live: stream.state === 2
+            color: live ? Qt.rgba(1, 0.25, 0.35, 0.18) : "transparent"
+            border.color: live ? Theme.red : Theme.gold
+            Text { id: vTxt; anchors.centerIn: parent; text: parent.live ? "📹 VIDEO EN VIVO" : "📹 " + stream.stateText.toUpperCase()
+                   color: parent.live ? Theme.red : Theme.gold; font.pixelSize: 11; font.weight: Font.Black }
+        }
         Rectangle {     // Transmisión en vivo
             visible: broadcast.onAir
             Layout.preferredHeight: 28; Layout.preferredWidth: liveTxt.implicitWidth + 34

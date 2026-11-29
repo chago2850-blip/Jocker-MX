@@ -24,6 +24,10 @@
 #include "requests/RequestServer.h"
 #include "assistant/LyricsFinder.h"
 #include "assistant/Suggester.h"
+#include "engine/Timecode.h"
+#include "engine/DvsInput.h"
+#include "app/DvsController.h"
+#include "control/MidiManager.h"
 #include "karaoke/Midi.h"
 #include "stream/Mp4.h"
 #include "ui/QrItem.h"
@@ -73,6 +77,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QTemporaryDir>
+#include <QUrl>
 #include <cmath>
 #include <cstring>
 #include <cstdio>
@@ -2741,6 +2746,135 @@ int main(int argc, char** argv) {
         CHECK(fin && !ok && msg.startsWith("Sin conexión"), "sin internet avisa: %s", qPrintable(msg));
         CHECK(jx::lyricsCachePath("/solo/lectura/x.mp3").endsWith(".lrc") && jx::lyricsCachePath("/a/x.mp3") != jx::lyricsCachePath("/b/x.mp3"),
               "caché de letras por canción");
+    }
+
+    {
+        std::printf("\n[29] Vinilos de control (DVS) y mapeos de controladores\n");
+        // Señal de timecode sintética: portadora estéreo en cuadratura con modulación de amplitud (como los bits de Serato)
+        auto timecode = [&](double carrier, std::function<double(double)> speedAt, double secs, double amp = 0.4, double noise = 0.0) {
+            const int n = int(secs * sr);
+            std::vector<float> buf(size_t(n) * 4, 0.f);
+            std::mt19937 rng(7);
+            std::normal_distribution<double> g(0.0, 1.0);
+            double ph = 0;
+            for (int i = 0; i < n; ++i) {
+                ph += 2 * M_PI * carrier / sr * speedAt(double(i) / sr);
+                const double am = amp * (1.0 - 0.25 * ((int(ph / (2 * M_PI)) * 2654435761u >> 7) & 1));   // «bits»
+                buf[size_t(i) * 4] = float(am * std::cos(ph) + noise * g(rng));
+                buf[size_t(i) * 4 + 1] = float(am * std::sin(ph) + noise * g(rng));
+            }
+            return buf;
+        };
+        auto decode = [&](jx::TimecodeDecoder& dec, const std::vector<float>& buf) {
+            const int frames = int(buf.size() / 4);
+            for (int off = 0; off < frames; off += 256) dec.process(buf.data() + size_t(off) * 4, std::min(256, frames - off), 4, 0);
+        };
+        struct SCase { double carrier, speed; const char* what; };
+        for (const SCase& c : {SCase{1000, 1.0, "Serato a 33⅓"}, SCase{1000, 1.08, "Serato +8 %"}, SCase{2000, 0.92, "Traktor −8 %"},
+                               SCase{1000, -0.5, "hacia atrás a media velocidad"}, SCase{2000, 3.0, "scratch rápido (×3)"}}) {
+            jx::TimecodeDecoder dec;
+            dec.setup(sr, c.carrier);
+            decode(dec, timecode(c.carrier, [&](double) { return c.speed; }, 0.5, 0.4, 0.01));
+            CHECK(dec.signal() && std::abs(dec.speed() - c.speed) < 0.01 * std::max(1.0, std::abs(c.speed)),
+                  "%s: velocidad %.3f (esperada %.2f)", c.what, dec.speed(), c.speed);
+        }
+        {
+            jx::TimecodeDecoder dec;
+            dec.setup(sr, 1000);
+            decode(dec, timecode(1000, [](double) { return 1.0; }, 0.3));
+            decode(dec, std::vector<float>(size_t(sr * 0.2) * 4, 0.f));
+            CHECK(!dec.signal() && dec.speed() == 0.0, "al levantar la aguja: sin señal y velocidad 0");
+            decode(dec, timecode(1000, [](double) { return 1.0; }, 0.3, 0.005, 0.002));
+            CHECK(!dec.signal(), "el ruido de fondo no cuenta como disco");
+            dec.setSwap(true);
+            decode(dec, timecode(1000, [](double) { return 1.0; }, 0.3));
+            CHECK(dec.signal() && std::abs(dec.speed() + 1.0) < 0.02, "con izquierda/derecha cruzadas va al revés (%.3f); el botón lo corrige", dec.speed());
+            // Respuesta al scratch: de 1 a −1 en un instante
+            jx::TimecodeDecoder fast;
+            fast.setup(sr, 1000);
+            decode(fast, timecode(1000, [](double t) { return t < 0.3 ? 1.0 : -1.0; }, 0.33));
+            CHECK(fast.speed() < -0.8, "sigue el cambio de sentido en 30 ms (%.2f)", fast.speed());
+        }
+
+        // El tocadiscos mueve la pista del deck
+        if (!a.loaded()) { a.load(tmp.filePath("t124.wav")); waitLoaded(a); }
+        if (a.playing()) a.playPause();
+        a.loopExit();
+        a.seekSeconds(20.0);
+        { std::vector<float> o(512 * 2); for (int i = 0; i < 8; ++i) eng.render(o.data(), 512); }   // aplica el salto
+        std::vector<float> scratchOut(512 * 2);
+        auto render = [&](double secs, jx::DvsController& dvs, const std::vector<float>& tc) {
+            const int frames = int(tc.size() / 4);
+            for (int off = 0; off + 512 <= frames; off += 512) {
+                dvs.input().feed(tc.data() + size_t(off) * 4, 512, 4);
+                dvs.tick();
+                eng.render(scratchOut.data(), 512);
+            }
+            (void)secs;
+        };
+        {
+            jx::DvsController dvs(&eng, &a, &b);
+            dvs.setTestMode(true);
+            dvs.setDeckA(true); dvs.setDeckB(true); dvs.setSwapA(false); dvs.setSwapB(false); dvs.setCarrier(0);
+            dvs.setOn(true);
+            CHECK(dvs.running() && dvs.channels() == 4, "DVS encendido (4 canales)");
+            const double p0 = a.positionFrames();
+            render(1.0, dvs, timecode(1000, [](double) { return 1.0; }, 1.0));
+            const double moved = (a.positionFrames() - p0) / sr;
+            CHECK(dvs.signalA() && std::abs(moved - 1.0) < 0.05, "a 33⅓ la pista avanza a velocidad normal (%.3f s en 1 s)", moved);
+            CHECK(!dvs.signalB(), "sin disco en el tocadiscos B, el deck B no se toca");
+            const double p1 = a.positionFrames();
+            render(1.0, dvs, timecode(1000, [](double) { return -0.5; }, 1.0));
+            const double back = (a.positionFrames() - p1) / sr;
+            CHECK(back < -0.4 && back > -0.6, "girando hacia atrás retrocede (%.3f s)", back);
+            const double p2 = a.positionFrames();
+            std::vector<float> lifted(size_t(sr) * 4, 0.f);
+            render(1.0, dvs, lifted);
+            CHECK(std::abs(a.positionFrames() - p2) / sr < 0.05, "al levantar la aguja la pista se queda quieta");
+            dvs.setOn(false);
+            CHECK(!dvs.running(), "DVS apagado devuelve el deck a sus controles");
+        }
+
+        // Mapeos: 14 bits, codificación del plato, luces, plantillas, importar/exportar
+        jx::Mixer mx(&eng, {&a, &b});
+        jx::MidiManager midi({&a, &b}, &mx);
+        midi.clearAll();
+        midi.learn("A.volume");
+        midi.injectMessage(0xB0, 0x13, 64);
+        midi.injectMessage(0xB0, 0x13, 64);
+        midi.injectMessage(0xB0, 0x33, 127);   // LSB
+        CHECK(std::abs(a.volume() - ((64 << 7) | 127) / 16383.0) < 1e-6, "fader de 14 bits (MSB + LSB): %.5f", a.volume());
+        std::vector<std::vector<unsigned char>> leds;
+        midi.setLedSink([&](const std::vector<unsigned char>& m) { leds.push_back(m); });
+        midi.learn("A.keylock");
+        midi.injectMessage(0x90, 0x20, 127);
+        midi.injectMessage(0x80, 0x20, 0);
+        const bool kl = a.keyLock();
+        midi.updateLeds();
+        CHECK(!leds.empty() && leds.back()[0] == 0x90 && leds.back()[1] == 0x20 && leds.back()[2] == (kl ? 127 : 0), "la luz del botón sigue al estado (key lock)");
+        const size_t sent = leds.size();
+        midi.updateLeds();
+        CHECK(leds.size() == sent, "las luces sólo se envían al cambiar");
+        midi.injectMessage(0x90, 0x20, 127);
+        midi.updateLeds();
+        CHECK(leds.size() == sent + 1 && leds.back()[2] == (kl ? 0 : 127), "al pulsar de nuevo la luz cambia");
+        const QString ddj = QStringLiteral(JX_TEST_DATA_DIR "/../../resources/mapeos/ddj-400.json");
+        CHECK(midi.importMapping(ddj) && midi.mappingName().startsWith("Pioneer DJ DDJ-400") && midi.jogEncoding() == 2,
+              "plantilla DDJ-400: %s", qPrintable(midi.mappingName()));
+        CHECK(midi.bindings().value("A.hotcue8").toString().contains("canal 8") && midi.bindings().value("B.play").toString() == "Nota 11 · canal 2",
+              "pads y botones de la plantilla");
+        midi.injectMessage(0xB6, 0x1F, 0);
+        CHECK(mx.crossfader() == -1.0, "crossfader de la plantilla");
+        const QString exported = tmp.filePath("mi-mapeo");
+        CHECK(midi.exportMapping(QUrl::fromLocalFile(exported).toString()) && QFile::exists(exported + ".json"), "exportar el mapeo para compartirlo");
+        midi.clearAll();
+        CHECK(midi.importMapping(exported + ".json") && midi.bindings().size() > 20, "importar un mapeo compartido");
+        QFile junk(tmp.filePath("otro.json"));
+        junk.open(QIODevice::WriteOnly); junk.write("{\"hola\":1}"); junk.close();
+        CHECK(!midi.importMapping(tmp.filePath("otro.json")), "rechaza archivos que no son mapeos");
+        const QString pads = QStringLiteral(JX_TEST_DATA_DIR "/../../resources/mapeos/teclado-pads.json");
+        CHECK(midi.importMapping(pads) && midi.bindings().value("sampler1").toString().contains("Nota 36"), "plantilla de pads genéricos");
+        midi.clearAll();
     }
 
     const QByteArray extra = qgetenv("JX_EXTRA_AUDIO");

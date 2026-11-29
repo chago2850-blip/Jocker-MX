@@ -12,6 +12,7 @@
 #include "app/RadioController.h"
 #include "app/RequestsController.h"
 #include "app/AssistantController.h"
+#include "app/DvsController.h"
 #include "app/VisualController.h"
 #include "app/StreamController.h"
 #include "app/CameraController.h"
@@ -60,7 +61,7 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optShot("screenshot", "Guardar captura de la ventana y salir", "png");
     QCommandLineOption optWait("wait", "Milisegundos antes de la captura", "ms", "2500");
     QCommandLineOption optLib("library", "Carpeta de música para el navegador", "carpeta");
-    QCommandLineOption optPanel("panel", "Abrir un panel al iniciar (midi, sampler, automix, programacion, karaoke, video, camara, envivo, radio, videovivo, mic, pide, asistente)", "nombre");
+    QCommandLineOption optPanel("panel", "Abrir un panel al iniciar (midi, sampler, automix, programacion, karaoke, video, camara, envivo, radio, videovivo, mic, pide, asistente, dvs)", "nombre");
     QCommandLineOption optQueue("queue", "Agregar un archivo a la cola de Automix (se puede repetir)", "archivo");
     QCommandLineOption optAutomix("automix", "Encender el Automix al iniciar");
     QCommandLineOption optBroadcast("broadcast", "Salir en vivo al iniciar (con la configuración guardada)");
@@ -76,11 +77,12 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optStreamKey("stream-key", "Clave de transmisión (se guarda)", "clave");
     QCommandLineOption optStreamRecord("stream-record", "Guardar el programa (video + audio) en un .flv, sin servidor", "archivo");
     QCommandLineOption optStreamQuality("stream-quality", "Calidad del video en vivo: 480, 720 o 1080 (se guarda)", "p");
+    QCommandLineOption optDvs("dvs", "Encender los vinilos de control (DVS) al iniciar (JX_FAKE_DVS=1: tocadiscos de prueba)");
     QCommandLineOption optMic("mic", "Abrir el micrófono al iniciar (JX_FAKE_MIC=1: voz de prueba)");
     QCommandLineOption optCamera("camera", "Encender la cámara web al iniciar (JX_FAKE_CAMERA=1: cámara de prueba)");
     QCommandLineOption optAudience("audience", "Abrir la pantalla del público al iniciar (con --screenshot se guarda también como …-publico.png)");
     cli.addOptions({optA, optB, optPlay, optShot, optWait, optLib, optPanel, optQueue, optAutomix, optBroadcast, optUi, optSize, optRadio,
-                    optVisual, optFx, optAudience, optStream, optStreamUrl, optStreamKey, optStreamRecord, optStreamQuality, optCamera, optMic, optRequests});
+                    optVisual, optFx, optAudience, optStream, optStreamUrl, optStreamKey, optStreamRecord, optStreamQuality, optCamera, optMic, optRequests, optDvs});
     cli.process(app);
 
     const int fontId = QFontDatabase::addApplicationFont(QStringLiteral(":/JockerMX/resources/fonts/Montserrat.ttf"));
@@ -118,6 +120,7 @@ int main(int argc, char* argv[]) {
     jx::StreamController stream(&engine, &deckA, &deckB, &mixer, &karaoke, &visuals, &recorder);
     jx::CameraController camera;
     jx::MicController mic(&engine);
+    jx::DvsController dvs(&engine, &deckA, &deckB);
     stream.setCamera(&camera);
     if (cli.isSet(optStreamUrl)) { stream.setService(3); stream.setServer(cli.value(optStreamUrl)); }
     if (cli.isSet(optStreamKey)) stream.setStreamKey(cli.value(optStreamKey));
@@ -164,6 +167,7 @@ int main(int argc, char* argv[]) {
     qml.rootContext()->setContextProperty(QStringLiteral("stream"), &stream);
     qml.rootContext()->setContextProperty(QStringLiteral("camera"), &camera);
     qml.rootContext()->setContextProperty(QStringLiteral("mic"), &mic);
+    qml.rootContext()->setContextProperty(QStringLiteral("dvs"), &dvs);
     qml.rootContext()->setContextProperty(QStringLiteral("startupAudience"), cli.isSet(optAudience));
     qml.rootContext()->setContextProperty(QStringLiteral("startupPanel"), cli.value(optPanel));
     qml.rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(JOCKER_VERSION));
@@ -196,6 +200,7 @@ int main(int argc, char* argv[]) {
     if (cli.isSet(optRequests)) requests.start();
     if (cli.isSet(optCamera)) camera.setEnabled(true);
     if (cli.isSet(optMic)) mic.setOn(true);
+    if (cli.isSet(optDvs)) dvs.setOn(true);
     if (cli.isSet(optStream)) stream.start();
     if (cli.isSet(optStreamRecord)) stream.startRecordingOnly(cli.value(optStreamRecord));
     if (cli.isSet(optPlay)) {

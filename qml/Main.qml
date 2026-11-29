@@ -53,7 +53,7 @@ ApplicationWindow {
     MidiDialog { id: midiDialog }
     Binding { target: stream; property: "transition"; value: Stage.videoTransition }
     Binding { target: stream; property: "fill"; value: Stage.videoFill }
-    Component.onCompleted: { if (startupPanel === "midi") midiDialog.open(); if (startupAudience) Stage.audienceVisible = true }
+    Component.onCompleted: { if (startupPanel === "midi") midiDialog.open(); if (startupPanel === "dvs") { midiDialog.tab = 1; midiDialog.open() } if (startupAudience) Stage.audienceVisible = true }
 
     background: Rectangle {
         gradient: Gradient {

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(JockerMX VERSION 0.23.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
-set(JOCKER_VERSION_STRING "0.23.0-dev")
+project(JockerMX VERSION 0.24.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
+set(JOCKER_VERSION_STRING "0.24.0-dev")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -168,6 +168,8 @@ qt_add_executable(jocker-mx WIN32 MACOSX_BUNDLE
   src/engine/Recorder.h src/engine/Recorder.cpp
   src/engine/MicChannel.h src/engine/MicChannel.cpp
   src/engine/MicInput.h src/engine/MicInput.cpp
+  src/engine/Timecode.h src/engine/Timecode.cpp
+  src/engine/DvsInput.h src/engine/DvsInput.cpp
   src/analysis/Analyzer.h src/analysis/Analyzer.cpp
   src/analysis/KeyDetector.h src/analysis/KeyDetector.cpp src/analysis/Structure.cpp
   src/analysis/PlatformDecoder.h src/analysis/PlatformDecoder.cpp
@@ -206,6 +208,7 @@ qt_add_qml_module(jocker-mx
     src/assistant/Suggester.h src/assistant/Suggester.cpp
     src/assistant/LyricsFinder.h src/assistant/LyricsFinder.cpp
     src/app/AssistantController.h src/app/AssistantController.cpp
+    src/app/DvsController.h src/app/DvsController.cpp
     src/ui/QrItem.h src/ui/QrItem.cpp
     src/visuals/Spectrum.h src/visuals/Spectrum.cpp
     src/visuals/VisualRenderer.h src/visuals/VisualRenderer.cpp
@@ -247,6 +250,7 @@ qt_add_qml_module(jocker-mx
     qml/RadioPanel.qml
     qml/RequestsPanel.qml
     qml/AssistantPanel.qml
+    qml/DvsPanel.qml
     qml/StreamPanel.qml
     qml/CameraControls.qml
     qml/MicPanel.qml
@@ -276,6 +280,8 @@ qt_add_qml_module(jocker-mx
     resources/icon-256.png
     resources/logo-3d-256.png
     resources/fonts/Montserrat.ttf
+    resources/mapeos/ddj-400.json
+    resources/mapeos/teclado-pads.json
 )
 # Rutas de recursos resultantes: qrc:/JockerMX/qml/... y qrc:/JockerMX/resources/...
 
@@ -431,6 +437,7 @@ if(JOCKER_BUILD_TESTS)
   add_executable(jx-tests
     tests/engine_tests.cpp
     src/engine/Deck.cpp src/engine/AudioEngine.cpp src/engine/Effects.cpp src/engine/Sampler.cpp src/engine/Recorder.cpp src/engine/MicChannel.cpp src/engine/MicInput.cpp
+    src/engine/Timecode.cpp src/engine/DvsInput.cpp src/app/DvsController.h src/app/DvsController.cpp
     src/analysis/Analyzer.cpp src/analysis/KeyDetector.cpp src/analysis/Structure.cpp src/analysis/PlatformDecoder.cpp
     src/karaoke/Cdg.cpp src/karaoke/Lrc.cpp src/karaoke/Midi.cpp
     src/video/DeckVideo.h src/video/DeckVideo.cpp

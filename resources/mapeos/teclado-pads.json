@@ -1,0 +1,226 @@
+{
+ "format": "jocker-mx-midi",
+ "version": 1,
+ "name": "Teclado o pads MIDI genéricos",
+ "ticksPerTurn": 400,
+ "jogEncoding": "auto",
+ "ledFeedback": true,
+ "bindings": [
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 36,
+   "action": "sampler1"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 37,
+   "action": "sampler2"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 38,
+   "action": "sampler3"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 39,
+   "action": "sampler4"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 40,
+   "action": "sampler5"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 41,
+   "action": "sampler6"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 42,
+   "action": "sampler7"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 43,
+   "action": "sampler8"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 44,
+   "action": "A.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 45,
+   "action": "A.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 46,
+   "action": "A.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 47,
+   "action": "A.hotcue4"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 48,
+   "action": "B.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 49,
+   "action": "B.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 50,
+   "action": "B.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 51,
+   "action": "B.hotcue4"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 7,
+   "action": "master"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 1,
+   "action": "xfader"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 36,
+   "action": "sampler1"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 37,
+   "action": "sampler2"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 38,
+   "action": "sampler3"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 39,
+   "action": "sampler4"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 40,
+   "action": "sampler5"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 41,
+   "action": "sampler6"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 42,
+   "action": "sampler7"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 43,
+   "action": "sampler8"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 44,
+   "action": "A.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 45,
+   "action": "A.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 46,
+   "action": "A.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 47,
+   "action": "A.hotcue4"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 48,
+   "action": "B.hotcue1"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 49,
+   "action": "B.hotcue2"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 50,
+   "action": "B.hotcue3"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 51,
+   "action": "B.hotcue4"
+  },
+  {
+   "type": "cc",
+   "channel": 10,
+   "number": 7,
+   "action": "master"
+  },
+  {
+   "type": "cc",
+   "channel": 10,
+   "number": 1,
+   "action": "xfader"
+  }
+ ]
+}

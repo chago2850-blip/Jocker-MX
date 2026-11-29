@@ -13,11 +13,14 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QUrl>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
 #include <QDebug>
+#include <algorithm>
 #include <cmath>
 
 namespace jx {
@@ -70,9 +73,18 @@ MidiManager::MidiManager(QList<DeckController*> decks, Mixer* mixer, SamplerCont
     m_jogTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_jogTimer, &QTimer::timeout, this, &MidiManager::jogTick);
     m_jogTimer.start();
+    m_ledTimer.setInterval(80);
+    connect(&m_ledTimer, &QTimer::timeout, this, &MidiManager::updateLeds);
+    m_ledTimer.start();
 }
 
 MidiManager::~MidiManager() {
+    // Apagar las luces al salir
+    for (auto it = m_ledSent.begin(); it != m_ledSent.end(); ++it) {
+        if (it.value() <= 0) continue;
+        const std::vector<unsigned char> off{static_cast<unsigned char>(0x90 | ((it.key() >> 8) & 0x0F)), static_cast<unsigned char>(it.key() & 0x7F), 0};
+        for (auto& o : m_outputs) { try { o->sendMessage(&off); } catch (...) {} }
+    }
     for (auto& i : m_inputs) {
         try { i->in->closePort(); } catch (...) {}
     }
@@ -122,7 +134,33 @@ void MidiManager::refreshDevices() {
         }
     }
     m_deviceNames = names;
+    openOutputs(names);
     emit devicesChanged();
+}
+
+void MidiManager::openOutputs(const QStringList& inputs) {
+    for (auto& o : m_outputs) { try { o->closePort(); } catch (...) {} }
+    m_outputs.clear();
+    m_ledSent.clear();
+    try {
+        RtMidiOut probe;
+        const unsigned n = probe.getPortCount();
+        for (unsigned p = 0; p < n; ++p) {
+            const QString name = QString::fromStdString(probe.getPortName(p));
+            if (name.contains("Through", Qt::CaseInsensitive) || name.contains("Jocker-MX")) continue;
+            // Salida del mismo equipo que una entrada (los nombres coinciden hasta el número de puerto)
+            const QString base = name.section(':', 0, 0).trimmed();
+            const bool match = std::any_of(inputs.begin(), inputs.end(), [&](const QString& in) {
+                return in.section(':', 0, 0).trimmed().compare(base, Qt::CaseInsensitive) == 0;
+            });
+            if (!match) continue;
+            auto out = std::make_unique<RtMidiOut>();
+            out->openPort(p, "Jocker-MX luces");
+            m_outputs.push_back(std::move(out));
+        }
+    } catch (const std::exception& e) {
+        qInfo() << "Salida MIDI no disponible:" << e.what();
+    }
 }
 
 QVariantList MidiManager::actions() const {
@@ -212,13 +250,23 @@ void MidiManager::handle(const std::vector<unsigned char>& msg) {
         emit learningChanged();
         return;
     }
-    const auto it = m_map.find(key);
-    if (it == m_map.end()) return;
-    dispatch(it.value(), type, d2, (d2 << 7) | d1, pressed);
+    if (type == 0xB0 && number < 32) m_msb[ch][number] = static_cast<unsigned char>(d2);
+    auto it = m_map.find(key);
+    if (it == m_map.end()) {
+        // CC de 14 bits: el LSB (32-63) afina el control asignado al MSB (0-31)
+        if (type == 0xB0 && number >= 32 && number < 64) {
+            const auto msb = m_map.find(keyOf(0xB0, ch, number - 32));
+            if (msb != m_map.end() && !msb.value().endsWith(".jog"))
+                dispatch(msb.value(), type, m_msb[ch][number - 32], ((m_msb[ch][number - 32] << 7) | d2) / 16383.0, pressed);
+        }
+        return;
+    }
+    const double v = type == 0xE0 ? ((d2 << 7) | d1) / 16383.0 : d2 / 127.0;
+    dispatch(it.value(), type, d2, v, pressed);
 }
 
-void MidiManager::dispatch(const QString& action, int type, int value, int value14, bool pressed) {
-    const double v = type == 0xE0 ? value14 / 16383.0 : value / 127.0;
+void MidiManager::dispatch(const QString& action, int type, int value, double v, bool pressed) {
+    Q_UNUSED(type);
     const int dot = action.indexOf('.');
     if (dot < 0) {
         if (action == "xfader") m_mixer->setCrossfader(centered(v));
@@ -243,7 +291,7 @@ void MidiManager::dispatch(const QString& action, int type, int value, int value
 
     if (a == "jog") {
         int delta = value < 64 ? value : value - 128;               // complemento a dos
-        if (value >= 57 && value <= 71) delta = value - 64;         // codificación centrada en 64
+        if (m_jogEncoding == 2 || (m_jogEncoding == 0 && value >= 57 && value <= 71)) delta = value - 64;   // centrada en 64
         m_jog[di].accum += delta;
         return;
     }
@@ -312,6 +360,123 @@ void MidiManager::jogTick() {
     }
 }
 
+void MidiManager::setJogEncoding(int e) {
+    e = std::clamp(e, 0, 2);
+    if (e == m_jogEncoding) return;
+    m_jogEncoding = e;
+    saveMapping();
+    emit settingsChanged();
+}
+
+void MidiManager::setLedFeedback(bool v) {
+    if (v == m_led) return;
+    m_led = v;
+    if (!v) {   // apagar lo que estaba encendido
+        for (auto it = m_ledSent.begin(); it != m_ledSent.end(); ++it) it.value() = it.value() > 0 ? -2 : it.value();
+        updateLeds();
+    }
+    saveMapping();
+    emit settingsChanged();
+}
+
+namespace {
+struct PresetDef { const char* id; const char* name; const char* match; };
+const PresetDef kPresets[] = {
+    {"ddj-400", "Pioneer DJ DDJ-400 (beta)", "DDJ-400"},
+    {"teclado-pads", "Teclado o pads MIDI genéricos (notas 36-51)", ""},
+};
+QString localPath(const QString& fileOrUrl) {
+    const QUrl u(fileOrUrl);
+    return u.isLocalFile() ? u.toLocalFile() : fileOrUrl;
+}
+} // namespace
+
+QVariantList MidiManager::presets() const {
+    QVariantList out;
+    for (const PresetDef& p : kPresets)
+        out << QVariantMap{{"id", QString::fromLatin1(p.id)}, {"name", QString::fromUtf8(p.name)}};
+    return out;
+}
+
+QString MidiManager::suggestedPreset() const {
+    for (const PresetDef& p : kPresets) {
+        if (!*p.match) continue;
+        for (const QString& d : m_deviceNames)
+            if (d.contains(QLatin1String(p.match), Qt::CaseInsensitive)) return QString::fromLatin1(p.id);
+    }
+    return {};
+}
+
+bool MidiManager::loadPreset(const QString& id) {
+    if (!loadMapping(QStringLiteral(":/JockerMX/resources/mapeos/%1.json").arg(id))) return false;
+    saveMapping();
+    return true;
+}
+
+bool MidiManager::importMapping(const QString& fileOrUrl) {
+    const QString path = localPath(fileOrUrl);
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return false;
+    const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+    if (root.value("format").toString() != "jocker-mx-midi") return false;
+    f.close();
+    if (!loadMapping(path)) return false;
+    if (m_mappingName.isEmpty()) m_mappingName = QFileInfo(path).completeBaseName();
+    saveMapping();
+    emit bindingsChanged();
+    return true;
+}
+
+bool MidiManager::exportMapping(const QString& fileOrUrl) const {
+    QString path = localPath(fileOrUrl);
+    if (!path.endsWith(".json", Qt::CaseInsensitive)) path += ".json";
+    return saveMapping(path);
+}
+
+int MidiManager::ledState(const QString& action) const {
+    const int dot = action.indexOf('.');
+    if (dot < 0) {
+        if (action == "rec") return m_recorder && m_recorder->recording() ? 1 : 0;
+        if (action == "automix") return m_automix && m_automix->enabled() ? 1 : 0;
+        return -1;
+    }
+    const int di = action.at(0).unicode() - 'A';
+    if (di < 0 || di >= m_decks.size()) return -1;
+    const DeckController* d = m_decks[di];
+    const QString a = action.mid(dot + 1);
+    if (a == "play") return d->playing() ? 1 : 0;
+    if (a == "cue") return d->loaded() && !d->playing() ? 1 : 0;
+    if (a == "synclock" || a == "sync") return d->syncLock() ? 1 : 0;
+    if (a == "keylock") return d->keyLock() ? 1 : 0;
+    if (a == "quantize") return d->quantize() ? 1 : 0;
+    if (a == "pfl") return d->pfl() ? 1 : 0;
+    if (a.startsWith("hotcue")) return d->hotCues().value(a.mid(6).toInt() - 1).toDouble() >= 0 ? 1 : 0;
+    if (a.startsWith("loop") && a.mid(4).toInt() > 0)
+        return d->loopActive() && std::abs(d->loopBeats() - a.mid(4).toInt()) < 1e-6 ? 1 : 0;
+    if (a == "loopexit") return d->loopActive() ? 1 : 0;
+    if (a.startsWith("fx") && a.mid(2).toInt() > 0) return d->fxType() == a.mid(2).toInt() ? 1 : 0;
+    if (a.startsWith("stem") && a.mid(4).toInt() > 0) return d->stemOn().value(a.mid(4).toInt() - 1).toBool() ? 1 : 0;
+    return -1;
+}
+
+void MidiManager::updateLeds() {
+    if (m_outputs.empty() && !m_ledSink) return;
+    for (auto it = m_map.begin(); it != m_map.end(); ++it) {
+        const int type = (it.key() >> 16) & 0xFF;
+        if (type != 0x90) continue;   // las luces van en los botones (notas)
+        const int prev = m_ledSent.value(it.key(), -1);
+        int st = m_led ? ledState(it.value()) : (prev == -2 ? 0 : -1);
+        if (st < 0) continue;
+        const int val = st ? 127 : 0;
+        if (prev == val) continue;
+        m_ledSent.insert(it.key(), val);
+        const std::vector<unsigned char> msg{static_cast<unsigned char>(0x90 | ((it.key() >> 8) & 0x0F)),
+                                             static_cast<unsigned char>(it.key() & 0x7F), static_cast<unsigned char>(val)};
+        if (m_ledSink) m_ledSink(msg);
+        for (auto& o : m_outputs) { try { o->sendMessage(&msg); } catch (...) {} }
+    }
+}
+
 bool MidiManager::loadMapping(const QString& file) {
     QFile f(file.isEmpty() ? mappingFile() : file);
     if (!f.open(QIODevice::ReadOnly)) return false;
@@ -325,7 +490,13 @@ bool MidiManager::loadMapping(const QString& file) {
         m_map.insert(keyOf(type, o.value("channel").toInt() - 1, o.value("number").toInt()), o.value("action").toString());
     }
     m_ticksPerTurn = root.value("ticksPerTurn").toInt(400);
+    const QString enc = root.value("jogEncoding").toString();
+    m_jogEncoding = enc == "twos" ? 1 : enc == "centered64" ? 2 : 0;
+    m_led = root.value("ledFeedback").toBool(true);
+    m_mappingName = root.value("name").toString();
+    m_ledSent.clear();
     emit bindingsChanged();
+    emit settingsChanged();
     return true;
 }
 
@@ -338,7 +509,10 @@ bool MidiManager::saveMapping(const QString& file) const {
                                {"number", it.key() & 0xFF},
                                {"action", it.value()}});
     }
-    QJsonObject root{{"format", "jocker-mx-midi"}, {"version", 1}, {"ticksPerTurn", m_ticksPerTurn}, {"bindings", arr}};
+    QJsonObject root{{"format", "jocker-mx-midi"}, {"version", 1}, {"ticksPerTurn", m_ticksPerTurn}, {"bindings", arr},
+                     {"jogEncoding", m_jogEncoding == 1 ? "twos" : m_jogEncoding == 2 ? "centered64" : "auto"},
+                     {"ledFeedback", m_led}};
+    if (!m_mappingName.isEmpty()) root.insert("name", m_mappingName);
     QFile f(file.isEmpty() ? mappingFile() : file);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
     f.write(QJsonDocument(root).toJson());

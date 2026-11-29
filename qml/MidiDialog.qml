@@ -3,6 +3,7 @@ import QtQuick
 import JockerMX
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs
 
 // Ajustes de controladores MIDI: dispositivos, MIDI learn por acción y sensibilidad del plato.
 Popup {
@@ -14,6 +15,12 @@ Popup {
     height: Math.min(parent ? parent.height - 80 : 700, 720)
     padding: 0
     onClosed: midi.cancelLearn()
+    property int tab: 0     // 0 MIDI, 1 DVS
+
+    FileDialog { id: importDialog; title: "Importar mapeo MIDI"; nameFilters: ["Mapeo de Jocker-MX (*.json)"]
+                 onAccepted: midi.importMapping(selectedFile.toString()) }
+    FileDialog { id: exportDialog; title: "Exportar mapeo MIDI"; fileMode: FileDialog.SaveFile; nameFilters: ["Mapeo de Jocker-MX (*.json)"]
+                 onAccepted: midi.exportMapping(selectedFile.toString()) }
 
     background: Rectangle { color: Theme.panel; radius: 14; border.color: Theme.gold; border.width: 1 }
     Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.6) }
@@ -25,11 +32,20 @@ Popup {
 
         RowLayout {
             Layout.fillWidth: true
-            Text { text: "🎛  Controladores MIDI"; color: Theme.text; font.pixelSize: 20; font.weight: Font.Bold }
+            Text { text: "🎛  Controladores"; color: Theme.text; font.pixelSize: 20; font.weight: Font.Bold }
+            Item { width: 16 }
+            JxButton { text: "MIDI"; Layout.preferredWidth: 90; active: root.tab === 0; accent: Theme.gold; onClicked: root.tab = 0 }
+            JxButton { text: "💿 VINILOS DE CONTROL (DVS)"; Layout.preferredWidth: 220; active: root.tab === 1; accent: Theme.cyan; onClicked: root.tab = 1 }
             Item { Layout.fillWidth: true }
             JxButton { text: "Cerrar"; Layout.preferredWidth: 90; onClicked: root.close() }
         }
 
+        StackLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            currentIndex: root.tab
+            ColumnLayout {
+            spacing: 12
         // Dispositivos y actividad
         Rectangle {
             Layout.fillWidth: true
@@ -51,13 +67,51 @@ Popup {
                     Text { id: last; text: midi.lastMessage.length ? midi.lastMessage : "—"; color: Theme.gold; font.pixelSize: 12; font.family: "monospace" }
                     Item { width: 20 }
                     Text { text: "Pasos por vuelta del plato:"; color: Theme.faint; font.pixelSize: 12 }
-                    JxButton { text: "−"; width: 24; height: 22; onClicked: midi.ticksPerTurn = Math.round(midi.ticksPerTurn / 1.25) }
+                    JxButton { text: "−"; Layout.preferredWidth: 28; Layout.preferredHeight: 22; onClicked: midi.ticksPerTurn = Math.round(midi.ticksPerTurn / 1.25) }
                     Text { text: midi.ticksPerTurn; color: Theme.text; font.pixelSize: 12 }
-                    JxButton { text: "+"; width: 24; height: 22; onClicked: midi.ticksPerTurn = Math.round(midi.ticksPerTurn * 1.25) }
+                    JxButton { text: "+"; Layout.preferredWidth: 28; Layout.preferredHeight: 22; onClicked: midi.ticksPerTurn = Math.round(midi.ticksPerTurn * 1.25) }
                 }
             }
         }
 
+        Rectangle {
+            Layout.fillWidth: true
+            visible: midi.suggestedPreset.length > 0 && midi.mappingName.length === 0
+            Layout.preferredHeight: 40; radius: 8; color: Qt.rgba(0.25, 0.88, 1, 0.08); border.color: Theme.cyan
+            RowLayout {
+                anchors.fill: parent; anchors.margins: 8
+                Text { Layout.fillWidth: true; text: "Detecté tu controlador. ¿Cargar su plantilla lista para usar?"; color: Theme.text; font.pixelSize: 13 }
+                JxButton { text: "Cargar plantilla"; Layout.preferredWidth: 140; Layout.preferredHeight: 26; accent: Theme.cyan; active: true
+                           onClicked: midi.loadPreset(midi.suggestedPreset) }
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 6
+            Text { text: "PLANTILLA"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
+            Repeater {
+                model: midi.presets
+                JxButton { Layout.preferredHeight: 26; Layout.preferredWidth: Math.min(320, text.length * 7 + 28); fontSize: 11; text: modelData.name
+                           active: midi.mappingName === modelData.name; accent: Theme.cyan; onClicked: midi.loadPreset(modelData.id) }
+            }
+            Item { Layout.fillWidth: true }
+            JxButton { text: "Importar…"; Layout.preferredWidth: 90; Layout.preferredHeight: 26; fontSize: 11; onClicked: importDialog.open() }
+            JxButton { text: "Exportar…"; Layout.preferredWidth: 90; Layout.preferredHeight: 26; fontSize: 11; onClicked: exportDialog.open() }
+        }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 6
+            Text { text: "PLATO"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
+            Repeater {
+                model: ["Automático", "Complemento a dos", "Centrado en 64"]
+                JxButton { Layout.preferredHeight: 24; Layout.preferredWidth: 140; fontSize: 10; text: modelData
+                           active: midi.jogEncoding === index; onClicked: midi.jogEncoding = index }
+            }
+            Item { width: 12 }
+            JxButton { Layout.preferredHeight: 24; Layout.preferredWidth: 190; fontSize: 10; accent: Theme.green
+                       text: "💡 LUCES DEL CONTROLADOR: " + (midi.ledFeedback ? "SÍ" : "NO"); active: midi.ledFeedback
+                       onClicked: midi.ledFeedback = !midi.ledFeedback }
+            Text { text: midi.outputs > 0 ? "(" + midi.outputs + " salida" + (midi.outputs === 1 ? ")" : "s)") : ""; color: Theme.faint; font.pixelSize: 11 }
+            Item { Layout.fillWidth: true }
+        }
         Text {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
@@ -108,6 +162,9 @@ Popup {
             Layout.fillWidth: true
             Text { Layout.fillWidth: true; text: "Mapeo guardado en: " + midi.mappingFile; color: Theme.faint; font.pixelSize: 10; elide: Text.ElideMiddle }
             JxButton { text: "Borrar todo"; Layout.preferredWidth: 110; accent: Theme.red; onClicked: midi.clearAll() }
+        }
+            }
+            DvsPanel {}
         }
     }
     Shortcut { sequence: "Escape"; enabled: root.opened && midi.learning.length > 0; onActivated: midi.cancelLearn() }

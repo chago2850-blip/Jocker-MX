@@ -288,8 +288,23 @@ Para tener el video de tu presentación (lo mismo que ve el público: karaoke, v
 2. Pulsa **MIDI** para abrir los ajustes. Junto a cada acción pulsa **Aprender** y mueve el control de tu equipo: queda asignado.
 3. Para el **plato**: asigna «Plato (jog)» girándolo y «Toque del plato» tocando su superficie. Con el plato tocado hace *scratch*; girando el aro, empuja o frena. Si el scratch va muy rápido o lento, ajusta **Pasos por vuelta**.
 4. El mapeo se guarda automáticamente (`mapeo-midi.json`) y se recuerda al volver a abrir la app.
+- **Plantillas**: si conectas un **Pioneer DDJ-400**, la app ofrece cargar su plantilla (beta: si algo no responde, corrígelo con **Aprender**). También hay una para **teclados y pads genéricos** (notas 36-43 = pads del sampler, 44-51 = hot cues A y B).
+- **Importar… / Exportar…**: guarda tu mapeo en un archivo `.json` para respaldarlo o compartirlo con otros DJ, y carga el de alguien más.
+- **Plato**: si el plato gira al revés o a saltos, prueba **Complemento a dos** o **Centrado en 64** (según la marca); **Automático** sirve para la mayoría.
+- **Luces del controlador**: los botones y pads asignados se encienden según el estado (play, cue, sync, key lock, PFL, hot cues guardados, loops, efectos, stems, Automix, grabación).
+- Los faders y perillas de **14 bits** (más finos) se reconocen solos: basta con aprender el control una vez.
 
-Próximamente: mapeos listos para los controladores más populares y luces (LED) del controlador.
+### Vinilos de control (DVS)
+Usa tus tocadiscos o CDJ con discos de control para mover las pistas de Jocker-MX.
+1. Conecta los tocadiscos a una **tarjeta de audio con dos entradas estéreo** (tocadiscos 1 → entradas 1-2 → deck A; tocadiscos 2 → entradas 3-4 → deck B). Con una sola entrada estéreo funciona el deck A. Usa la entrada de línea (o phono si tu tarjeta tiene previo).
+2. Pulsa **MIDI** en la barra superior → **💿 Vinilos de control (DVS)**.
+3. Elige la **entrada de audio** y el **disco de control**: **Serato** (1 kHz) o **Traktor** (2 kHz).
+4. Pulsa **ENCENDER DVS**, carga una canción en el deck y pon la aguja: la barra de **señal** se pone verde y el disco de la pantalla gira con el tuyo.
+- El disco manda: a 33⅓ la pista va a su velocidad normal, el pitch del tocadiscos la acelera o la frena, hacia atrás retrocede y con la mano haces scratch.
+- Al **levantar la aguja**, la pista se queda donde estaba; al volver a ponerla, sigue desde ahí (modo relativo).
+- Si la pista va al revés, pulsa **Invertir izquierda/derecha** (los cables están cruzados).
+- **Controla el deck**: desactívalo para usar ese deck con el ratón o el controlador mientras el otro va con vinilo. Un tocadiscos sin disco no toma el control de su deck.
+- Desde la línea de comandos, `--dvs` lo enciende al abrir y `--panel dvs` abre esta pestaña.
 
 ## Android (alfa)
 - Instala el archivo `.apk` (Ajustes → permitir instalar apps de orígenes desconocidos para tu navegador o administrador de archivos).

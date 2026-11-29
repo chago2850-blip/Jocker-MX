@@ -8,10 +8,11 @@
 #include <QTimer>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
+#include <functional>
 #include <memory>
 #include <vector>
 
-namespace rt { namespace midi { class RtMidiIn; } }
+namespace rt { namespace midi { class RtMidiIn; class RtMidiOut; } }
 
 namespace jx {
 
@@ -32,6 +33,12 @@ class MidiManager : public QObject {
     Q_PROPERTY(QString lastMessage READ lastMessage NOTIFY activity)
     Q_PROPERTY(int ticksPerTurn READ ticksPerTurn WRITE setTicksPerTurn NOTIFY settingsChanged)
     Q_PROPERTY(QString mappingFile READ mappingFile CONSTANT)
+    Q_PROPERTY(int jogEncoding READ jogEncoding WRITE setJogEncoding NOTIFY settingsChanged)   // 0 auto, 1 complemento a dos, 2 centrado en 64
+    Q_PROPERTY(bool ledFeedback READ ledFeedback WRITE setLedFeedback NOTIFY settingsChanged)  // encender las luces del controlador
+    Q_PROPERTY(QVariantList presets READ presets CONSTANT)
+    Q_PROPERTY(QString mappingName READ mappingName NOTIFY bindingsChanged)
+    Q_PROPERTY(QString suggestedPreset READ suggestedPreset NOTIFY devicesChanged)              // plantilla para el equipo conectado
+    Q_PROPERTY(int outputs READ outputs NOTIFY devicesChanged)
 
 public:
     MidiManager(QList<DeckController*> decks, Mixer* mixer, SamplerController* sampler = nullptr,
@@ -47,6 +54,14 @@ public:
     int ticksPerTurn() const { return m_ticksPerTurn; }
     void setTicksPerTurn(int t);
     QString mappingFile() const;
+    int jogEncoding() const { return m_jogEncoding; }
+    void setJogEncoding(int e);
+    bool ledFeedback() const { return m_led; }
+    void setLedFeedback(bool v);
+    QVariantList presets() const;           // [{id, name, file}] plantillas incluidas
+    QString mappingName() const { return m_mappingName; }
+    QString suggestedPreset() const;
+    int outputs() const { return int(m_outputs.size()); }
 
     Q_INVOKABLE void learn(const QString& action);     // el próximo mensaje se asigna a la acción
     Q_INVOKABLE void cancelLearn();
@@ -55,6 +70,14 @@ public:
     Q_INVOKABLE void refreshDevices();
     // Inyecta un mensaje como si viniera de un dispositivo (pruebas, controladores virtuales).
     Q_INVOKABLE void injectMessage(int status, int data1, int data2);
+
+    Q_INVOKABLE bool loadPreset(const QString& id);              // reemplaza el mapeo por una plantilla
+    Q_INVOKABLE bool importMapping(const QString& fileOrUrl);    // un .json de Jocker-MX (compartido por otro DJ)
+    Q_INVOKABLE bool exportMapping(const QString& fileOrUrl) const;
+    // Estado de la luz de una acción: -1 sin luz, 0 apagada, 1 encendida (público para pruebas)
+    int ledState(const QString& action) const;
+    void updateLeds();
+    void setLedSink(std::function<void(const std::vector<unsigned char>&)> fn) { m_ledSink = std::move(fn); }   // pruebas
 
     bool loadMapping(const QString& file = QString());
     bool saveMapping(const QString& file = QString()) const;
@@ -70,7 +93,8 @@ private:
     struct Input;   // contiene rt::midi::RtMidiIn
     static int keyOf(int type, int channel, int number) { return (type << 16) | (channel << 8) | number; }
     void handle(const std::vector<unsigned char>& msg);
-    void dispatch(const QString& action, int type, int value, int value14, bool pressed);
+    void dispatch(const QString& action, int type, int value, double v, bool pressed);
+    void openOutputs(const QStringList& inputs);
     void jogTick();
     static QString describe(int key);
 
@@ -85,7 +109,14 @@ private:
     QString m_learning;
     QString m_lastMessage;
     int m_ticksPerTurn = 400;
-    QTimer m_pollTimer, m_jogTimer;
+    QTimer m_pollTimer, m_jogTimer, m_ledTimer;
+    int m_jogEncoding = 0;
+    bool m_led = true;
+    QString m_mappingName;
+    unsigned char m_msb[16][32] = {};             // MSB de los CC de 14 bits (0-31) por canal
+    std::vector<std::unique_ptr<rt::midi::RtMidiOut>> m_outputs;
+    QHash<int, int> m_ledSent;                     // clave del mensaje → último valor enviado
+    std::function<void(const std::vector<unsigned char>&)> m_ledSink;
 
     struct JogState { double accum = 0; bool touch = false; bool scratching = false; bool nudging = false; qint64 lastMs = 0; };
     JogState m_jog[4];

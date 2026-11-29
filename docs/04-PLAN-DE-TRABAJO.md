@@ -76,6 +76,7 @@ Las fases se solapan; la columna "Meses" indica la ventana principal.
 - Visualizaciones (projectM + shaders propios), videoskins QML, salida a segunda pantalla, Syphon/Spout.
 - Karaoke: CDG/MP3+G, KAR, LRC, video; Karaoke Engine (cola de cantantes, tonos, música de fondo, próximo cantante).
   - ✅ **0.10.0-dev**: CD+G (MP3+G) y LRC, cambio de tono por semitonos, rotación de cantantes con tono por turno y pantalla del público. Pendiente: KAR, música de fondo entre turnos, video.
+  - ✅ **0.21.0-dev**: karaoke MIDI (.kar y .mid con letra) con sintetizador General MIDI propio (sin bancos de sonido externos), letra sílaba por sílaba, tempo variable y pedal; música de fondo entre cantantes desde una lista, con entrada y salida por fundido. Pendiente: bancos SoundFont (.sf2) opcionales, karaoke en video.
 - Skin **Escenario**.
 
 ### F8 · Automix, editores y Sandbox (meses 13-17)

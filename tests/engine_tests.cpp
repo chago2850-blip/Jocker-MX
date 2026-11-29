@@ -22,6 +22,7 @@
 #include "broadcast/Encoders.h"
 #include "broadcast/LocalRadio.h"
 #include "requests/RequestServer.h"
+#include "karaoke/Midi.h"
 #include "ui/QrItem.h"
 #include "visuals/Spectrum.h"
 #include "visuals/VisualRenderer.h"
@@ -1388,6 +1389,127 @@ int main(int argc, char** argv) {
         {
             jx::KaraokeController kc2(&a, &b, &mxk);
             CHECK(kc2.count() == 0 && kc2.autoPlay(), "la rotación y las opciones se guardan");
+        }
+
+        // --- Karaoke MIDI (.kar): lectura, letra y sintetizador
+        {
+            auto vlq = [](uint32_t v) {
+                QByteArray out(1, char(v & 0x7F));
+                while (v >>= 7) out.prepend(char(0x80 | (v & 0x7F)));
+                return out;
+            };
+            auto meta = [&](uint32_t dt, uint8_t type, const QByteArray& d) { return vlq(dt) + char(0xFF) + char(type) + vlq(d.size()) + d; };
+            auto midi = [&](uint32_t dt, uint8_t st, uint8_t a, int b = -1) {
+                QByteArray e = vlq(dt) + char(st) + char(a);
+                if (b >= 0) e += char(b);
+                return e;
+            };
+            auto chunk = [](const QByteArray& id, const QByteArray& body) {
+                QByteArray c = id;
+                const uint32_t n = uint32_t(body.size());
+                c += char(n >> 24); c += char(n >> 16); c += char(n >> 8); c += char(n);
+                return c + body;
+            };
+            // 480 ticks por negra; 120 BPM y a partir de 1 s, 60 BPM
+            QByteArray t0 = meta(0, 0x51, QByteArray("\x07\xA1\x20", 3)) + meta(960, 0x51, QByteArray("\x0F\x42\x40", 3)) + meta(0, 0x2F, {});
+            QByteArray words = meta(0, 0x03, "Words") + meta(0, 0x01, "@KMIDI KARAOKE FILE") + meta(0, 0x01, "@TMi canci\xf3n") +
+                               meta(0, 0x01, "@TJocker") + meta(240, 0x01, "\\Hola ") + meta(240, 0x01, "mun") + meta(240, 0x01, "do") +
+                               meta(240, 0x01, "/Se") + meta(240, 0x01, "gun") + meta(480, 0x01, "da") + meta(0, 0x2F, {});
+            QByteArray notes = midi(0, 0xC0, 73) + midi(0, 0x90, 69, 110) + midi(960, 0x80, 69, 0) +   // flauta La 440 durante 1 s
+                               midi(0, 0x99, 36, 120) + midi(240, 0x89, 36, 0) +                      // bombo en el segundo 1
+                               midi(0, 0xB0, 64, 127) + midi(0, 0x90, 72, 90) + midi(240, 0x80, 72, 0) + // con pedal: se sostiene
+                               midi(480, 0xB0, 64, 0) + meta(0, 0x2F, {});
+            const QByteArray smf = chunk("MThd", QByteArray("\x00\x01\x00\x03\x01\xE0", 6)) + chunk("MTrk", t0) + chunk("MTrk", words) + chunk("MTrk", notes);
+            jx::MidiFile mf;
+            QString merr;
+            CHECK(mf.parse(smf, &merr) && mf.noteCount() == 3, "lee un MIDI de 3 pistas (%d notas) %s", mf.noteCount(), qPrintable(merr));
+            CHECK(mf.title() == QString::fromUtf8("Mi canción") && mf.artist() == "Jocker", "título y artista de las etiquetas @T (Latin-1)");
+            // Cambio de tempo: el último evento (tick 960+240+240+480=1920) cae en 1 s + 960/480 s = 3 s
+            CHECK(std::abs(mf.duration() - 3.0) < 0.01, "mapa de tempo: duración %.3f s (esperado 3 s)", mf.duration());
+            const QVector<jx::LrcLine> ly = mf.lyrics();
+            CHECK(ly.size() == 2 && ly[0].text == "Hola mundo" && ly[1].text == "Segunda" && std::abs(ly[0].time - 0.25) < 0.01 &&
+                      ly[0].words.size() == 3 && ly[0].words[1].second == 5 && std::abs(ly[1].time - 1.0) < 0.01,
+                  "letra del .kar: 2 líneas, sílabas con tiempo («%s» %.2f s / «%s» %.2f s)",
+                  qPrintable(ly.value(0).text), ly.value(0).time, qPrintable(ly.value(1).text), ly.value(1).time);
+            jx::Lyrics lyr;
+            lyr.setLines(ly);
+            CHECK(lyr.lineAt(0.6) == 0 && lyr.progressAt(0.55, 0) > 0.45 && lyr.progressAt(0.55, 0) < 0.85 && lyr.lineAt(1.2) == 1,
+                  "barrido por sílaba (%.2f)", lyr.progressAt(0.55, 0));
+            QElapsedTimer rt; rt.start();
+            const std::vector<float> pcm = mf.render(48000);
+            CHECK(pcm.size() / 2 >= size_t(3.0 * 48000), "sintetiza %.1f s en %lld ms", pcm.size() / 2 / 48000.0, (long long)rt.elapsed());
+            const std::vector<float> seg(pcm.begin() + 2 * 9600, pcm.begin() + 2 * 43200);   // 0,2 … 0,9 s
+            const double fh = zeroCrossHz(seg, 48000);
+            CHECK(std::abs(fh - 440) < 6, "la flauta suena en La 440 (%.1f Hz)", fh);
+            auto rms = [&](double a, double b) {
+                double e = 0; size_t n = 0;
+                for (size_t i = size_t(a * 48000) * 2; i < size_t(b * 48000) * 2 && i < pcm.size(); ++i, ++n) e += pcm[i] * pcm[i];
+                return std::sqrt(e / std::max<size_t>(1, n));
+            };
+            CHECK(rms(1.0, 1.15) > 0.05, "el bombo del canal 10 suena (%.3f)", rms(1.0, 1.15));
+            CHECK(rms(1.9, 2.4) > 0.01 && rms(3.4, 3.9) < rms(1.9, 2.4) * 0.2,
+                  "el pedal sostiene la nota hasta soltarlo (%.3f → %.4f)", rms(1.9, 2.4), rms(3.4, 3.9));
+            float peak = 0;
+            for (float x : pcm) peak = std::max(peak, std::abs(x));
+            CHECK(peak > 0.8f && peak <= 0.9f, "nivel final sin saturar (pico %.2f)", peak);
+            CHECK(!mf.parse("basura") && !mf.parse(QByteArray("MThd\x00\x00\x00\x06\x00\x01\x00\x05\x00\x00", 14)), "archivos dañados: rechazados");
+            QByteArray cut = smf.left(smf.size() - 7);   // truncado: no se cuelga ni lee de más
+            jx::MidiFile mcut;
+            mcut.parse(cut);
+            CHECK(true, "archivo truncado: sin cuelgues");
+
+            const QString karPath = tmp.filePath("Jocker - Mi canción.kar");
+            { QFile f(karPath); f.open(QIODevice::WriteOnly); f.write(smf); }
+            std::vector<float> kp;
+            QString kerr;
+            const jx::TrackTags kt = jx::readTags(karPath);
+            CHECK(jx::decodeToStereo(karPath, sr, kp, &kerr) && kp.size() / 2 > size_t(2.9 * sr) && std::abs(kt.duration - 3.0) < 0.01 &&
+                      kt.title == QString::fromUtf8("Mi canción") && jx::KaraokeController::hasKaraokeFiles(karPath),
+                  "un .kar se decodifica como cualquier pista y la biblioteca lo reconoce como karaoke");
+            b.load(karPath);
+            waitLoaded(b);
+            CHECK(b.loaded() && b.hasLyrics() && b.lyricsLines().size() == 2 && !b.hasCdg(), "en el deck: suena y muestra su letra");
+        }
+
+        // --- Música de fondo entre cantantes
+        {
+            a.pause(); b.pause();
+            QSettings().remove("karaoke/singers");
+            const qint64 pl = jx::LibraryDb::createPlaylist("Fondo");
+            jx::LibraryDb::setPlaylistPaths(pl, {tmp.filePath("t124.wav"), kw});
+            jx::KaraokeController kb(&a, &b, &mxk);
+            kb.setAutoPlay(true);
+            kb.setBgVolume(0.6);
+            kb.setBgEnabled(true);
+            CHECK(!kb.bgPlaying() && kb.bgStatus().contains("elige"), "sin lista: avisa que hay que elegir una");
+            kb.setBgPlaylist(pl);
+            a.setVolume(0.9); b.setVolume(0.9);
+            QElapsedTimer w; w.start();
+            while (!(kb.bgPlaying() && kb.bgDeck() >= 0 && (kb.bgDeck() == 0 ? a : b).playing()) && w.elapsed() < 10000) pump(50);
+            const int bd = kb.bgDeck();
+            CHECK(bd >= 0 && kb.bgPlaying() && w.elapsed() >= jx::KaraokeController::kIdleMs - 300,
+                  "con los decks parados entra sola la música de fondo (%.1f s)", w.elapsed() / 1000.0);
+            jx::DeckController& bgd = bd == 0 ? a : b;
+            CHECK(bgd.volume() < 0.3 && std::abs(mxk.crossfader() - (bd == 0 ? -1.0 : 1.0)) < 1e-9, "empieza bajito, con el crossfader hacia ella");
+            pump(jx::KaraokeController::kFadeInMs + 400);
+            CHECK(std::abs(bgd.volume() - 0.6) < 0.02, "sube hasta su volumen (%.2f)", bgd.volume());
+            kb.addSinger("Eva", kw, 0);
+            CHECK(kb.startNext() && kb.karaokeDeck() == 1 - bd, "el cantante va al otro deck");
+            w.restart();
+            while (bgd.playing() && w.elapsed() < 8000) pump(50);
+            jx::DeckController& sd = bd == 0 ? b : a;
+            CHECK(!bgd.playing() && !kb.bgPlaying() && w.elapsed() >= jx::KaraokeController::kFadeOutMs - 500 && sd.playing(),
+                  "al cantar, el fondo baja con fundido (%.1f s) y se detiene", w.elapsed() / 1000.0);
+            CHECK(std::abs(bgd.volume() - 0.9) < 1e-6 && std::abs(mxk.crossfader() - (bd == 0 ? 1.0 : -1.0)) < 1e-9,
+                  "se restaura el volumen del deck y el crossfader queda en el cantante");
+            sd.pause();
+            kb.setBgEnabled(false);
+            pump(jx::KaraokeController::kIdleMs + 500);
+            CHECK(!kb.bgPlaying(), "apagada no vuelve a entrar");
+            QSettings().remove("karaoke/bgEnabled");
+            QSettings().remove("karaoke/bgPlaylist");
+            QSettings().remove("karaoke/bgVolume");
+            a.setVolume(1.0); b.setVolume(1.0);
         }
         QSettings().remove("karaoke/singers");
         QSettings().remove("karaoke/autoPlay");

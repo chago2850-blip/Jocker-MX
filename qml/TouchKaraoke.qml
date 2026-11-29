@@ -66,6 +66,26 @@ Rectangle {
                 enabledLook: karaoke.singers.length > 0
                 onClicked: karaoke.startNext()
             }
+            RowLayout {   // música de fondo entre cantantes
+                Layout.fillWidth: true; spacing: 6
+                TouchButton { Layout.fillWidth: true; Layout.preferredHeight: 44; fontSize: 13; accent: Theme.cyan
+                              text: "🎵 Fondo: " + (karaoke.bgEnabled ? "sí" : "no"); active: karaoke.bgEnabled
+                              sub: karaoke.bgPlaying && karaoke.bgTitle ? karaoke.bgTitle : karaoke.bgStatus
+                              onClicked: karaoke.bgEnabled = !karaoke.bgEnabled }
+                TouchButton { Layout.preferredWidth: 120; Layout.preferredHeight: 44; fontSize: 12
+                              readonly property var ls: library.playlists
+                              text: "📃 Lista"
+                              sub: { for (let i = 0; i < ls.length; ++i) if (ls[i].id === karaoke.bgPlaylist) return ls[i].name; return "elegir" }
+                              onClicked: {   // pasa a la siguiente lista
+                                  if (!ls.length) return
+                                  let i = 0
+                                  for (; i < ls.length; ++i) if (ls[i].id === karaoke.bgPlaylist) break
+                                  karaoke.bgPlaylist = ls[(i + 1) % ls.length].id
+                              } }
+                TouchButton { Layout.preferredWidth: 56; Layout.preferredHeight: 44; fontSize: 16; accent: Theme.cyan
+                              text: karaoke.bgPlaying ? "■" : "▶"; active: karaoke.bgPlaying
+                              onClicked: karaoke.bgPlaying ? karaoke.stopBackground() : karaoke.startBackground() }
+            }
             ListView {
                 id: sl
                 Layout.fillWidth: true

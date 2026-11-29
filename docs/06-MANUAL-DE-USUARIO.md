@@ -131,6 +131,7 @@ Cada evento tiene: interruptor de activado, hora (escríbela como `21:30`), acci
 **Archivos.** Jocker-MX usa los formatos de karaoke más comunes, que van **al lado** de la canción y con **el mismo nombre**:
 - `Cancion.mp3` + `Cancion.cdg` → gráficos **CD+G** (el formato clásico de los discos de karaoke, «MP3+G»).
 - `Cancion.mp3` + `Cancion.lrc` → **letra sincronizada** (también el formato con tiempos por palabra).
+- `Cancion.kar` (o `.mid` con letra) → **karaoke MIDI**: la música y la letra vienen en el mismo archivo. Jocker-MX toca la música con su **propio sintetizador** (piano, órgano, guitarra, bajo, cuerdas, metales, flautas, sintetizadores y batería General MIDI) y muestra la letra sílaba por sílaba. Se usa como cualquier canción: tempo, tono, efectos, Automix y grabación.
 En la biblioteca esas canciones llevan 🎤, y en el deck aparece el distintivo 🎤 al cargarlas. Si vienen en un .zip, descomprímelo primero en la carpeta de tu música.
 
 **Panel 🎤 Karaoke.**
@@ -140,6 +141,12 @@ En la biblioteca esas canciones llevan 🎤, y en el deck aparece el distintivo 
 - **Rotación**: agrega cantantes arrastrando una canción al panel o desde la biblioteca (clic derecho → **🎤 Agregar a karaoke…**) y escribe su nombre. Cada turno guarda su **tono**; puedes reordenar (▲▼), cambiar el nombre (doble clic) o quitar.
 - **SIGUIENTE CANTANTE** (o `Ctrl+K`): carga su canción en el deck libre **desde el principio** y con su tono, sin cortar al cantante actual. Con **Reproducir al llamar** activado, además mueve el crossfader a ese deck y la arranca.
 - La rotación se guarda al cerrar la app.
+
+**🎵 Música de fondo entre cantantes.** Para que nunca haya silencio mientras pasa el siguiente:
+1. En la biblioteca crea una lista (p. ej. «Fondo karaoke») con canciones tranquilas.
+2. En el panel Karaoke pulsa **📃 Elegir lista…** y elígela; pulsa **🎵 FONDO** para activarla y elige el **VOL** (40 a 100 %).
+3. Cuando ningún deck suena (al terminar un cantante), en 1,5 s entra sola la música de fondo en el deck libre, subiendo poco a poco. Al cantar el siguiente, **baja con fundido** en 2,5 s y se detiene; el deck recupera su volumen. Con **Reproducir al llamar**, el crossfader pasa al cantante al terminar el fundido.
+- **▶ / ■** la arranca o la baja a mano en cualquier momento. Si una canción de fondo termina, sigue la siguiente de la lista.
 
 ## 5 quinquies. Video y visuales
 - **Cargar**: los videos (MP4, M4V, MOV, MKV, WebM, AVI…) aparecen en la biblioteca con 🎬 y se cargan como cualquier pista. El deck muestra 🎬 cuando tiene imagen.

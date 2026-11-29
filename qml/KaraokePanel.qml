@@ -47,7 +47,7 @@ Rectangle {
                 Text { text: "VISTA PREVIA · DECK " + root.shownDeck.name; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5 }
                 Item { Layout.fillWidth: true }
                 Text {
-                    text: root.shownDeck.hasCdg ? "CD+G" : (root.shownDeck.hasLyrics ? "LETRA .LRC" : "")
+                    text: root.shownDeck.hasCdg ? "CD+G" : (root.shownDeck.hasLyrics ? "LETRA" : "")
                     color: Theme.green; font.pixelSize: 10; font.weight: Font.Bold
                 }
             }
@@ -134,6 +134,47 @@ Rectangle {
                             onClicked: karaoke.startNext() }
             }
 
+            // Música de fondo entre cantantes
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                JxButton { Layout.preferredWidth: 118; Layout.preferredHeight: 26; fontSize: 11; accent: Theme.cyan
+                           text: "🎵 FONDO: " + (karaoke.bgEnabled ? "SÍ" : "NO"); active: karaoke.bgEnabled
+                           onClicked: karaoke.bgEnabled = !karaoke.bgEnabled }
+                JxButton {
+                    id: bgListBtn
+                    Layout.preferredWidth: 170; Layout.preferredHeight: 26; fontSize: 11
+                    readonly property var current: {
+                        const ls = library.playlists
+                        for (let i = 0; i < ls.length; ++i) if (ls[i].id === karaoke.bgPlaylist) return ls[i]
+                        return null
+                    }
+                    text: current ? "📃 " + current.name + " (" + current.count + ")" : "📃 Elegir lista…"
+                    onClicked: bgMenu.popup()
+                    JxMenu {
+                        id: bgMenu
+                        Instantiator {
+                            model: library.playlists
+                            delegate: JxMenuItem { text: modelData.name + "  (" + modelData.count + ")"; onTriggered: karaoke.bgPlaylist = modelData.id }
+                            onObjectAdded: function(i, o) { bgMenu.insertItem(i, o) }
+                            onObjectRemoved: function(i, o) { bgMenu.removeItem(o) }
+                        }
+                    }
+                }
+                Text { text: "VOL"; color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold }
+                Repeater {
+                    model: [0.4, 0.6, 0.8, 1.0]
+                    JxButton { Layout.preferredWidth: 34; Layout.preferredHeight: 26; fontSize: 10; text: Math.round(modelData * 100)
+                               active: Math.abs(karaoke.bgVolume - modelData) < 0.01; onClicked: karaoke.bgVolume = modelData }
+                }
+                Text { Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: 11
+                       color: karaoke.bgPlaying ? Theme.cyan : Theme.faint
+                       text: karaoke.bgPlaying && karaoke.bgTitle ? "♪ " + karaoke.bgTitle + " · " + karaoke.bgStatus : karaoke.bgStatus }
+                JxButton { Layout.preferredWidth: 34; Layout.preferredHeight: 26; fontSize: 12; accent: Theme.cyan
+                           text: karaoke.bgPlaying ? "■" : "▶"; active: karaoke.bgPlaying
+                           onClicked: karaoke.bgPlaying ? karaoke.stopBackground() : karaoke.startBackground() }
+            }
+
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -182,7 +223,7 @@ Rectangle {
                                    color: Theme.dim }
                             Text { text: srow.modelData.karaoke ? "🎤" : "⚠"; font.pixelSize: 12
                                    color: srow.modelData.karaoke ? Theme.green : Theme.red
-                                   ToolTip.visible: kMa.containsMouse; ToolTip.text: srow.modelData.karaoke ? "Tiene gráficos o letra" : "Sin .cdg ni .lrc: sólo audio"
+                                   ToolTip.visible: kMa.containsMouse; ToolTip.text: srow.modelData.karaoke ? "Tiene gráficos o letra" : "Sin .cdg, .lrc ni letra .kar: sólo audio"
                                    MouseArea { id: kMa; anchors.fill: parent; hoverEnabled: true } }
                             Row {
                                 spacing: 2
@@ -205,7 +246,7 @@ Rectangle {
                         anchors.centerIn: parent
                         visible: singerList.count === 0
                         horizontalAlignment: Text.AlignHCenter
-                        text: "Arrastra una canción aquí, o en la biblioteca: clic derecho → «🎤 Agregar a karaoke…».\nLas canciones con 🎤 tienen su .cdg o .lrc al lado (mismo nombre)."
+                        text: "Arrastra una canción aquí, o en la biblioteca: clic derecho → «🎤 Agregar a karaoke…».\nLas canciones con 🎤 tienen su .cdg o .lrc al lado (mismo nombre) o son karaoke MIDI (.kar)."
                         color: Theme.faint; font.pixelSize: 13
                     }
                 }

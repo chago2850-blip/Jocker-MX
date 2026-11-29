@@ -18,6 +18,9 @@ class Lyrics {
 public:
     bool load(const QString& path, QString* error = nullptr);
     void parse(const QString& text);
+    void setLines(const QVector<LrcLine>& lines, const QString& title = {}, const QString& artist = {}) {
+        m_lines = lines; m_title = title; m_artist = artist;
+    }
     bool isEmpty() const { return m_lines.isEmpty(); }
     const QVector<LrcLine>& lines() const { return m_lines; }
     QString title() const { return m_title; }

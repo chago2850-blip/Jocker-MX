@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Santiago Miguel y colaboradores de Jocker-MX
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Analyzer.h"
+#include "karaoke/Midi.h"
 
 #ifdef JX_HAVE_VIDEO
 #include <QAudioBuffer>
@@ -101,6 +102,13 @@ bool qtMultimediaDecode(const QString& path, double sampleRate, std::vector<floa
 
 bool decodeToStereo(const QString& path, double sampleRate, std::vector<float>& pcm, QString* error, double maxSeconds) {
     pcm.clear();
+    if (MidiFile::isMidiFile(path)) {   // .mid / .kar: sintetizador propio
+        MidiFile midi;
+        if (!midi.load(path, error)) return false;
+        if (midi.noteCount() == 0) { if (error) *error = QStringLiteral("El archivo MIDI no tiene notas"); return false; }
+        pcm = midi.render(sampleRate, maxSeconds);
+        return !pcm.empty();
+    }
     ma_decoder dec;
     ma_decoder_config cfg = ma_decoder_config_init(ma_format_f32, 2, static_cast<ma_uint32>(sampleRate));
     cfg.resampling.linear.lpfOrder = 8;

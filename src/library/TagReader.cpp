@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Santiago Miguel y colaboradores de Jocker-MX
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "TagReader.h"
+#include "karaoke/Midi.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -412,6 +413,16 @@ TrackTags readTags(const QString& path) {
     if (!f.open(QIODevice::ReadOnly)) return t;
     t.ok = true;
     const QByteArray magic = f.peek(12);
+    if (magic.startsWith("MThd") || (magic.startsWith("RIFF") && magic.mid(8, 4) == "RMID")) {   // MIDI / karaoke .kar
+        MidiFile m;
+        if (f.size() < 16 * 1024 * 1024 && m.parse(f.readAll())) {
+            t.duration = m.duration();
+            t.title = m.title();
+            t.artist = m.artist();
+            t.genre = QStringLiteral("Karaoke");
+        }
+        return t;
+    }
     if (magic.startsWith("fLaC")) readFlac(f, t);
     else if (magic.startsWith("RIFF")) readWav(f, t);
     else if (magic.startsWith("OggS")) readOgg(f, t);

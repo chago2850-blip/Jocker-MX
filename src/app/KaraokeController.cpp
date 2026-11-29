@@ -5,6 +5,7 @@
 #include "DeckController.h"
 #include "Mixer.h"
 #include "analysis/Analyzer.h"
+#include "karaoke/Midi.h"
 #include "library/LibraryDb.h"
 
 #include <QDir>
@@ -27,6 +28,166 @@ KaraokeController::KaraokeController(DeckController* a, DeckController* b, Mixer
         const QJsonObject o = v.toObject();
         m_list << Singer{o.value("name").toString(), o.value("path").toString(), o.value("key").toInt()};
     }
+    m_bgEnabled = s.value("karaoke/bgEnabled", false).toBool();
+    m_bgPlaylist = s.value("karaoke/bgPlaylist", 0).toLongLong();
+    m_bgVolume = std::clamp(s.value("karaoke/bgVolume", 0.6).toDouble(), 0.1, 1.0);
+    m_timer.setInterval(250);
+    connect(&m_timer, &QTimer::timeout, this, &KaraokeController::poll);
+    m_timer.start();
+}
+
+// ------------------------------------------------------------------ música de fondo
+void KaraokeController::setBgEnabled(bool on) {
+    if (on == m_bgEnabled) return;
+    m_bgEnabled = on;
+    QSettings().setValue("karaoke/bgEnabled", on);
+    m_idle.invalidate();
+    if (!on) stopBackground();
+    emit settingsChanged();
+    emit bgChanged();
+}
+
+void KaraokeController::setBgPlaylist(qint64 id) {
+    if (id == m_bgPlaylist) return;
+    m_bgPlaylist = id;
+    m_bgIndex = 0;
+    m_bgError.clear();
+    QSettings().setValue("karaoke/bgPlaylist", id);
+    emit settingsChanged();
+    emit bgChanged();
+}
+
+void KaraokeController::setBgVolume(double v) {
+    v = std::clamp(v, 0.1, 1.0);
+    if (std::abs(v - m_bgVolume) < 1e-6) return;
+    m_bgVolume = v;
+    QSettings().setValue("karaoke/bgVolume", v);
+    if (m_bg == Bg::Playing && m_bgDeck >= 0) deck(m_bgDeck)->setVolume(v);
+    emit settingsChanged();
+}
+
+QString KaraokeController::bgStatus() const {
+    if (!m_bgError.isEmpty()) return m_bgError;
+    switch (m_bg) {
+    case Bg::Loading: return QStringLiteral("cargando…");
+    case Bg::FadeIn: case Bg::Playing: return QStringLiteral("sonando en el deck %1").arg(m_bgDeck == 0 ? 'A' : 'B');
+    case Bg::FadeOut: return QStringLiteral("bajando…");
+    default: break;
+    }
+    if (!m_bgEnabled) return QStringLiteral("apagada");
+    return m_bgPlaylist ? QStringLiteral("entra sola cuando nadie canta") : QStringLiteral("elige una lista");
+}
+
+void KaraokeController::setBg(Bg s) {
+    if (s == m_bg) return;
+    m_bg = s;
+    m_bgClock.restart();
+    emit bgChanged();
+}
+
+void KaraokeController::startBackground() {
+    if (m_bg != Bg::Off && m_bg != Bg::FadeOut) return;
+    int d;
+    if (m_a->playing() && m_b->playing()) return;
+    if (m_a->playing()) d = 1;
+    else if (m_b->playing()) d = 0;
+    else d = m_deck == 0 ? 1 : 0;   // no pisar el deck del último cantante
+    if (m_bg == Bg::FadeOut && m_bgDeck >= 0) d = m_bgDeck;
+    else m_bgPrevVolume = deck(d)->volume();
+    loadBackground(d);
+}
+
+void KaraokeController::loadBackground(int d) {
+    const QStringList paths = m_bgPlaylist ? LibraryDb::playlistPaths(m_bgPlaylist) : QStringList();
+    if (paths.isEmpty()) {
+        m_bgError = m_bgPlaylist ? QStringLiteral("la lista está vacía") : QStringLiteral("elige una lista");
+        setBg(Bg::Off);
+        emit bgChanged();
+        return;
+    }
+    m_bgError.clear();
+    const QString path = paths.value(m_bgIndex++ % int(paths.size()));
+    m_bgDeck = d;
+    DeckController* dc = deck(d);
+    if (m_bgPending) disconnect(m_bgPending);
+    m_bgPending = connect(dc, &DeckController::trackLoaded, this, [this, dc, path, d](const QString& loaded) {
+        if (loaded != path || m_bg != Bg::Loading) return;
+        disconnect(m_bgPending);
+        dc->seekSeconds(0.0);
+        dc->setVolume(0.0);
+        const DeckController* singer = m_deck >= 0 && m_deck != d ? deck(m_deck) : nullptr;
+        if (!singer || !singer->playing()) m_mixer->setCrossfader(d == 0 ? -1.0 : 1.0);
+        dc->play();
+        QString title, artist;
+        guessTitleArtist(path, &title, &artist);
+        const TrackRow r = LibraryDb::trackInfo(path);
+        m_bgTitle = !r.artist.isEmpty() ? r.artist + QStringLiteral(" - ") + r.title : (artist.isEmpty() ? title : artist + QStringLiteral(" - ") + title);
+        setBg(Bg::FadeIn);
+        emit bgChanged();
+    });
+    setBg(Bg::Loading);
+    dc->load(path);
+}
+
+void KaraokeController::stopBackground() {
+    if (m_bg == Bg::Off || m_bg == Bg::FadeOut) return;
+    if (m_bg == Bg::Loading) {
+        if (m_bgPending) disconnect(m_bgPending);
+        m_bgDeck = -1;
+        setBg(Bg::Off);
+        return;
+    }
+    m_bgFadeFrom = deck(m_bgDeck)->volume();
+    setBg(Bg::FadeOut);
+}
+
+void KaraokeController::poll() {
+    DeckController* singer = m_deck >= 0 && m_deck != m_bgDeck ? deck(m_deck) : nullptr;
+    const bool singing = singer && singer->playing();
+    DeckController* bg = m_bgDeck >= 0 ? deck(m_bgDeck) : nullptr;
+    switch (m_bg) {
+    case Bg::Off:
+        if (m_bgEnabled && m_bgPlaylist && !m_a->playing() && !m_b->playing()) {
+            if (!m_idle.isValid()) m_idle.start();
+            else if (m_idle.elapsed() >= kIdleMs) { m_idle.invalidate(); startBackground(); }
+        } else {
+            m_idle.invalidate();
+        }
+        break;
+    case Bg::Loading:
+        if (m_bgClock.elapsed() > 20000) { m_bgDeck = -1; setBg(Bg::Off); }   // no cargó
+        break;
+    case Bg::FadeIn:
+    case Bg::Playing: {
+        if (singing) { stopBackground(); break; }
+        if (m_bg == Bg::FadeIn) {
+            const double f = std::min(1.0, m_bgClock.elapsed() / double(kFadeInMs));
+            bg->setVolume(m_bgVolume * f);
+            if (f >= 1.0) setBg(Bg::Playing);
+        }
+        const bool ended = bg->loaded() && bg->duration() > 0 && bg->position() >= bg->duration() - 0.4;
+        if (ended) { loadBackground(m_bgDeck); break; }       // siguiente de la lista
+        if (!bg->playing() && m_bgClock.elapsed() > 1000) {    // el DJ la paró a mano
+            bg->setVolume(m_bgPrevVolume);
+            m_bgDeck = -1;
+            setBg(Bg::Off);
+        }
+        break;
+    }
+    case Bg::FadeOut: {
+        const double f = std::min(1.0, m_bgClock.elapsed() / double(kFadeOutMs));
+        bg->setVolume(m_bgFadeFrom * (1.0 - f));
+        if (f >= 1.0) {
+            bg->pause();
+            bg->setVolume(m_bgPrevVolume);
+            if (m_xfPending >= 0) { m_mixer->setCrossfader(m_xfPending == 0 ? -1.0 : 1.0); m_xfPending = -1; }
+            m_bgDeck = -1;
+            m_idle.invalidate();
+            setBg(Bg::Off);
+        }
+        break;
+    }
+    }
 }
 
 DeckController* KaraokeController::deck(int i) const { return i == 0 ? m_a : m_b; }
@@ -36,6 +197,11 @@ bool KaraokeController::hasKaraokeFiles(const QString& audioPath) {
     const QString base = fi.dir().filePath(fi.completeBaseName());
     for (const char* ext : {".cdg", ".CDG", ".lrc", ".LRC"})
         if (QFileInfo::exists(base + ext)) return true;
+    if (MidiFile::isMidiFile(fi.filePath())) {   // .kar (o .mid con letra)
+        if (fi.suffix().compare(QLatin1String("kar"), Qt::CaseInsensitive) == 0) return true;
+        MidiFile m;
+        return m.load(fi.filePath()) && m.hasLyrics();
+    }
     return false;
 }
 
@@ -106,6 +272,7 @@ void KaraokeController::clear() {
 
 bool KaraokeController::startNext() {
     if (m_list.isEmpty()) return false;
+    if (m_bg == Bg::Loading) stopBackground();   // aún no suena: cancelarla y dejar libre el deck
     // Deck libre: el que no suena (si los dos están parados, el del turno anterior no; si no, A).
     int d;
     if (m_a->playing() && !m_b->playing()) d = 1;
@@ -134,7 +301,14 @@ bool KaraokeController::startNext() {
         dc->seekSeconds(0.0);          // el karaoke empieza desde el principio (intro de los gráficos)
         dc->setKeyShift(key);
         if (m_autoPlay) {
-            m_mixer->setCrossfader(d == 0 ? -1.0 : 1.0);
+            if (m_bg != Bg::Off && m_bgDeck != d) {
+                // La música de fondo baja sola; el crossfader pasa al cantante al terminar el fundido
+                m_mixer->setCrossfader(0.0);
+                m_xfPending = d;
+                stopBackground();
+            } else {
+                m_mixer->setCrossfader(d == 0 ? -1.0 : 1.0);
+            }
             dc->play();
         }
     });

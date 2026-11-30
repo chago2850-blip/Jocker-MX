@@ -462,6 +462,8 @@ static bool waitLoaded(jx::DeckController& d, int ms = 20000) {
 }
 
 int main(int argc, char** argv) {
+    // Sin búfer: si el proceso cae, el registro de la CI muestra hasta la última prueba que corrió
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
     QCoreApplication app(argc, argv);
     QCoreApplication::setOrganizationName("Jocker-MX-tests");
     QCoreApplication::setApplicationName("jx-tests");

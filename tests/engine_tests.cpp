@@ -3154,11 +3154,14 @@ int main(int argc, char** argv) {
         CHECK(!jx::importRekordboxXmlData("<hola/>").error.isEmpty(), "XML que no es de Rekordbox: error claro");
 
         // Traktor: DIR con «/:» y MUSICAL_KEY numérica
+        // Como lo escribe Traktor: en Windows la unidad va en VOLUME («C:») y DIR empieza en la raíz
         QString dir = QFileInfo(p2).absolutePath();
+        QString tvol;
+        if (dir.size() >= 2 && dir[1] == ':') { tvol = dir.left(2); dir = dir.mid(2); }
         const QString tdir = dir.split('/', Qt::SkipEmptyParts).join("/:").prepend("/:") + "/:";
         const QByteArray nml = QStringLiteral(R"NML(<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
 <NML VERSION="19"><COLLECTION ENTRIES="1">
- <ENTRY TITLE="Dos (Traktor)" ARTIST="Artista Dos"><LOCATION DIR="%1" FILE="dos.wav" VOLUME="" VOLUMEID=""/>
+ <ENTRY TITLE="Dos (Traktor)" ARTIST="Artista Dos"><LOCATION DIR="%1" FILE="dos.wav" VOLUME="%2" VOLUMEID=""/>
   <ALBUM TITLE="Álbum T"/><INFO GENRE="Techno" PLAYCOUNT="2" RANKING="255" PLAYTIME="4"/>
   <TEMPO BPM="122.000000" BPM_QUALITY="100.000000"/><MUSICAL_KEY VALUE="21"/>
   <CUE_V2 NAME="AutoGrid" DISPL_ORDER="0" TYPE="4" START="200.0" LEN="0" REPEATS="-1" HOTCUE="0"/>
@@ -3166,7 +3169,7 @@ int main(int argc, char** argv) {
   <CUE_V2 NAME="Loop" DISPL_ORDER="0" TYPE="5" START="2000.0" LEN="984.0" REPEATS="-1" HOTCUE="-1"/>
  </ENTRY></COLLECTION>
 <PLAYLISTS><NODE TYPE="FOLDER" NAME="$ROOT"><SUBNODES COUNT="1"><NODE TYPE="PLAYLIST" NAME="Viernes"><PLAYLIST ENTRIES="1" TYPE="LIST" UUID="x">
- <ENTRY><PRIMARYKEY TYPE="TRACK" KEY="%1dos.wav"></PRIMARYKEY></ENTRY></PLAYLIST></NODE></SUBNODES></NODE></PLAYLISTS></NML>)NML").arg(tdir).toUtf8();
+ <ENTRY><PRIMARYKEY TYPE="TRACK" KEY="%2%1dos.wav"></PRIMARYKEY></ENTRY></PLAYLIST></NODE></SUBNODES></NODE></PLAYLISTS></NML>)NML").arg(tdir, tvol).toUtf8();
         CHECK(jx::traktorKeyName(21) == "Am" && jx::traktorKeyName(0) == "C", "Traktor: claves numéricas");
         const jx::ImportResult tr = jx::importTraktorNmlData(nml);
         CHECK(tr.error.isEmpty() && tr.tracks.size() == 1 && tr.tracks[0].path == p2, "Traktor: ruta %s", qPrintable(tr.tracks.value(0).path));
@@ -3189,7 +3192,9 @@ int main(int argc, char** argv) {
             for (QChar c : s) { b.append(char(c.unicode() >> 8)); b.append(char(c.unicode() & 0xff)); }
             return b;
         };
-        const QString rel1 = p1.mid(1);   // sin la «/» inicial
+        // Relativa a la raíz del disco: sin la «/» inicial (o sin «C:/» en Windows)
+        const QString sroot = (p1.size() >= 3 && p1[1] == ':') ? p1.left(3) : QStringLiteral("/");
+        const QString rel1 = p1.mid(sroot.size());
         QByteArray dbv2 = chunk("vrsn", u16("2.0/Serato Scratch LIVE Database"));
         dbv2 += chunk("otrk", chunk("pfil", u16(rel1)) + chunk("tsng", u16("Uno Serato")) + chunk("tbpm", u16("126.00")) + chunk("tkey", u16("Am")));
         const QString sdir = tmp.filePath("importar/_Serato_");
@@ -3199,7 +3204,7 @@ int main(int argc, char** argv) {
         f2.write(chunk("vrsn", u16("1.0/Serato ScratchLive Crate")) + chunk("otrk", chunk("ptrk", u16(rel1)))); f2.close();
         QList<QByteArray> tags;
         CHECK(jx::seratoChunks(dbv2, &tags).size() == 2 && tags.value(1) == "otrk", "Serato: lectura de bloques");
-        const jx::ImportResult sr2 = jx::importSeratoFolder(sdir, "/");
+        const jx::ImportResult sr2 = jx::importSeratoFolder(sdir, sroot);
         CHECK(sr2.error.isEmpty() && sr2.tracks.size() == 1 && sr2.tracks[0].path == p1 && sr2.tracks[0].key == "8A", "Serato: pista con ruta y tonalidad");
         CHECK(sr2.playlists.size() == 1 && sr2.playlists[0].name == "Fiestas / Quince" && sr2.playlists[0].paths == QStringList{p1}, "Serato: crate anidado");
         CHECK(jx::importAny(sdir).source == "Serato" && jx::importAny(tmp.filePath("x.nml")).source == "Traktor", "detección por carpeta y extensión");

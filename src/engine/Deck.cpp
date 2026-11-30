@@ -33,11 +33,12 @@ inline float Deck::at(const Track* t, int64_t i, int ch) const {
     const float v = m_sd->stem[0][k] * StemData::kScale;
     const float d = m_sd->stem[1][k] * StemData::kScale;
     const float b = m_sd->stem[2][k] * StemData::kScale;
-    return m_g[0] * v + m_g[1] * d + m_g[2] * b + m_g[3] * (mix - v - d - b);
+    const float kk = m_hasKick ? m_sd->stem[3][k] * StemData::kScale : 0.f;   // bombo (parte de la batería)
+    return m_g[0] * v + m_g[1] * (d - kk) + m_g[4] * kk + m_g[2] * b + m_g[3] * (mix - v - d - b);
 }
 
 inline void Deck::stepStemGains() {
-    for (int s = 0; s < 4; ++s) m_g[s] += (m_tg[s] - m_g[s]) * 0.0025f;   // ~8 ms, sin chasquidos
+    for (int s = 0; s < 5; ++s) m_g[s] += (m_tg[s] - m_g[s]) * 0.0025f;   // ~8 ms, sin chasquidos
 }
 
 Deck::Deck(int index) : m_index(index) {}
@@ -74,7 +75,7 @@ void Deck::adoptState(const Deck& o) {
     loopStart.store(o.loopStart.load(std::memory_order_relaxed), std::memory_order_relaxed);
     loopEnd.store(o.loopEnd.load(std::memory_order_relaxed), std::memory_order_relaxed);
     brakeSeconds.store(o.brakeSeconds.load(std::memory_order_relaxed), std::memory_order_relaxed);
-    for (int s = 0; s < 4; ++s) stemGain[s].store(o.stemGain[s].load(std::memory_order_relaxed), std::memory_order_relaxed);
+    for (int s = 0; s < 5; ++s) stemGain[s].store(o.stemGain[s].load(std::memory_order_relaxed), std::memory_order_relaxed);
     nudge.store(0.0, std::memory_order_relaxed);
     scratchActive.store(false, std::memory_order_relaxed);
     spin.store(0, std::memory_order_relaxed);
@@ -89,7 +90,7 @@ void Deck::adoptState(const Deck& o) {
     m_pos = o.m_pos;
     m_rate = o.m_rate;
     m_seekRequest.store(-1.0, std::memory_order_relaxed);
-    for (int s = 0; s < 4; ++s) { m_g[s] = o.m_g[s]; m_tg[s] = o.m_tg[s]; }
+    for (int s = 0; s < 5; ++s) { m_g[s] = o.m_g[s]; m_tg[s] = o.m_tg[s]; }
     m_wasStretching = false;   // el estirador empieza limpio
     reachedEnd.store(o.reachedEnd.load(std::memory_order_relaxed), std::memory_order_relaxed);
     position.store(m_pos, std::memory_order_relaxed);
@@ -114,11 +115,13 @@ void Deck::process(float* out, int n) {
     // Estado de stems para este bloque
     m_sd = t->stems.load(std::memory_order_acquire);
     bool anyOff = false;
-    for (int s = 0; s < 4; ++s) {
+    for (int s = 0; s < 5; ++s) {
         m_tg[s] = stemGain[s].load(std::memory_order_relaxed);
         anyOff = anyOff || std::abs(m_tg[s] - 1.f) > 1e-4f || std::abs(m_g[s] - 1.f) > 1e-4f;
     }
     m_stemMix = m_sd && anyOff && m_sd->frames == t->frames;
+    m_hasKick = m_stemMix && m_sd->stem[3].size() == m_sd->stem[1].size();
+    if (m_stemMix && !m_hasKick) m_tg[4] = m_tg[1];   // sin bombo separado: va con la batería
     if (!m_stemMix) for (float& g : m_g) g = m_sd ? g : 1.f;
 
     const bool scratch = scratchActive.load(std::memory_order_relaxed);

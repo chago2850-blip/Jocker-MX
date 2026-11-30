@@ -48,11 +48,11 @@ When a track with a BPM is loaded, Jocker-MX recognizes its parts bar by bar and
 ### Key and harmonic mixing
 Next to the BPM is the **key** in Camelot notation (e.g. **8A** = A minor). If a track already has its key in its tags ("Am", "F#m", "1m", "8A"…) that is used; otherwise Jocker-MX detects it. The box turns **green** when it matches the other deck: same key, ±1 on the wheel (8A ↔ 7A/9A) or its relative (8A ↔ 8B). In the library, the KEY column turns green for tracks that match what is playing.
 
-### Stems: vocals, drums, bass and melody (AI)
-When a track is loaded, Jocker-MX **separates it in the background** into four parts with AI that runs on your computer (no Internet). The **STEMS** row shows "Separating stems with AI… %" and, when done, the buttons become active:
+### Stems: vocals, drums, kick, bass and melody (AI)
+When a track is loaded, Jocker-MX **separates it in the background** into five parts with AI that runs on your computer (no Internet). The **STEMS** row shows "Separating stems with AI… %" and, when done, the buttons become active:
 | Button | What it does |
 |---|---|
-| **VOX / DRUMS / BASS / MELODY** | Turn that part of the song on or off (smoothly, without clicks) |
+| **VOX / DRUMS / KICK / BASS / MELODY** | Turn that part of the song on or off (smoothly, without clicks). **KICK** is the low drum hit, split from the rest of the kit (cymbals, snare): drop it to blend two kicks without clashing |
 | **ACAPELLA** | Vocals only (click again to bring everything back) |
 | **INSTRUMENTAL** | Removes the vocals (click again to bring everything back) |
 
@@ -84,7 +84,8 @@ Click an effect to turn it on (click again to turn it off). The number button ch
 - **⚙ XFADER** opens the mixer settings:
   - **Crossfader curve**: *Smooth* (both at 100 % in the center), *Long blend* (constant power, for slow transitions) or *Cut (scratch)* (the other side comes in fully as soon as you move the crossfader).
   - **Deck assignment**: send each deck to the left, the right or **thru** (fader only, ignoring the crossfader).
-  - **4 decks: on/off**. With 4 decks, the left side controls **A or C** and the right side **B or D**. Switch layers by clicking the deck letter (the small pill shows the other deck, with a green dot when it is playing), by clicking the mixer channel letter (A·c / a·C), with `Shift+←` / `Shift+→`, or with a layer button on your controller (actions *Switch left/right deck* in the "4 decks" MIDI section). All 4 decks appear in the top waveforms.
+  - **Number of decks**: 2, 4, 6, 8 or, with **−** / **+**, up to **99**. Odd decks (A, C, 5, 7…) go on the left side and even ones (B, D, 6, 8…) on the right. Going from 4 to more decks needs an app restart (it tells you); `--decks 12` opens with them directly. With more than 4, switch each side's deck with the **drop-down list** above the deck and the mixer channel, with `Shift+←` / `Shift+→` (they step through that side's decks) or with your controller's layer buttons. The library menu has **Load into another deck**.
+  - With 4 decks, the left side controls **A or C** and the right side **B or D**. Switch layers by clicking the deck letter (the small pill shows the other deck, with a green dot when it is playing), by clicking the mixer channel letter (A·c / a·C), with `Shift+←` / `Shift+→`, or with a layer button on your controller (actions *Switch left/right deck* in the "4 decks" MIDI section). All 4 decks appear in the top waveforms.
   - **External mixer** (sound cards with 4 or more outputs): each deck goes out on its own output pair (A on 1-2, B on 3-4, C on 5-6, D on 7-8) with its gain, EQ, filter and effects; your hardware mixer handles the faders, crossfader and headphones.
 - **Headphones**: work with **4-output** sound cards (outputs 3-4) or with **SPLIT** on stereo cards (left = headphones, right = master in mono, with a splitter cable).
 
@@ -326,11 +327,13 @@ To get a video of your performance (what the audience sees, plus your camera if 
 2. Click **MIDI** to open the settings. Next to each action click **Learn** and move the control on your device: it's assigned.
 3. For the **platter**: map "Platter (jog)" by turning it and "Platter touch" by touching its top. With the platter touched you *scratch*; turning the rim nudges. If scratching is too fast or slow, adjust **Jog steps per turn**.
 4. The mapping is saved automatically and remembered.
-- **Templates**: when you plug in one of these controllers the app offers to load its template: Pioneer DDJ-400, DDJ-FLX4, DDJ-200, DDJ-SB2 and DDJ-SB3; Numark Mixtrack Platinum FX, Mixtrack Platinum, Mixtrack Pro FX, Mixtrack (Pro) 3, Party Mix and Mixstream Pro; Hercules DJControl Inpulse 300 and Starlight; Denon DJ MC4000, MC6000MK2 and MC7000; Reloop Mixage. They're all **beta**: they were made from Mixxx's public mappings and haven't been tested on every unit; they cover the essentials (play, cue, sync, platter, faders, EQ, filter, hot cues, loops) but not the **SHIFT** functions. If something doesn't respond, fix it with **Learn** and export your mapping to share it. With the pads in **SLICER** mode, the controller's hot cue buttons play the slicer slices. There's also one for **generic keyboards and pads** (notes 36-43 = sampler pads, 44-51 = hot cues A and B).
+- **Templates**: when you plug in one of these controllers the app offers to load its template: Pioneer DDJ-400, DDJ-FLX4, DDJ-200, DDJ-SB2 and DDJ-SB3; Numark Mixtrack Platinum FX, Mixtrack Platinum, Mixtrack Pro FX, Mixtrack (Pro) 3, Party Mix and Mixstream Pro; Hercules DJControl Inpulse 300 and Starlight; Denon DJ MC4000, MC6000MK2 and MC7000; Reloop Mixage. They're all **beta**: they were made from Mixxx's public mappings and haven't been tested on every unit; they cover the essentials (play, cue, sync, platter, faders, EQ, filter, hot cues, loops) plus a **SHIFT layer** (with SHIFT: cue → back to start, sync → key lock, hot cue → delete it, loop ½/×2 → jump back/forward). If something doesn't respond, fix it with **Learn** and export your mapping to share it. With the pads in **SLICER** mode, the controller's hot cue buttons play the slicer slices. There's also one for **generic keyboards and pads** (notes 36-43 = sampler pads, 44-51 = hot cues A and B).
 - **Import… / Export…**: save your mapping to a `.json` file to back it up or share it with other DJs, and load someone else's.
 - **Platter**: if it turns the wrong way or jumps, try **Two's complement** or **Centered on 64** (depending on the brand); **Automatic** works for most.
 - **Controller lights**: mapped buttons and pads light up according to the state (play, cue, sync, key lock, PFL, saved hot cues, loops, effects, stems, Automix, recording).
 - **14-bit** faders and knobs (finer) are recognized automatically: just learn the control once.
+- **SHIFT layer**: learn the *SHIFT* action ("Controller" section) on your device's SHIFT button. While you hold it, each button does its second function. To learn a layer function, turn on **SHIFT LAYER** next to the help text (or hold SHIFT while clicking **Learn**): the mapping shows as "SHIFT + …". A button with nothing on the SHIFT layer does the same as without SHIFT.
+- **HID controllers** (non-MIDI ones, like some Traktor, Rane or Hercules units): connected ones appear under **HID DEVICES**; turn on **USE** and learn their buttons, knobs and platters just like MIDI (they show as "HID 1 · …"). Platters are recognized when you learn *Platter (jog)*. On Linux you may need a `udev` rule granting read access to `/dev/hidraw*`. Not available on Android.
 
 ### Control vinyl (DVS)
 Use your turntables or CDJs with control records to move tracks in Jocker-MX.
@@ -340,6 +343,7 @@ Use your turntables or CDJs with control records to move tracks in Jocker-MX.
 4. Click **💿 TURN ON DVS**, load a song on the deck and drop the needle: the **signal** bar turns green and the on-screen record spins with yours.
 - The record is in charge: at 33⅓ the track plays at normal speed, the turntable's pitch speeds it up or slows it down, backwards rewinds, and your hand scratches.
 - When you **lift the needle**, the track stays where it was; when you drop it again, it continues from there (relative mode).
+- **ABSOLUTE mode** (beta): the record's position is in charge. Drop the needle at minute 3 of the vinyl and the track jumps to minute 3. It works with **Serato CV02 (side A)** and **Traktor MK2 (side A)** records. Turn on **ABSOLUTE** in the DVS tab; **POSITION** shows "read from the record" when the needle is in charge. If the signal is poor it stays in relative mode until it reads again. It hasn't been tested with real vinyl yet: if the position looks wrong, turn it off.
 - If the track plays backwards, use **Swap left/right** (the cables are crossed).
 - **Controls the deck**: turn it off to use that deck with the mouse or controller while the other one uses vinyl.
 - `--dvs` on the command line turns it on and `--panel dvs` opens this tab.
@@ -366,7 +370,7 @@ Press **F1** (or `?`) to see this list in the app. With 4 decks, deck shortcuts 
 | `Shift+Q` / `Shift+O` | Acapella (vocals only) |
 | `Shift+W` / `Shift+P` | Instrumental (no vocals) |
 | `←` / `→` | Move the crossfader |
-| `Shift+←` / `Shift+→` | With 4 decks: switch the left (A ↔ C) / right (B ↔ D) side |
+| `Shift+←` / `Shift+→` | With 4 or more decks: step to the next deck on the left (A → C → 5…) / right (B → D → 6…) side |
 | `Z X C V B N M ,` | Sampler pads 1-8 |
 | `Ctrl+R` | Start / stop recording |
 | `Ctrl+M` | Automix on / off |
@@ -391,4 +395,4 @@ Press **F1** (or `?`) to see this list in the app. With 4 decks, deck shortcuts 
 Once a day Jocker-MX checks GitHub for a newer version (it only asks for the version number). If there is one, a notice offers **Download**, **Later** or **Skip this one**; click the version number at the top left to check now or turn notices off. If the app crashes, a report with the call stack and last messages is saved in the data folder (`fallos/`) and shown next time so you can **copy** it or **report it on GitHub**; nothing is sent unless you do. Each session is logged to `registro/jocker-mx.log`.
 
 ## 10. After 1.0
-Testing the beta templates on every real controller and adding more (SHIFT layers, HID controllers such as Traktor and Rane), absolute-mode DVS, more decks, effect plugins (CLAP/LV2/VST3), saving stems to disk and automatic lyric transcription. See the [work plan](../04-PLAN-DE-TRABAJO.md) (in Spanish).
+Testing the beta templates (and their SHIFT layer), HID controllers and absolute DVS on real hardware; ready-made templates for HID devices; LV2 and VST3 plugins and the plugins' own windows; saving stems to disk and automatic lyric transcription. See the [work plan](../04-PLAN-DE-TRABAJO.md) (in Spanish).

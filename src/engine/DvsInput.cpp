@@ -29,6 +29,8 @@ void DvsInput::configure(double sampleRate, double carrierHz, bool swapA, bool s
     for (int i = 0; i < 2; ++i) {
         m_dec[i].setup(sampleRate, carrierHz);
         m_dec[i].setSwap(i == 0 ? swapA : swapB);
+        m_dec[i].setLookup(m_lut);
+        m_state[i].positionValid.store(false);
         m_state[i].speed.store(0.0);
         m_state[i].level.store(0.0);
         m_state[i].signal.store(false);
@@ -42,6 +44,8 @@ void DvsInput::feed(const float* in, int frames, int ch) {
         m_state[i].speed.store(m_dec[i].speed(), std::memory_order_relaxed);
         m_state[i].level.store(m_dec[i].level(), std::memory_order_relaxed);
         m_state[i].signal.store(m_dec[i].signal(), std::memory_order_relaxed);
+        m_state[i].position.store(m_dec[i].position(), std::memory_order_relaxed);
+        m_state[i].positionValid.store(m_dec[i].positionValid(), std::memory_order_relaxed);
     }
 }
 

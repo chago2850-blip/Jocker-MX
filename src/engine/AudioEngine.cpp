@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Santiago Miguel y colaboradores de Jocker-MX
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "AudioEngine.h"
+#include "ClapPlugin.h"
+#include <chrono>
+#include <thread>
 #include "MicChannel.h"
 
 #include "miniaudio.h"
@@ -40,6 +43,8 @@ AudioEngine::AudioEngine(int numDecks) {
     }
     m_dsp.resize(numDecks);
     m_ghostDsp.resize(numDecks);
+    m_plug = std::make_unique<std::atomic<ClapPlugin*>[]>(size_t(numDecks));
+    for (int i = 0; i < numDecks; ++i) m_plug[i].store(nullptr);
     m_sbxBuf.assign(kMaxBlock * 2, 0.f);
     m_deckBuf.assign(numDecks, std::vector<float>(kMaxBlock * 2, 0.f));
     m_master.assign(kMaxBlock * 2, 0.f);
@@ -277,7 +282,10 @@ void AudioEngine::mixChannel(Deck& deck, ChannelParams& p, ChannelDsp& dsp, Effe
         }
     }
     // 2) Efectos sincronizados al beat (pre-fader)
-    if (fx) fx->process(buf, n, beatPos, beatSamples);
+    if (fx) {
+        fx->process(buf, n, beatPos, beatSamples);
+        if (ClapPlugin* pl = m_plug[d].load(std::memory_order_acquire)) pl->process(buf, n);   // efecto CLAP del deck
+    }
     // 3) Audífonos, fader y suma al bus
     for (int i = 0; i < n; ++i) {
         dsp.curFader += fStep;
@@ -294,7 +302,16 @@ void AudioEngine::mixChannel(Deck& deck, ChannelParams& p, ChannelDsp& dsp, Effe
     if (publishPeak) p.peak.store(peak, std::memory_order_relaxed);
 }
 
+void AudioEngine::setPlugin(int deck, ClapPlugin* p) {
+    if (deck < 0 || deck >= numDecks()) return;
+    m_plug[deck].store(p, std::memory_order_release);
+    // Esperar a que termine el bloque que pudiera estar usando el efecto anterior
+    for (int i = 0; i < 2000 && m_rendering.load(std::memory_order_acquire) > 0; ++i) std::this_thread::sleep_for(std::chrono::microseconds(100));
+}
+
 void AudioEngine::render(float* out, int n) {
+    struct Busy { std::atomic<int>& c; explicit Busy(std::atomic<int>& x) : c(x) { c.fetch_add(1, std::memory_order_acq_rel); }
+                  ~Busy() { c.fetch_sub(1, std::memory_order_acq_rel); } } busy(m_rendering);
     const int outCh = m_outCh;
     std::fill(m_master.begin(), m_master.begin() + n * 2, 0.f);
     std::fill(m_cue.begin(), m_cue.begin() + n * 2, 0.f);

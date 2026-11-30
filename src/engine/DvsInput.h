@@ -18,6 +18,8 @@ public:
         std::atomic<double> speed{0.0};
         std::atomic<double> level{0.0};
         std::atomic<bool> signal{false};
+        std::atomic<bool> positionValid{false};   // modo absoluto
+        std::atomic<double> position{0.0};        // segundos desde el inicio del disco
     };
 
     DvsInput();
@@ -32,6 +34,7 @@ public:
     // Usado por el hilo de captura (y por las pruebas, sin tarjeta de audio)
     void feed(const float* interleaved, int frames, int channels);
     void configure(double sampleRate, double carrierHz, bool swapA, bool swapB);
+    void setLookup(std::shared_ptr<const TimecodeLookup> l) { m_lut = std::move(l); }   // antes de start()/configure()
 
     struct Impl;
 private:
@@ -39,6 +42,7 @@ private:
     TimecodeDecoder m_dec[2];
     DeckState m_state[2];
     int m_channels = 0;
+    std::shared_ptr<const TimecodeLookup> m_lut;
     QString m_name;
 };
 

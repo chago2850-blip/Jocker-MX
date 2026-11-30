@@ -13,6 +13,37 @@ constexpr double kOnLevel = 0.02;    // −34 dBFS: hay aguja
 constexpr double kOffLevel = 0.01;   // −40 dBFS: la aguja se levantó
 }
 
+// Formatos públicos de los discos de control (los mismos parámetros que documentan xwax y Mixxx)
+namespace {
+const TimecodeFormat kFormats[] = {
+    {"serato_2a", 20, 0x59017, 0x361e4, 712000, 1000.0},
+    {"traktor_a", 23, 0x134503, 0x041040, 1500000, 2000.0},
+};
+int parity(uint32_t v) { v ^= v >> 16; v ^= v >> 8; v ^= v >> 4; v ^= v >> 2; v ^= v >> 1; return int(v & 1); }
+} // namespace
+
+const TimecodeFormat* TimecodeFormat::find(int carrier) { return carrier == 1 ? &kFormats[1] : &kFormats[0]; }
+
+uint32_t TimecodeFormat::next(uint32_t code) const {
+    const uint32_t b = uint32_t(parity(code & (taps | 1u)));
+    return (code >> 1) | (b << (bits - 1));
+}
+
+TimecodeLookup::TimecodeLookup(const TimecodeFormat& f) : m_f(f) {
+    m_table.reserve(size_t(f.length));
+    uint32_t c = f.seed;
+    for (int i = 0; i < f.length; ++i) {
+        m_table.emplace_back(c, i);
+        c = f.next(c);
+    }
+    std::sort(m_table.begin(), m_table.end());
+}
+
+int TimecodeLookup::find(uint32_t code) const {
+    const auto it = std::lower_bound(m_table.begin(), m_table.end(), std::make_pair(code, int32_t(-1)));
+    return it != m_table.end() && it->first == code ? it->second : -1;
+}
+
 void TimecodeDecoder::setup(double sampleRate, double carrierHz) {
     m_sr = sampleRate > 0 ? sampleRate : 48000;
     m_carrier = carrierHz > 0 ? carrierHz : 1000;
@@ -26,6 +57,9 @@ void TimecodeDecoder::reset() {
     m_env = m_level = m_speed = m_fast = 0;
     m_signal = false;
     m_quiet = 0;
+    m_prevR = m_ref = 0;
+    m_bits = m_code = 0;
+    m_index = m_valid = m_read = 0;
 }
 
 void TimecodeDecoder::process(const float* in, int frames, int ch, int offset) {
@@ -44,6 +78,29 @@ void TimecodeDecoder::process(const float* in, int frames, int ch, int offset) {
         r -= m_dcR;
         const double amp = std::sqrt(l * l + r * r);
         m_env += (amp - m_env) * envK;
+        if (m_lut) {
+            // Un bit por ciclo: cuando el canal secundario cruza el cero, se mira la amplitud del principal
+            const TimecodeFormat& f = m_lut->format();
+            if (m_prevR < 0 && r >= 0 && l > 0) {          // hacia adelante
+                const double a = std::abs(l);
+                m_ref += (a - m_ref) * (m_read < 8 ? 0.5 : 1.0 / 32);   // nivel medio entre los bits 0 y 1
+                const uint32_t bit = a > m_ref ? 1u : 0u;
+                const uint32_t mask = f.bits >= 32 ? 0xFFFFFFFFu : ((1u << f.bits) - 1);
+                m_bits = ((m_bits >> 1) | (bit << (f.bits - 1))) & mask;
+                ++m_read;
+                if (m_valid > 0 && f.next(m_code) == m_bits) { m_code = m_bits; ++m_index; ++m_valid; }
+                else if (m_read >= f.bits) {
+                    const int idx = m_lut->find(m_bits);
+                    m_valid = idx >= 0 ? 1 : 0;
+                    if (idx >= 0) { m_code = m_bits; m_index = idx; }
+                }
+            } else if (m_prevR > 0 && r <= 0 && l > 0) {   // hacia atrás: se cuenta sin leer bits
+                if (m_valid > 0) --m_index;
+                m_read = 0;
+                m_valid = std::min(m_valid, kValidBits);
+            }
+            m_prevR = r;
+        }
         if (amp < kOffLevel * 0.5) { m_havePhase = false; continue; }   // ruido: la fase no significa nada
         const double phase = std::atan2(r, l);
         if (m_havePhase) {
@@ -61,7 +118,7 @@ void TimecodeDecoder::process(const float* in, int frames, int ch, int offset) {
     if (m_level >= kOnLevel) { m_signal = true; m_quiet = 0; }
     else if (m_level < kOffLevel && ++m_quiet * frames > m_sr * 0.03) m_signal = false;
 
-    if (!m_signal) { m_speed = m_fast = 0; return; }
+    if (!m_signal) { m_speed = m_fast = 0; m_valid = 0; m_read = 0; return; }
     if (counted == 0) return;
     const double inst = sum / (counted * m_omega);
     // Dos filtros: rápido para el scratch, lento cuando el plato gira parejo (sin vibrato en el tono)

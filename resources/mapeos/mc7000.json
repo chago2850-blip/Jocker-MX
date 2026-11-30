@@ -540,6 +540,55 @@
    "channel": 4,
    "number": 13,
    "action": "D.keylock"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 50,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 50,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 50,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 50,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 5,
+   "action": "A.start"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 5,
+   "action": "B.start"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 5,
+   "action": "C.start"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 5,
+   "action": "D.start"
   }
- ]
+ ],
+ "hasShiftButton": true
 }

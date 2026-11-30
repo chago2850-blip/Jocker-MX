@@ -41,8 +41,14 @@ Rectangle {
         id: trackMenu
         JxMenuItem { text: qsTr("Cargar en deck A"); onTriggered: deckA.load(root.menuPath) }
         JxMenuItem { text: qsTr("Cargar en deck B"); onTriggered: deckB.load(root.menuPath) }
-        JxMenuItem { visible: mixer.deckCount === 4; height: visible ? implicitHeight : 0; text: qsTr("Cargar en deck C"); onTriggered: deckC.load(root.menuPath) }
-        JxMenuItem { visible: mixer.deckCount === 4; height: visible ? implicitHeight : 0; text: qsTr("Cargar en deck D"); onTriggered: deckD.load(root.menuPath) }
+        JxMenu {
+            title: qsTr("Cargar en otro deck")
+            enabled: mixer.deckCount > 2
+            Repeater {
+                model: mixer.decks.slice(2, mixer.deckCount)
+                JxMenuItem { text: qsTr("Deck ") + modelData.name + (modelData.playing ? "  ▶" : ""); onTriggered: modelData.load(root.menuPath) }
+            }
+        }
         MenuSeparator { contentItem: Rectangle { implicitHeight: 1; color: Theme.border } }
         JxMenuItem { text: qsTr("➕  Agregar a la cola de Automix"); onTriggered: automix.add([root.menuPath]) }
         JxMenuItem { text: qsTr("⤒  Automix: reproducir a continuación"); onTriggered: automix.addNext([root.menuPath]) }

@@ -186,6 +186,61 @@
    "channel": 2,
    "number": 27,
    "action": "B.pfl"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 32,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 32,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 1,
+   "action": "A.start",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 2,
+   "action": "A.keylock",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 1,
+   "action": "B.start",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 2,
+   "action": "B.keylock",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 5,
+   "number": 53,
+   "action": "A.jumpfwd",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 6,
+   "number": 53,
+   "action": "B.jumpfwd",
+   "shift": true
   }
- ]
+ ],
+ "hasShiftButton": true
 }

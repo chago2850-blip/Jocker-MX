@@ -3,6 +3,7 @@
 #include "StemSeparator.h"
 
 #include "analysis/PlatformDecoder.h"
+#include "engine/Biquad.h"
 #include "miniaudio.h"
 
 #include <algorithm>
@@ -201,7 +202,29 @@ std::unique_ptr<StemData> separateStems(const StemModel& model, const float* pcm
         for (int64_t i = 0; i < n * 2; ++i) out->stem[s][static_cast<size_t>(i)] = toI16(src[i]);
         if (progress) progress(0.92 + 0.08 * (s + 1) / 3.0);
     }
+    splitKick(*out, sampleRate);
     return out;
+}
+
+void splitKick(StemData& sd, double sampleRate, double cutoffHz) {
+    const auto& drums = sd.stem[StemData::Drums];
+    auto& kick = sd.stem[3];
+    const size_t n = static_cast<size_t>(sd.frames);
+    if (drums.size() < n * 2 || n == 0) { kick.clear(); return; }
+    std::vector<float> x(n);
+    kick.assign(n * 2, 0);
+    for (int ch = 0; ch < 2; ++ch) {
+        for (size_t i = 0; i < n; ++i) x[i] = drums[i * 2 + ch] * StemData::kScale;
+        // 2 pasadas de un Butterworth de 2.º orden, hacia adelante y hacia atrás: 8.º orden efectivo y fase cero
+        for (int pass = 0; pass < 2; ++pass) {
+            Biquad f;
+            f.set(Biquad::Type::LowPass, sampleRate, cutoffHz, 0.7071, 0.0);
+            for (size_t i = 0; i < n; ++i) x[i] = f.process(x[i], 0);
+            f.reset();
+            for (size_t i = n; i-- > 0;) x[i] = f.process(x[i], 0);
+        }
+        for (size_t i = 0; i < n; ++i) kick[i * 2 + ch] = toI16(x[i]);
+    }
 }
 
 } // namespace jx

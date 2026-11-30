@@ -34,7 +34,7 @@ public:
     std::atomic<bool>   scratchActive{false};
     std::atomic<double> scratchRate{0.0};    // velocidad de plato durante scratch (puede ser negativa)
 
-    std::atomic<float>  stemGain[4] = {1.f, 1.f, 1.f, 1.f};   // voz, batería, bajo, otros
+    std::atomic<float>  stemGain[5] = {1.f, 1.f, 1.f, 1.f, 1.f};   // voz, batería (sin bombo), bajo, otros, bombo
 
     std::atomic<bool>   stabilize{false};    // BPM Stabilizer: con Fluid BeatGrid, la pista suena a tempo constante
     std::atomic<bool>   loopActive{false};
@@ -89,8 +89,9 @@ private:
     inline float at(const Track* t, int64_t i, int ch) const;
     inline void stepStemGains();
     const StemData* m_sd = nullptr;
-    float m_g[4] = {1.f, 1.f, 1.f, 1.f};
-    float m_tg[4] = {1.f, 1.f, 1.f, 1.f};
+    float m_g[5] = {1.f, 1.f, 1.f, 1.f, 1.f};
+    float m_tg[5] = {1.f, 1.f, 1.f, 1.f, 1.f};
+    bool m_hasKick = false;
     bool m_stemMix = false;
 };
 

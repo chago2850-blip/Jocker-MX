@@ -20,6 +20,8 @@ struct ma_context;
 
 namespace jx {
 
+class ClapPlugin;
+
 // Parámetros de un canal del mezclador (escritos por la UI, leídos por el hilo de audio).
 struct ChannelParams {
     std::atomic<float> gainDb{0.f};     // -12..+12
@@ -89,6 +91,10 @@ public:
     std::atomic<bool> sandbox{false};          // (salida) activo en el hilo de audio
     const Deck& ghost(int i) const { return *m_ghosts[i]; }
 
+    // Efecto CLAP de un deck (lo dueño es el DeckController). setPlugin devuelve cuando el hilo de audio ya no usa el anterior.
+    void setPlugin(int deck, class ClapPlugin* p);
+    static constexpr int kMaxBlockFrames = 4096;
+
     // Hilo de audio
     void render(float* out, int frames);
 
@@ -104,6 +110,8 @@ private:
                     float* bus, float* cue, bool publishPeak);
 
     std::vector<std::unique_ptr<Deck>> m_decks;
+    std::unique_ptr<std::atomic<ClapPlugin*>[]> m_plug;
+    std::atomic<int> m_rendering{0};
     std::vector<std::unique_ptr<ChannelParams>> m_channels;
     std::vector<std::unique_ptr<EffectUnit>> m_fx;
     std::vector<ChannelDsp> m_dsp;

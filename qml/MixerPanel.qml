@@ -46,12 +46,9 @@ Rectangle {
         property var deck
         readonly property color accent: Theme.deckColor(deck.index)
         spacing: 0
-        Text {   // con 4 decks: clic para cambiar A ↔ C (o B ↔ D)
+        DeckSelector {   // con más de 2 decks: clic para elegir el deck de este lado
             Layout.alignment: Qt.AlignHCenter
-            text: mixer.deckCount === 4 ? (st.deck.index % 2 === 0 ? (st.deck.index === 0 ? "A·c" : "a·C") : (st.deck.index === 1 ? "B·d" : "b·D")) : st.deck.name
-            color: st.accent; font.pixelSize: 15; font.weight: Font.Black
-            MouseArea { anchors.fill: parent; enabled: mixer.deckCount === 4; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: st.deck.index % 2 === 0 ? mixer.layerC = !mixer.layerC : mixer.layerD = !mixer.layerD }
+            deck: st.deck; pixelSize: 15; implicitHeight: 26
         }
         Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("GAIN"); value: st.deck.gain; accent: Theme.text; onMoved: function(v) { st.deck.gain = v } }
         Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("HIGH"); value: st.deck.eqHigh; accent: st.deck.eqHigh <= -0.97 ? Theme.red : Theme.cyan; onMoved: function(v) { st.deck.eqHigh = v } }
@@ -79,7 +76,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 4
-            Strip { deck: mixer.layerC ? deckC : deckA; Layout.fillHeight: true; Layout.fillWidth: true }
+            Strip { deck: mixer.decks[mixer.leftDeck]; Layout.fillHeight: true; Layout.fillWidth: true }
 
             ColumnLayout {      // master
                 Layout.fillHeight: true
@@ -108,7 +105,7 @@ Rectangle {
                 }
             }
 
-            Strip { deck: mixer.layerD ? deckD : deckB; Layout.fillHeight: true; Layout.fillWidth: true }
+            Strip { deck: mixer.decks[mixer.rightDeck]; Layout.fillHeight: true; Layout.fillWidth: true }
         }
 
         // Crossfader
@@ -162,11 +159,11 @@ Rectangle {
             }
             Text { text: qsTr("LADO DE CADA DECK"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1; Layout.topMargin: 4 }
             Repeater {
-                model: mixer.deckCount === 4 ? [deckA, deckB, deckC, deckD] : [deckA, deckB]
+                model: mixer.decks.slice(0, mixer.deckCount)
                 RowLayout {
                     id: sideRow
                     Layout.fillWidth: true; spacing: 4
-                    Text { text: modelData.name; color: Theme.deckColor(modelData.index); font.pixelSize: 14; font.weight: Font.Black; Layout.preferredWidth: 18 }
+                    Text { text: modelData.name; color: Theme.deckColor(modelData.index); font.pixelSize: 14; font.weight: Font.Black; Layout.preferredWidth: 22 }
                     Repeater {
                         model: [qsTr("◀ IZQ."), qsTr("FUERA"), qsTr("DER. ▶")]
                         JxButton { required property int index; required property string modelData
@@ -176,9 +173,25 @@ Rectangle {
                     readonly property var modelDeck: modelData
                 }
             }
-            JxButton { Layout.fillWidth: true; Layout.preferredHeight: 28; Layout.topMargin: 4; fontSize: 11; accent: Theme.orange
-                       text: mixer.deckCount === 4 ? qsTr("4 DECKS: SÍ") : qsTr("4 DECKS: NO"); active: mixer.deckCount === 4
-                       onClicked: mixer.setDeckCount(mixer.deckCount === 4 ? 2 : 4) }
+            RowLayout {
+                Layout.fillWidth: true; Layout.topMargin: 4; spacing: 4
+                Text { text: qsTr("DECKS"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
+                Repeater {
+                    model: [2, 4, 6, 8]
+                    JxButton { Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 26; fontSize: 11; accent: Theme.orange
+                               text: modelData; active: mixer.savedDeckCount === modelData; onClicked: mixer.setDeckCount(modelData) }
+                }
+                JxButton { objectName: "decksLess"; Layout.preferredWidth: 26; Layout.preferredHeight: 26; text: "−"; fontSize: 12
+                           onClicked: mixer.setDeckCount(mixer.savedDeckCount - 1) }
+                Text { text: mixer.savedDeckCount; color: Theme.orange; font.pixelSize: 13; font.weight: Font.Black; Layout.preferredWidth: 20; horizontalAlignment: Text.AlignHCenter }
+                JxButton { objectName: "decksMore"; Layout.preferredWidth: 26; Layout.preferredHeight: 26; text: "+"; fontSize: 12
+                           onClicked: mixer.setDeckCount(mixer.savedDeckCount + 1) }
+            }
+            Text {
+                visible: mixer.savedDeckCount > mixer.createdDecks
+                Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.orange; font.pixelSize: 11
+                text: qsTr("Reinicia Jocker-MX para usar %1 decks (ahora hay %2).").arg(mixer.savedDeckCount).arg(mixer.createdDecks)
+            }
             JxButton { Layout.fillWidth: true; Layout.preferredHeight: 28; fontSize: 11; accent: Theme.cyan
                        visible: mixer.externalMixerAvailable
                        text: mixer.externalMixer ? qsTr("MEZCLADORA EXTERNA: SÍ") : qsTr("MEZCLADORA EXTERNA: NO"); active: mixer.externalMixer

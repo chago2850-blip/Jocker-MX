@@ -8,6 +8,15 @@ import JockerMX
 Item {
     id: desktop
     signal openMidi()
+    // Formas de onda de arriba: todos los decks si son hasta 4; si son más, los visibles y los que suenan (hasta 6)
+    readonly property var overviewDecks: {
+        const all = mixer.decks.slice(0, mixer.deckCount)
+        if (all.length <= 4) return all
+        const out = []
+        for (const d of all)
+            if (d.index === mixer.leftDeck || d.index === mixer.rightDeck || d.playing) out.push(d)
+        return out.slice(0, 6)
+    }
 
     // En pantallas pequeñas (teléfonos) la interfaz completa se desplaza verticalmente
     Flickable {
@@ -41,10 +50,11 @@ Item {
                 anchors.margins: 6
                 spacing: 4
                 Repeater {
-                    model: mixer.deckCount === 4 ? [deckA, deckB, deckC, deckD] : [deckA, deckB]
+                    // Hasta 4 formas de onda; con más decks, los dos visibles y los demás que estén sonando
+                    model: desktop.overviewDecks
                     Item {
                         width: parent.width
-                        height: (parent.height - 4 * (mixer.deckCount - 1)) / mixer.deckCount
+                        height: (parent.height - 4 * (desktop.overviewDecks.length - 1)) / Math.max(1, desktop.overviewDecks.length)
                         WaveformItem {
                             id: wf
                             anchors.fill: parent
@@ -89,9 +99,9 @@ Item {
             Layout.minimumHeight: 526
             Layout.margins: 10
             spacing: 10
-            DeckPanel { deck: mixer.layerC ? deckC : deckA; Layout.fillWidth: true; Layout.fillHeight: true }
+            DeckPanel { deck: mixer.decks[mixer.leftDeck]; Layout.fillWidth: true; Layout.fillHeight: true }
             MixerPanel { Layout.preferredWidth: 300; Layout.fillHeight: true }
-            DeckPanel { deck: mixer.layerD ? deckD : deckB; mirrored: true; Layout.fillWidth: true; Layout.fillHeight: true }
+            DeckPanel { deck: mixer.decks[mixer.rightDeck]; mirrored: true; Layout.fillWidth: true; Layout.fillHeight: true }
         }
 
         // Pestañas inferiores: biblioteca / sampler / automix

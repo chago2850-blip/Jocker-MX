@@ -37,6 +37,8 @@ Jocker-MX se distribuye bajo **GNU General Public License v3.0 o posterior** (`G
 | QR Code generator de Nayuki (incluido en `third_party/qrcodegen`) | MIT | Sí | Código QR de la radio local |
 | OpenH264 2.5.0 de Cisco (incluido en `third_party/openh264`, sólo el codificador, sin ensamblador) | BSD-2-Clause | Sí | Video H.264 para el video en vivo (RTMP) |
 | FAAC 2.2 (incluido en `third_party/faac`, sólo libfaac) | LGPL-2.1-or-later | Sí | Audio AAC-LC para el video en vivo (RTMP) |
+| HIDAPI 0.15.0 (incluido en `third_party/hidapi`, sólo Windows y macOS; en Linux se usa código propio sobre hidraw) | BSD-3-Clause (elegida entre sus licencias GPL-3.0/BSD/HIDAPI) | Sí | Controladores HID |
+| Cabeceras CLAP 1.2.2 (incluidas en `third_party/clap`) | MIT | Sí | Cargar plugins de efectos CLAP |
 | OpenSSL 3 para Android (KDAB/android_openssl, se descarga al compilar el APK) | Apache-2.0 | Sí | TLS para `rtmps://` (Facebook) en Android |
 | Qt Network / Qt Multimedia | LGPL-3.0 | Sí | Conexión con Icecast/SHOUTcast y RTMP/RTMPS; video y decodificador de respaldo |
 | ONNX Runtime | MIT | Sí | Proveedores CUDA/TensorRT usan bibliotecas propietarias de NVIDIA: opcionales, cargadas en tiempo de ejecución, nunca incluidas |

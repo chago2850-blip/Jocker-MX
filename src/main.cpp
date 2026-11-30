@@ -54,6 +54,12 @@
 #endif
 
 int main(int argc, char* argv[]) {
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    // En sesiones Wayland (GNOME, Zorin, Ubuntu…) el cliente Wayland de Qt 6.4 se cae al crear la interfaz
+    // (QWaylandInputDevice::textInput). Se usa X11 por XWayland y, si no hay, Wayland. QT_QPA_PLATFORM lo cambia.
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM") && qgetenv("XDG_SESSION_TYPE") == "wayland")
+        qputenv("QT_QPA_PLATFORM", "xcb;wayland");
+#endif
     QGuiApplication app(argc, argv);
     QGuiApplication::setOrganizationName(QStringLiteral("Jocker-MX"));
     QGuiApplication::setOrganizationDomain(QStringLiteral("jocker-mx.org"));

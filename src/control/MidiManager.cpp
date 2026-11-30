@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MidiManager.h"
 #include "app/AutomixController.h"
+#include "app/SandboxController.h"
 
 #include "app/DeckController.h"
 #include "app/Mixer.h"
@@ -71,6 +72,7 @@ const ActionDef kGlobalActions[] = {
     {"sampler7", "Pad de sampler 7"}, {"sampler8", "Pad de sampler 8"},
     {"layerleft", "Cambiar deck izquierdo (A ↔ C)"}, {"layerright", "Cambiar deck derecho (B ↔ D)"},
     {"automix", "Automix encendido/apagado"}, {"automixnow", "Automix: mezclar ya"}, {"automixskip", "Automix: saltar siguiente"},
+    {"sandbox", "Sandbox: ensayar en audífonos"},
 };
 double centered(double v) { const double x = v * 2.0 - 1.0; return std::abs(x) < 0.02 ? 0.0 : x; }
 } // namespace
@@ -295,6 +297,7 @@ void MidiManager::dispatch(const QString& action, int type, int value, double v,
         else if (action == "layerright" && pressed) m_mixer->setLayerD(!m_mixer->layerD());
         else if (action == "automixnow" && m_automix && pressed) m_automix->mixNow();
         else if (action == "automixskip" && m_automix && pressed) m_automix->skipNext();
+        else if (action == "sandbox" && m_sandbox && pressed) m_sandbox->toggle();
         else if (action.startsWith("sampler") && m_sampler) {
             const int slot = action.mid(7).toInt() - 1;
             pressed ? m_sampler->press(slot) : m_sampler->release(slot);
@@ -484,6 +487,7 @@ int MidiManager::ledState(const QString& action) const {
     if (dot < 0) {
         if (action == "rec") return m_recorder && m_recorder->recording() ? 1 : 0;
         if (action == "automix") return m_automix && m_automix->enabled() ? 1 : 0;
+        if (action == "sandbox") return m_sandbox && m_sandbox->active() ? 1 : 0;
         if (action == "layerleft") return m_mixer && m_mixer->layerC() ? 1 : 0;
         if (action == "layerright") return m_mixer && m_mixer->layerD() ? 1 : 0;
         return -1;

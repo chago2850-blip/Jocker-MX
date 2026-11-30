@@ -156,6 +156,43 @@ else()
   message(WARNING "Qt Multimedia no encontrado: Jocker-MX se compila sin video")
 endif()
 
+# Ableton Link (GPL-2.0-or-later) con Asio independiente (BSL-1.0): tempo compartido por la red local
+option(JOCKER_LINK "Ableton Link" ON)
+add_library(jxlink INTERFACE)
+if(JOCKER_LINK)
+  include(third_party/link/cmake_include/ConfigureAbletonLink.cmake)
+  ConfigureAbletonLink(${CMAKE_CURRENT_SOURCE_DIR}/third_party/link)
+  target_link_libraries(jxlink INTERFACE Ableton::Link)
+  target_compile_definitions(jxlink INTERFACE JX_HAVE_LINK)
+  if(WIN32)
+    target_compile_definitions(jxlink INTERFACE _WIN32_WINNT=0x0601)
+    target_link_libraries(jxlink INTERFACE iphlpapi ws2_32 mswsock)
+  endif()
+endif()
+
+# SRT (MPL-2.0): transmisión de video de baja latencia; sin cifrado (no hace falta OpenSSL)
+option(JOCKER_SRT "Transmisión por SRT" ON)
+add_library(jxsrt INTERFACE)
+if(JOCKER_SRT)
+  foreach(opt ENABLE_APPS ENABLE_SHARED ENABLE_ENCRYPTION ENABLE_BONDING ENABLE_TESTING ENABLE_UNITTESTS ENABLE_EXAMPLES
+              ENABLE_LOGGING ENABLE_CXX_DEPS)
+    set(${opt} OFF CACHE BOOL "" FORCE)
+  endforeach()
+  set(ENABLE_STATIC ON CACHE BOOL "" FORCE)
+  set(ENABLE_STDCXX_SYNC ON CACHE BOOL "" FORCE)
+  set(_jx_saved_std ${CMAKE_CXX_STANDARD})
+  add_subdirectory(third_party/srt EXCLUDE_FROM_ALL)
+  set(CMAKE_CXX_STANDARD ${_jx_saved_std})
+  set_target_properties(srt_static PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  target_link_libraries(jxsrt INTERFACE srt_static)
+  target_include_directories(jxsrt INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/srt/srtcore
+                                             ${CMAKE_CURRENT_BINARY_DIR}/third_party/srt)
+  target_compile_definitions(jxsrt INTERFACE JX_HAVE_SRT)
+  if(WIN32)
+    target_link_libraries(jxsrt INTERFACE ws2_32)
+  endif()
+endif()
+
 # --- Aplicación -------------------------------------------------------------
 qt_add_executable(jocker-mx WIN32 MACOSX_BUNDLE
   src/main.cpp
@@ -226,6 +263,8 @@ qt_add_qml_module(jocker-mx
     src/stream/Flv.h src/stream/Flv.cpp
     src/stream/Mp4.h src/stream/Mp4.cpp
     src/stream/Rtmp.h src/stream/Rtmp.cpp
+    src/stream/MpegTs.h src/stream/MpegTs.cpp
+    src/stream/SrtSender.h src/stream/SrtSender.cpp
     src/stream/MediaEncoders.h src/stream/MediaEncoders.cpp
     src/stream/VideoStreamer.h src/stream/VideoStreamer.cpp
     src/app/StreamController.h src/app/StreamController.cpp
@@ -238,6 +277,9 @@ qt_add_qml_module(jocker-mx
     src/app/KaraokeController.h src/app/KaraokeController.cpp
     src/app/UpdateChecker.h src/app/UpdateChecker.cpp
     src/app/RemoteController.h src/app/RemoteController.cpp
+    src/app/SandboxController.h src/app/SandboxController.cpp
+    src/app/LinkController.h src/app/LinkController.cpp
+    src/app/LightsController.h src/app/LightsController.cpp
   QML_FILES
     qml/Main.qml
     qml/Theme.qml
@@ -256,6 +298,7 @@ qt_add_qml_module(jocker-mx
     qml/RadioPanel.qml
     qml/RequestsPanel.qml
     qml/RemotePanel.qml
+    qml/LightsPanel.qml
     qml/AppNotices.qml
     qml/AssistantPanel.qml
     qml/DvsPanel.qml
@@ -338,7 +381,7 @@ if(MSVC)
   target_compile_definitions(jocker-mx PRIVATE _USE_MATH_DEFINES NOMINMAX)
 endif()
 target_link_libraries(jocker-mx PRIVATE
-  Qt6::Core Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Concurrent Qt6::Sql Qt6::Network rubberband miniaudio rtmidi jxplatformdec jxopus jxshine jxqr jxh264 jxfaac)
+  Qt6::Core Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Concurrent Qt6::Sql Qt6::Network rubberband miniaudio rtmidi jxplatformdec jxopus jxshine jxqr jxh264 jxfaac jxlink jxsrt)
 
 set_target_properties(jocker-mx PROPERTIES
   OUTPUT_NAME "jocker-mx"
@@ -495,12 +538,17 @@ if(JOCKER_BUILD_TESTS)
     src/stream/Flv.h src/stream/Flv.cpp
     src/stream/Mp4.h src/stream/Mp4.cpp
     src/stream/Rtmp.h src/stream/Rtmp.cpp
+    src/stream/MpegTs.h src/stream/MpegTs.cpp
+    src/stream/SrtSender.h src/stream/SrtSender.cpp
     src/stream/MediaEncoders.h src/stream/MediaEncoders.cpp
     src/stream/VideoStreamer.h src/stream/VideoStreamer.cpp
     src/app/StreamController.h src/app/StreamController.cpp
     src/library/TagReader.cpp src/library/LibraryDb.cpp src/library/Importers.h src/library/Importers.cpp
     src/remote/RemoteServer.h src/remote/RemoteServer.cpp
     src/app/RemoteController.h src/app/RemoteController.cpp
+    src/app/SandboxController.h src/app/SandboxController.cpp
+    src/app/LinkController.h src/app/LinkController.cpp
+    src/app/LightsController.h src/app/LightsController.cpp
     src/app/UpdateChecker.h src/app/UpdateChecker.cpp
     src/app/CrashLog.h src/app/CrashLog.cpp
     src/stems/StemModel.cpp src/stems/StemSeparator.cpp src/stems/StemsService.h src/stems/StemsService.cpp
@@ -521,6 +569,6 @@ if(JOCKER_BUILD_TESTS)
     # main() de las pruebas es una sola función larga: en Windows la pila por defecto (1 MB) no alcanza
     target_link_options(jx-tests PRIVATE /STACK:8388608)
   endif()
-  target_link_libraries(jx-tests PRIVATE jxopus jxshine jxqr jxh264 jxfaac Qt6::Quick Qt6::Network Qt6::Core Qt6::Gui Qt6::Qml Qt6::Concurrent Qt6::Sql rubberband miniaudio rtmidi jxplatformdec)
+  target_link_libraries(jx-tests PRIVATE jxopus jxshine jxqr jxh264 jxfaac Qt6::Quick Qt6::Network Qt6::Core Qt6::Gui Qt6::Qml Qt6::Concurrent Qt6::Sql rubberband miniaudio rtmidi jxplatformdec jxlink jxsrt)
   add_test(NAME motor COMMAND jx-tests)
 endif()

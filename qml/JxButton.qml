@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import QtQuick.Controls
 import JockerMX
 
 // Botón estilo controlador: retroiluminado cuando está activo.
@@ -11,6 +12,7 @@ Rectangle {
     property int fontSize: 12
     property bool bold: true
     property bool enabledLook: true
+    property string tip: ""          // ayuda al pasar el ratón
     property bool elideText: false   // textos largos (p. ej. nombres de tarjetas de sonido)
     signal clicked()
     signal pressed()
@@ -51,4 +53,7 @@ Rectangle {
         onReleased: function(m) { if (m.button === Qt.LeftButton) root.released() }
         onClicked: function(m) { if (m.button === Qt.RightButton) root.rightClicked(); else root.clicked() }
     }
+    ToolTip.visible: tip !== "" && area.containsMouse
+    ToolTip.delay: 600
+    ToolTip.text: tip
 }

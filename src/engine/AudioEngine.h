@@ -81,6 +81,14 @@ public:
     std::atomic<float> masterPeakL{0.f}, masterPeakR{0.f};
     std::atomic<float> limiterGainReduction{0.f};
 
+    // Sandbox: el público sigue oyendo la mezcla tal como estaba al entrar (decks «fantasma» con gain, EQ, filtro,
+    // volumen y crossfader congelados; sin efectos) mientras ensayas en audífonos con los decks reales.
+    // Al salir, cada deck real retoma la reproducción del fantasma. Quien llama mantiene vivas las pistas.
+    void enterSandbox(const std::vector<const Track*>& tracks);   // una por deck (la que suena ahora)
+    void exitSandbox();
+    std::atomic<bool> sandbox{false};          // (salida) activo en el hilo de audio
+    const Deck& ghost(int i) const { return *m_ghosts[i]; }
+
     // Hilo de audio
     void render(float* out, int frames);
 
@@ -91,12 +99,23 @@ private:
         float curGain = 1.f, curFader = 1.f;
     };
     void updateDsp(ChannelDsp& d, ChannelParams& p);
+    void applySandboxRequest();
+    void mixChannel(Deck& deck, ChannelParams& p, ChannelDsp& dsp, EffectUnit* fx, int d, float* buf, int n, float xA, float xB,
+                    float* bus, float* cue, bool publishPeak);
 
     std::vector<std::unique_ptr<Deck>> m_decks;
     std::vector<std::unique_ptr<ChannelParams>> m_channels;
     std::vector<std::unique_ptr<EffectUnit>> m_fx;
     std::vector<ChannelDsp> m_dsp;
     std::vector<std::vector<float>> m_deckBuf;
+    std::vector<std::unique_ptr<Deck>> m_ghosts;            // Sandbox
+    std::vector<std::unique_ptr<ChannelParams>> m_ghostParams;
+    std::vector<ChannelDsp> m_ghostDsp;
+    std::vector<float> m_sbxBuf;
+    std::atomic<int> m_sbxRequest{0};                       // 1 entrar, 2 salir
+    bool m_sbx = false;
+    float m_ghostXf = 0.f;
+    int m_ghostXfCurve = 0;
     std::vector<float> m_master, m_cue;
     Sampler m_sampler;
     Recorder m_recorder;

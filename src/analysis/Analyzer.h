@@ -29,6 +29,14 @@ bool decodeToStereo(const QString& path, double sampleRate, std::vector<float>& 
 // Detección de tempo y fase del primer beat sobre audio estéreo intercalado.
 BeatInfo detectBeats(const float* pcm, int64_t frames, double sampleRate);
 
+// Envolvente de inicios (onsets) por saltos de `hop` cuadros, sin la media local.
+std::vector<float> onsetEnvelope(const float* pcm, int64_t frames, double sampleRate, int hop);
+
+// Fluid BeatGrid: sigue el tempo beat a beat a partir de la rejilla fija. Devuelve la posición (cuadros) de cada
+// beat si el tempo varía de verdad (batería en vivo, discos antiguos) o vacío si es constante.
+std::vector<double> detectFluidBeats(const float* pcm, int64_t frames, double sampleRate, double bpm, double firstBeat,
+                                     double* avgBpm = nullptr);
+
 // Calcula la forma de onda de 3 bandas.
 void computeWaveform(Track& t);
 

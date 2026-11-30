@@ -131,6 +131,12 @@ Con un loop activo, **💾** lo guarda en la pista; el botón de al lado (**N �
 ### Corregir el beatgrid
 Junto al BPM de cada deck: **½** y **×2** (si se detectó a mitad o al doble), **TAP** (pulsa al ritmo varias veces), **◂ / ▸** (mueve la rejilla 10 ms) y **⌖** (marca un beat justo en la posición actual). Una vez corregido, el beatgrid queda guardado y no se vuelve a analizar.
 
+### Tempo variable: Fluid BeatGrid y BPM Stabilizer
+En canciones con batería en vivo, discos viejos o rolas que aceleran, el tempo no es fijo. Jocker-MX lo detecta al analizar y arma un **mapa de beats** que sigue cada golpe (*Fluid BeatGrid*); en las pistas de tempo constante no cambia nada.
+- Cuando una pista tiene mapa aparece **≈** junto a las herramientas del beatgrid: encendido usa el mapa; apagado vuelve a la rejilla fija. Si corriges la rejilla a mano, manda tu corrección.
+- Con el mapa, el **SYNC**, los loops, los saltos y la cuantización caen en los golpes reales, y el sync bloqueado corrige la fase solo mientras el tempo cambia.
+- **EST** (*BPM Stabilizer*) hace sonar la pista a su BPM promedio: acelera los tramos lentos y frena los rápidos, para mezclarla como una de tempo fijo. En la táctil: toca **≈** para el estabilizador y mantenlo presionado para cambiar entre mapa y rejilla fija.
+
 ## 5. Sampler
 Abre la pestaña **🥁 Sampler** (abajo, junto a Biblioteca). Hay 8 pads con sonidos incluidos: BOCINA, SIRENA, LÁSER, BOMBO, PALMAS, SUBIDA, IMPACTO y REWIND (creados por Jocker-MX, libres de derechos).
 - **Clic** (o teclas `Z X C V B N M ,`) dispara el pad. La barra inferior muestra su avance.
@@ -237,7 +243,8 @@ Necesitas un servidor **Icecast 2** o **SHOUTcast** (propio o contratado con un 
 
 ## 5 sexies ter. Video en vivo (YouTube, Facebook, Twitch)
 - Pestaña **📹 Video en vivo** (en la interfaz táctil: **Más → 📹 Video en vivo**).
-- **Plataforma**: YouTube, Facebook o Twitch llenan la dirección del servidor; con *Otro (RTMP)* escribe la de tu servidor (Kick, Restream, nginx-rtmp, Owncast…). Si la dirección ya trae la clave al final, deja la clave vacía.
+- **Plataforma**: YouTube, Facebook o Twitch llenan la dirección del servidor; con *Otro (RTMP o SRT)* escribe la de tu servidor (Kick, Restream, nginx-rtmp, Owncast…). Si la dirección ya trae la clave al final, deja la clave vacía.
+- **SRT** (baja latencia, aguanta mejor una red inestable): escribe `srt://equipo:puerto` —por ejemplo hacia OBS, vMix, un servidor SRT o un decodificador de hardware— y la clave se manda como *streamid* (o ponlo en la dirección: `?streamid=…`; `?latency=200` cambia la latencia en ms). Esta versión envía SRT sin cifrado, así que no uses `passphrase`.
 - **Clave de transmisión**: cópiala de la plataforma (el panel dice dónde está). Se guarda en este equipo.
   - YouTube: YouTube Studio → Crear → Transmitir en vivo.
   - Facebook: Video en vivo → Usar clave de transmisión (usa `rtmps://`, conexión cifrada).
@@ -303,6 +310,21 @@ Pestaña **📱 Control remoto** (en la táctil: **Más → 📱 Control remoto*
 - El código lleva un **PIN** de 4 cifras; sin él nadie puede controlar nada. **🔄 PIN NUEVO** lo cambia (los celulares que ya estaban conectados lo vuelven a pedir). Tras 5 PIN equivocados, esa dirección espera un minuto.
 - Puerto 8092 (cámbialo si está ocupado). Puedes dejarlo encendido al abrir Jocker-MX.
 - Ideal para moverte por la pista, controlar la música desde la barra o dejar que alguien de confianza lance el Automix.
+
+## 5 sexies octies. Sandbox: ensayar sin que te oigan
+Botón **SANDBOX** en la barra de arriba (o `Ctrl+B`, o una acción MIDI). Al entrar, el público sigue oyendo la mezcla tal como iba: los decks siguen sonando con los volúmenes, EQ, filtros y crossfader de ese momento. Tú, en audífonos, puedes mover todo, saltar, cargar otra pista y probar la transición.
+- En audífonos oyes tu ensayo (con *Cue/Master* hacia master) o el PFL de cada canal, como siempre.
+- Al salir, cada deck vuelve a la pista, la posición y los controles que está oyendo el público, sin cortes.
+- Los efectos no pasan a la mezcla del público mientras estás en Sandbox; el volumen master sí se puede mover.
+
+## 5 sexies nonies. Link y luces (Ableton Link, OS2L y DMX)
+Pestaña **💡 Link y luces** (en la táctil: **Más → 💡 Link y luces**).
+- **Ableton Link**: comparte el tempo y el compás con Ableton Live, otras apps de DJ, apps del celular y cajas de ritmos en la misma red, sin cables.
+  - *Jocker-MX manda*: el deck que más suena marca el tempo y el compás de la sesión.
+  - *Seguir a Link*: los decks con **LOCK** siguen el tempo y la fase de la sesión (otra app marca el tempo; también puedes escribirlo).
+  - En la barra de arriba aparece **🔗 LINK** con el tempo y cuántas apps están conectadas.
+- **OS2L**: manda cada beat con el BPM y la fuerza del golpe a tu programa de iluminación (Daslight/Sunlite, ONYX, Lightjockey…). Activa OS2L en ese programa y copia aquí su IP y puerto.
+- **DMX por Art-Net**: maneja focos RGB directamente con un nodo Art-Net (o una consola que reciba Art-Net). Indica la IP del nodo (o `255.255.255.255` para toda la red), el universo, la dirección del primer foco, cuántos focos y si son de 3 canales (R G B) o 4 (dimmer R G B). Modos: **pulso** (destello en cada beat), **persecución** (un foco por beat), **colores** (cambia cada compás) y **fijo**, con brillo general y **apagón**.
 
 ## 5 septies. Interfaz táctil (teléfono, tableta y TV Box)
 En Android se abre directamente la **interfaz táctil**. En la computadora puedes probarla con el botón **📱 TÁCTIL** de la barra superior; para volver, **⋯ Más → 🖥 Escritorio**. La elección se recuerda.
@@ -389,6 +411,7 @@ Pulsa **F1** (o `?`) para ver esta lista dentro de la app. Con 4 decks, los ataj
 | `Ctrl+Intro` | Automix: mezclar en el siguiente compás |
 | `Ctrl+K` | Karaoke: siguiente cantante |
 | `Ctrl+T` | Abrir/cerrar el micrófono |
+| `Ctrl+B` | Entrar / salir del Sandbox |
 | `Ctrl+L` | Cambiar el idioma (español / inglés) |
 | `F1` | Ayuda de atajos |
 
@@ -413,4 +436,4 @@ El cambio es inmediato y se recuerda. Algunos datos que ya estaban en pantalla (
 - Si la app se cierra por un error, guarda un **reporte** en tu equipo (carpeta de datos → `fallos/`) con la pila de llamadas y los últimos mensajes. Al abrir de nuevo te lo muestra para **copiarlo** o **reportarlo en GitHub**; nada se envía sin que tú lo hagas. El registro de cada sesión queda en `registro/jocker-mx.log`.
 
 ## 10. Después de la 1.0
-Probar las plantillas beta con cada controlador real y agregar más (capas SHIFT, controladores HID como Traktor y Rane), DVS en modo absoluto, más efectos, guardar stems en disco y transcripción automática de letras. Ver el [plan de trabajo](04-PLAN-DE-TRABAJO.md).
+Probar las plantillas beta con cada controlador real y agregar más (capas SHIFT, controladores HID como Traktor y Rane), DVS en modo absoluto, más decks, plugins de efectos (CLAP/LV2/VST3), guardar stems en disco y transcripción automática de letras. Ver el [plan de trabajo](04-PLAN-DE-TRABAJO.md).

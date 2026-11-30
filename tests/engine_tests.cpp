@@ -7,6 +7,13 @@
 #include "analysis/KeyDetector.h"
 #include "analysis/PlatformDecoder.h"
 #include "app/DeckController.h"
+#include "app/SandboxController.h"
+#include "app/LinkController.h"
+#include "app/LightsController.h"
+#include "stream/MpegTs.h"
+#ifdef JX_HAVE_SRT
+#include <srt.h>
+#endif
 #include "app/Mixer.h"
 #include "app/AutomixController.h"
 #include "app/EventScheduler.h"
@@ -52,12 +59,14 @@
 #include <opus.h>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QUdpSocket>
 #include <QRandomGenerator>
 #include <functional>
 #include <atomic>
 #include <mutex>
 #include <thread>
 #include <chrono>
+#include <map>
 #include <memory>
 #include "app/AutomixPlan.h"
 #include "analysis/Structure.h"
@@ -99,17 +108,16 @@ static int g_fail = 0, g_pass = 0;
         else { ++g_fail; std::printf("  ✘ FALLO: " msg "\n", ##__VA_ARGS__); }               \
     } while (0)
 
-// Pista sintética: bombo en cada beat, hi-hat a contratiempo y bajo.
-static void writeTestWav(const QString& path, double bpm, double firstBeat, double secs, int sr = 44100,
-                         double soundUntil = -1) {
+// Pista sintética: bombo en cada beat (en los instantes dados), hi-hat a contratiempo y bajo.
+static void writeBeatTimesWav(const QString& path, const std::vector<double>& times, double secs, int sr = 44100) {
     const int n = static_cast<int>(secs * sr);
     std::vector<float> l(n, 0.f), r(n, 0.f);
     std::mt19937 rng(42);
     std::normal_distribution<float> noise(0.f, 1.f);
-    const double beat = 60.0 / bpm;
-    for (int k = 0;; ++k) {
-        const double tb = firstBeat + k * beat;
-        if (tb >= secs || (soundUntil > 0 && tb >= soundUntil)) break;
+    for (size_t k = 0; k < times.size(); ++k) {
+        const double tb = times[k];
+        if (tb >= secs) break;
+        const double beat = k + 1 < times.size() ? times[k + 1] - tb : (k > 0 ? tb - times[k - 1] : 0.5);
         const int s = static_cast<int>(tb * sr);
         double ph = 0;
         for (int i = 0; i < sr / 4 && s + i < n; ++i) {
@@ -140,6 +148,17 @@ static void writeTestWav(const QString& path, double bpm, double firstBeat, doub
         w16(static_cast<uint16_t>(static_cast<int16_t>(std::clamp(l[i], -1.f, 1.f) * 32000)));
         w16(static_cast<uint16_t>(static_cast<int16_t>(std::clamp(r[i], -1.f, 1.f) * 32000)));
     }
+}
+
+static void writeTestWav(const QString& path, double bpm, double firstBeat, double secs, int sr = 44100,
+                         double soundUntil = -1) {
+    std::vector<double> times;
+    for (int k = 0;; ++k) {
+        const double tb = firstBeat + k * 60.0 / bpm;
+        if (tb >= secs || (soundUntil > 0 && tb >= soundUntil)) break;
+        times.push_back(tb);
+    }
+    writeBeatTimesWav(path, times, secs, sr);
 }
 
 
@@ -490,6 +509,7 @@ int main(int argc, char** argv) {
         CHECK(std::abs(d) < 0.015, "fase del beatgrid: error %.1f ms", d * 1000);
         CHECK(std::abs(t->durationSec() - 60.0) < 0.05, "duración %.2f s tras remuestrear a 48 kHz", t->durationSec());
         CHECK(!t->wfLow.empty() && t->wfLow.size() == t->wfMid.size(), "forma de onda (%zu bins)", t->wfLow.size());
+        CHECK(!t->hasFluidGrid(), "tempo fijo: sin Fluid BeatGrid");
     }
 
     std::printf("\n[2] Reproducción, pitch y key lock\n");
@@ -1066,6 +1086,7 @@ int main(int argc, char** argv) {
         QString err;
         auto st = jx::loadAndAnalyze(sp, sr, &err);
         CHECK(st && std::abs(st->bpm - 126) < 0.2, "pista estructurada analizada (%.2f BPM)", st ? st->bpm : 0.0);
+        CHECK(st && !st->hasFluidGrid(), "con un break sin bombo sigue siendo de tempo fijo (sin Fluid BeatGrid)");
         if (st) {
             const auto secs = jx::analyzeStructure(*st);
             QStringList names;
@@ -3334,6 +3355,477 @@ int main(int argc, char** argv) {
         cl.dismiss();
         CHECK(!cl.hasReport(), "marcar el reporte como visto");
         qInstallMessageHandler(nullptr);
+    }
+
+    std::printf("\n[36] Fluid BeatGrid y BPM Stabilizer\n");
+    {
+        // Batería «en vivo»: el tempo sube y baja entre 114 y 126 BPM a lo largo de la pista
+        const double secs = 80, first = 0.3;
+        std::vector<double> truth{first};
+        while (truth.back() < secs) {
+            const double t = truth.back();
+            truth.push_back(t + 60.0 / (120.0 + 6.0 * std::sin(2 * M_PI * t / 40.0)));
+        }
+        const QString vp = tmp.filePath("fluida.wav");
+        writeBeatTimesWav(vp, truth, secs);
+        QString err;
+        auto vt = jx::loadAndAnalyze(vp, sr, &err);
+        CHECK(vt && vt->hasFluidGrid(), "tempo variable: se crea el mapa de beats (%zu beats)", vt ? vt->beats.size() : size_t(0));
+        if (vt && vt->hasFluidGrid()) {
+            CHECK(vt->bpm > 117 && vt->bpm < 123, "BPM medio %.2f", vt->bpm);
+            int good = 0, total = 0;
+            double worst = 0;
+            for (double tb : truth) {
+                if (tb < 2 || tb > secs - 2) continue;
+                const double f = tb * sr;
+                auto it = std::lower_bound(vt->beats.begin(), vt->beats.end(), f);
+                double d = 1e9;
+                if (it != vt->beats.end()) d = std::abs(*it - f);
+                if (it != vt->beats.begin()) d = std::min(d, std::abs(*(it - 1) - f));
+                ++total;
+                if (d / sr < 0.020) ++good;
+                worst = std::max(worst, d / sr);
+            }
+            CHECK(good >= total * 95 / 100, "beats a menos de 20 ms del real: %d de %d (peor %.1f ms)", good, total, worst * 1000);
+            const double mid = truth[truth.size() / 2] * sr;
+            CHECK(std::abs(vt->beatAt(mid) - std::round(vt->beatAt(mid))) < 0.05 && std::abs(vt->frameOfBeat(vt->beatAt(mid)) - mid) < 1,
+                  "beatAt y frameOfBeat son inversas y caen en el beat");
+        }
+        auto ct = jx::loadAndAnalyze(tmp.filePath("t124.wav"), sr, &err);
+        CHECK(ct && !ct->hasFluidGrid(), "tempo constante: sin mapa de beats (rejilla fija)");
+
+        // BPM Stabilizer: con el mapa activo, el deck suena a tempo constante
+        jx::AudioEngine e6(2);
+        e6.prepareOffline(sr);
+        jx::DeckController f0(&e6, 0), f1(&e6, 1);
+        f0.setPartner(&f1); f1.setPartner(&f0);
+        f0.load(vp);
+        f1.load(tmp.filePath("t124.wav"));
+        CHECK(waitLoaded(f0) && waitLoaded(f1) && f0.hasFluidGrid() && f0.fluidGrid(), "deck con Fluid BeatGrid");
+        std::vector<float> o6(512 * 2);
+        auto run6 = [&](double s6) { for (int i = 0; i < int(s6 * sr / 512); ++i) { e6.render(o6.data(), 512); if (i % 4 == 0) { f0.tick(); f1.tick(); } } };
+        auto beatNow = [](jx::DeckController& d) { return d.track()->beatAt(d.positionFrames()); };
+        run6(0.05);
+        f0.setStabilizer(true);
+        f0.playPause();
+        run6(2.0);
+        std::vector<double> per;
+        for (int k = 0; k < 6; ++k) { const double b0 = beatNow(f0); run6(8.0); per.push_back((beatNow(f0) - b0) / 8.0 * 60.0); }
+        const auto [mn, mx] = std::minmax_element(per.begin(), per.end());
+        CHECK(*mx - *mn < 0.6, "estabilizado: %.2f–%.2f BPM en tramos de 8 s", *mn, *mx);
+        f0.setStabilizer(false);
+        f0.seekSeconds(5.0);
+        run6(0.5);
+        per.clear();
+        for (int k = 0; k < 4; ++k) { const double b0 = beatNow(f0); run6(8.0); per.push_back((beatNow(f0) - b0) / 8.0 * 60.0); }
+        const auto [mn2, mx2] = std::minmax_element(per.begin(), per.end());
+        CHECK(*mx2 - *mn2 > 2.0, "sin estabilizar el tempo varía: %.2f–%.2f BPM", *mn2, *mx2);
+
+        // Sync con una pista de tempo constante: la fase se mantiene aunque el tempo de la fluida cambie
+        f0.seekSeconds(1.0);
+        if (!f0.playing()) f0.playPause();
+        f1.playPause();
+        run6(1.0);
+        f1.setSyncLock(true);
+        f1.sync();
+        double worstPh = 0;
+        for (int k = 0; k < 30; ++k) {
+            run6(1.0);
+            double dp = f0.beatPhase() - f1.beatPhase();
+            if (dp > 0.5) dp -= 1; if (dp < -0.5) dp += 1;
+            if (k >= 2) worstPh = std::max(worstPh, std::abs(dp));
+        }
+        CHECK(worstPh < 0.05, "sync bloqueado sigue a la pista fluida (desfase máximo %.3f beat en 30 s)", worstPh);
+        f0.setFluidGrid(false);
+        CHECK(!f0.fluidGrid() && f0.hasFluidGrid(), "volver a la rejilla fija sin perder el mapa");
+        f0.pause(); f1.pause();
+        QSettings().remove("deck/stabilizer");
+    }
+
+    std::printf("\n[37] Sandbox\n");
+    {
+        jx::AudioEngine e7(2);
+        e7.prepareOffline(sr, 4);   // 1-2 público, 3-4 audífonos
+        jx::DeckController s0(&e7, 0), s1(&e7, 1);
+        s0.setPartner(&s1); s1.setPartner(&s0);
+        jx::Mixer m7(&e7, {&s0, &s1});
+        jx::SandboxController sb(&e7, {&s0, &s1}, &m7);
+        const QString tone = tmp.filePath("tono997.wav");
+        writeSineWav(tone, 997, 40);
+        s0.load(tmp.filePath("t124.wav"));
+        s1.load(tone);
+        CHECK(waitLoaded(s0) && waitLoaded(s1), "dos decks cargados");
+        m7.setCueMix(1.0);           // audífonos = la mezcla (en Sandbox, tu ensayo)
+        s0.setVolume(1.0);
+        s1.setVolume(0.0);
+        std::vector<float> o7(512 * 4);
+        std::vector<float> pub, hp;
+        auto run7 = [&](double secs, bool keep) {
+            if (keep) { pub.clear(); hp.clear(); }
+            for (int i = 0; i < int(secs * sr / 512); ++i) {
+                e7.render(o7.data(), 512);
+                if (keep) for (int k = 0; k < 512; ++k) { pub.push_back(o7[size_t(k) * 4]); hp.push_back(o7[size_t(k) * 4 + 2]); }
+            }
+        };
+        // Amplitud de un tono (Goertzel) en una señal mono
+        auto toneAmp = [&](const std::vector<float>& x, double hz) {
+            const double w = 2 * M_PI * hz / sr, c = 2 * std::cos(w);
+            double s1g = 0, s2g = 0;
+            for (float v : x) { const double s0g = v + c * s1g - s2g; s2g = s1g; s1g = s0g; }
+            const double re = s1g - s2g * std::cos(w), im = s2g * std::sin(w);
+            return 2 * std::sqrt(re * re + im * im) / std::max<size_t>(1, x.size());
+        };
+        auto rmsMono = [](const std::vector<float>& x) { double q = 0; for (float v : x) q += v * v; return std::sqrt(q / std::max<size_t>(1, x.size())); };
+        run7(0.05, false);
+        s0.playPause();
+        run7(2.0, false);
+        sb.enter();
+        CHECK(sb.active(), "Sandbox activo");
+        run7(0.1, false);
+        CHECK(e7.sandbox.load(), "el motor entró en Sandbox");
+        const double before = s0.positionFrames();
+        // Ensayo: bajas A, subes y arrancas B (tono), saltas en A
+        s0.setVolume(0.0);
+        s1.setVolume(1.0);
+        s1.playPause();
+        s0.seekSeconds(30);
+        run7(2.0, true);
+        CHECK(rmsMono(pub) > 0.02, "el público sigue oyendo el deck A (RMS %.3f)", rmsMono(pub));
+        CHECK(toneAmp(pub, 997) < 0.01, "el público no oye el ensayo (tono %.4f)", toneAmp(pub, 997));
+        CHECK(toneAmp(hp, 997) > 0.05, "tú sí lo oyes en audífonos (tono %.3f)", toneAmp(hp, 997));
+        const double ghostPos = e7.ghost(0).position.load();
+        CHECK(std::abs((ghostPos - before) / sr - 2.0) < 0.05, "la mezcla del público sigue su curso (%.2f s)", (ghostPos - before) / sr);
+        CHECK(s0.position() > 29, "el deck real saltó en el ensayo (%.1f s)", s0.position());
+        // Cargar otra pista durante el ensayo
+        s0.load(tone);
+        CHECK(waitLoaded(s0) && s0.filePath() == tone, "cargar otra pista dentro del Sandbox");
+        run7(0.5, false);
+        sb.exit();
+        const double ghostAtExit = e7.ghost(0).position.load();
+        run7(0.1, false);
+        CHECK(!e7.sandbox.load() && !sb.active(), "salir del Sandbox");
+        CHECK(s0.filePath().endsWith("t124.wav"), "el deck A vuelve a la pista del público");
+        const double expect = ghostAtExit + int(0.1 * sr / 512) * 512.0;   // y siguió sonando los bloques de después
+        CHECK(std::abs(s0.positionFrames() - expect) / sr < 0.05 && s0.playing(), "y a su posición (%.2f s), sonando", s0.position());
+        CHECK(std::abs(s0.volume() - 1.0) < 1e-6 && std::abs(s1.volume()) < 1e-6 && !s1.playing(), "volúmenes y transporte restaurados");
+        run7(1.0, true);
+        CHECK(rmsMono(pub) > 0.02 && toneAmp(pub, 997) < 0.01, "el público no notó nada al salir");
+        s0.pause();
+    }
+
+    std::printf("\n[38] Ableton Link\n");
+    if (!jx::LinkController::available()) {
+        std::printf("  (compilado sin Ableton Link: pruebas omitidas)\n");
+    } else {
+        jx::AudioEngine e8(2);
+        e8.prepareOffline(sr);
+        jx::DeckController k0(&e8, 0), k1(&e8, 1);
+        k0.setPartner(&k1); k1.setPartner(&k0);
+        k0.load(tmp.filePath("t124.wav"));
+        k1.load(tmp.filePath("t128.wav"));
+        CHECK(waitLoaded(k0) && waitLoaded(k1), "decks cargados");
+        QSettings().remove("link");
+        jx::LinkController lk(&e8, {&k0, &k1});
+        // Reloj de la prueba: avanza con el audio renderizado, no con el reloj real
+        const auto t0 = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch());
+        double rendered = 0;
+        lk.setClock([&]() { return t0 + std::chrono::microseconds(llround(rendered / sr * 1e6)); });
+        std::vector<float> o8(512 * 2);
+        auto run8 = [&](double secs) {
+            for (int i = 0; i < int(secs * sr / 512); ++i) {
+                e8.render(o8.data(), 512);
+                rendered += 512;
+                if (i % 2 == 0) { k0.tick(); k1.tick(); lk.tick(); }
+            }
+        };
+        lk.setMode(0);
+        lk.setEnabled(true);
+        CHECK(lk.enabled(), "Link activado");
+        run8(0.05);
+        k0.playPause();
+        run8(1.0);
+        CHECK(std::abs(lk.tempo() - k0.bpm()) < 0.01, "Jocker-MX manda: la sesión va a %.2f BPM (deck %.2f)", lk.tempo(), k0.bpm());
+        k0.setPitch(0.25);   // +2 %
+        run8(1.0);
+        CHECK(std::abs(lk.tempo() - k0.bpm()) < 0.01, "al mover el pitch la sesión lo sigue (%.2f BPM)", lk.tempo());
+        double phErr = 0;
+        for (int k = 0; k < 10; ++k) {
+            run8(0.5);
+            const double dk = std::fmod(lk.phase(), 1.0) - k0.beatPhase();
+            phErr = std::max(phErr, std::abs(dk - std::round(dk)));
+        }
+        CHECK(phErr < 0.03, "la sesión va en fase con el deck (error máx. %.3f beat)", phErr);
+        k0.pause();
+
+        // Seguir a Link: otra app pone 131 BPM y el deck con SYNC bloqueado la sigue
+        lk.setMode(1);
+        lk.setSessionTempo(131.0);
+        k1.setSyncLock(true);
+        k1.playPause();
+        run8(6.0);
+        CHECK(std::abs(k1.bpm() - 131.0) < 0.05, "el deck sigue el tempo de la sesión (%.2f BPM)", k1.bpm());
+        phErr = 0;
+        for (int k = 0; k < 10; ++k) {
+            run8(0.5);
+            const double dk = std::fmod(lk.phase(), 1.0) - k1.beatPhase();
+            phErr = std::max(phErr, std::abs(dk - std::round(dk)));
+        }
+        CHECK(phErr < 0.03, "y su fase (error máx. %.3f beat)", phErr);
+        lk.setSessionTempo(126.0);
+        run8(3.0);
+        CHECK(std::abs(k1.bpm() - 126.0) < 0.05, "cambio de tempo de la sesión: %.2f BPM", k1.bpm());
+        k1.pause();
+        lk.setEnabled(false);
+        CHECK(!k1.externalClock(), "al apagar Link el sync vuelve a los decks");
+        QSettings().remove("link");
+    }
+
+    std::printf("\n[39] SRT y MPEG-TS\n");
+    {
+        // Lector mínimo de MPEG-TS: PIDs, contadores de continuidad, PAT/PMT con CRC y PTS de cada PES
+        struct TsInfo {
+            bool sync = true, ccOk = true, patOk = false, pmtOk = false, crcOk = true;
+            int videoPes = 0, audioPes = 0, keyRai = 0, pcrs = 0;
+            std::vector<int64_t> audioPts, videoPts;
+            QByteArray firstVideo;
+        };
+        auto parseTs = [](const QByteArray& d) {
+            TsInfo r;
+            if (d.size() % 188 != 0) r.sync = false;
+            std::map<int, int> cc;
+            for (int o = 0; o + 188 <= d.size(); o += 188) {
+                const auto* p = reinterpret_cast<const uint8_t*>(d.constData() + o);
+                if (p[0] != 0x47) { r.sync = false; continue; }
+                const int pid = ((p[1] & 0x1F) << 8) | p[2];
+                const bool pusi = p[1] & 0x40;
+                const int afc = (p[3] >> 4) & 3, c = p[3] & 0x0F;
+                if (afc & 1) {
+                    if (cc.count(pid) && ((cc[pid] + 1) & 0x0F) != c) r.ccOk = false;
+                    cc[pid] = c;
+                }
+                int i = 4;
+                if (afc & 2) {
+                    const int al = p[4];
+                    if (al > 0 && (p[5] & 0x40)) ++r.keyRai;
+                    if (al > 0 && (p[5] & 0x10)) ++r.pcrs;
+                    i += 1 + al;
+                }
+                if (!(afc & 1) || i >= 188) continue;
+                if (pid == 0 || pid == jx::TsMuxer::kPmtPid) {
+                    const int ptr = p[i];
+                    const uint8_t* sec = p + i + 1 + ptr;
+                    const int len = ((sec[1] & 0x0F) << 8) | sec[2];
+                    if (jx::TsMuxer::crc32(sec, size_t(len + 3)) != 0) r.crcOk = false;   // con el CRC incluido da 0
+                    if (pid == 0 && sec[0] == 0 && (((sec[10] & 0x1F) << 8) | sec[11]) == jx::TsMuxer::kPmtPid) r.patOk = true;
+                    if (pid == jx::TsMuxer::kPmtPid && sec[0] == 2 && sec[12] == 0x1B && sec[17] == 0x0F) r.pmtOk = true;
+                } else if (pusi && p[i] == 0 && p[i + 1] == 0 && p[i + 2] == 1) {
+                    const uint8_t* h = p + i;
+                    const int64_t pts = (int64_t(h[9] & 0x0E) << 29) | (int64_t(h[10]) << 22) | (int64_t(h[11] & 0xFE) << 14) |
+                                        (int64_t(h[12]) << 7) | (h[13] >> 1);
+                    if (pid == jx::TsMuxer::kVideoPid) {
+                        ++r.videoPes; r.videoPts.push_back(pts);
+                        if (r.firstVideo.isEmpty()) r.firstVideo = QByteArray(reinterpret_cast<const char*>(h + 14), 188 - i - 14);
+                    }
+                    if (pid == jx::TsMuxer::kAudioPid) { ++r.audioPes; r.audioPts.push_back(pts); }
+                }
+            }
+            return r;
+        };
+        const QByteArray adts = jx::TsMuxer::adtsHeader(48000, 2, 300);
+        CHECK(adts.size() == 7 && uint8_t(adts[0]) == 0xFF && ((uint8_t(adts[3]) & 3) << 11 | uint8_t(adts[4]) << 3 | uint8_t(adts[5]) >> 5) == 307,
+              "cabecera ADTS (AAC-LC 48 kHz, 307 bytes)");
+        jx::TsMuxer mux;
+        QByteArray all;
+        const QByteArray sps = QByteArray::fromHex("6742c01fda0140"), pps = QByteArray::fromHex("68ce3c80");
+        for (int f = 0; f < 30; ++f) {
+            const bool key = f % 15 == 0;
+            all += mux.video(f * 1000 / 30, {QByteArray(key ? 900 : 300, char(key ? 0x65 : 0x41))}, key, sps, pps);
+            all += mux.audio(f * 1000 / 30, QByteArray(f % 7 == 0 ? 1 : 250, '\x21'));   // incluye un cuadro diminuto (relleno)
+        }
+        const TsInfo ti = parseTs(all);
+        CHECK(ti.sync && ti.ccOk, "paquetes de 188 bytes con contadores de continuidad correctos");
+        CHECK(ti.patOk && ti.pmtOk && ti.crcOk, "PAT y PMT (H.264 + AAC) con CRC válido");
+        CHECK(ti.videoPes == 30 && ti.audioPes == 30 && ti.keyRai == 2 && ti.pcrs >= 30, "30 PES de video (2 claves) y 30 de audio, PCR en el video");
+        CHECK(ti.audioPts.size() == 30 && ti.audioPts[3] - ti.audioPts[0] == 9000 && ti.videoPts[0] == ti.audioPts[0],
+              "PTS en reloj de 90 kHz, audio y video alineados");
+        CHECK(ti.firstVideo.startsWith(QByteArray::fromHex("00000001" "09f0" "00000001") + sps), "cuadro clave: AUD + SPS + PPS");
+
+#ifdef JX_HAVE_SRT
+        // Extremo a extremo: un receptor SRT local (como OBS en modo «listener»)
+        srt_startup();
+        const SRTSOCKET ls = srt_create_socket();
+        sockaddr_in sa{};
+        sa.sin_family = AF_INET;
+        sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        sa.sin_port = 0;
+        const int yes = 1;
+        srt_setsockflag(ls, SRTO_RCVSYN, &yes, sizeof(yes));
+        const bool bound = srt_bind(ls, reinterpret_cast<sockaddr*>(&sa), sizeof(sa)) != SRT_ERROR && srt_listen(ls, 1) != SRT_ERROR;
+        int alen = sizeof(sa);
+        srt_getsockname(ls, reinterpret_cast<sockaddr*>(&sa), &alen);
+        const int port = ntohs(sa.sin_port);
+        CHECK(bound && port > 0, "receptor SRT de prueba en el puerto %d", port);
+        QByteArray got;
+        std::string sid;
+        std::atomic<bool> done{false};
+        std::thread rx([&] {
+            sockaddr_storage peer{};
+            int pl = sizeof(peer);
+            const SRTSOCKET c = srt_accept(ls, reinterpret_cast<sockaddr*>(&peer), &pl);
+            if (c == SRT_INVALID_SOCK) return;
+            char sidb[600] = {};
+            int sl = sizeof(sidb);
+            srt_getsockflag(c, SRTO_STREAMID, sidb, &sl);
+            sid.assign(sidb, size_t(std::max(0, sl)));
+            const int to = 300;
+            srt_setsockflag(c, SRTO_RCVTIMEO, &to, sizeof(to));
+            char buf[1500];
+            while (!done) {
+                const int n = srt_recvmsg(c, buf, sizeof(buf));
+                if (n > 0) got.append(buf, n);
+                else if (srt_getsockstate(c) != SRTS_CONNECTED) break;
+            }
+            srt_close(c);
+        });
+        jx::VideoStreamer vs;
+        jx::VideoStreamer::Config c;
+        c.server = QString("srt://127.0.0.1:%1?latency=120").arg(port);
+        c.key = "prueba-jocker";
+        c.width = 320; c.height = 180; c.fps = 30; c.videoKbps = 600; c.audioKbps = 128; c.threads = 1; c.retrySeconds = 1;
+        QString serr;
+        const bool started = vs.start(c, 48000, &serr);
+        CHECK(started, "transmisión SRT iniciada (%s)", qPrintable(serr));
+        if (started) {
+            std::atomic<bool> feed{true};
+            std::thread feeder([&] {
+                const auto t = sineStereo(440, 0.01, 48000);
+                auto next = std::chrono::steady_clock::now();
+                while (feed) { vs.push(t.data(), 480); next += std::chrono::milliseconds(10); std::this_thread::sleep_until(next); }
+            });
+            const qint64 base = jx::VideoStreamer::nowMs() + 100;
+            auto next = std::chrono::steady_clock::now();
+            for (int i = 0; i < 75; ++i) {
+                QImage im(320, 180, QImage::Format_RGB32);
+                im.fill(QColor::fromHsv((i * 7) % 360, 220, 230));
+                vs.submitFrame(im, base + i * 1000 / 30);
+                next += std::chrono::milliseconds(33);
+                std::this_thread::sleep_until(next);
+            }
+            CHECK(vs.state() == jx::VideoStreamer::Live, "SRT en vivo (%s)", qPrintable(vs.lastError()));
+            vs.stop();
+            feed = false;
+            feeder.join();
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(400));
+        done = true;
+        rx.join();
+        srt_close(ls);
+        const TsInfo rt = parseTs(got);
+        CHECK(sid == "prueba-jocker", "la clave llega como streamid («%s»)", sid.c_str());
+        CHECK(got.size() > 20000 && rt.sync && rt.patOk && rt.pmtOk && rt.crcOk, "llega MPEG-TS válido por SRT (%lld bytes)", (long long)got.size());
+        CHECK(rt.videoPes >= 40 && rt.audioPes >= 60 && rt.keyRai >= 1 && rt.ccOk,
+              "con video (%d cuadros, %d claves) y audio (%d tramas) sin huecos", rt.videoPes, rt.keyRai, rt.audioPes);
+        jx::VideoStreamer bad;
+        c.server = QString("srt://127.0.0.1:%1?passphrase=secreta123").arg(port);
+        CHECK(!bad.start(c, 48000, &serr) && serr.contains("passphrase"), "aviso claro si la dirección pide cifrado");
+#else
+        std::printf("  (compilado sin SRT: prueba de red omitida)\n");
+#endif
+    }
+
+    std::printf("\n[40] Luces: OS2L y DMX por Art-Net\n");
+    {
+        const QJsonObject bm = QJsonDocument::fromJson(jx::os2l::beatMessage(true, 17, 124.004, 0.734)).object();
+        CHECK(bm.value("evt").toString() == "beat" && bm.value("change").toBool() && bm.value("pos").toInt() == 17 &&
+              std::abs(bm.value("bpm").toDouble() - 124.0) < 1e-9 && std::abs(bm.value("strength").toDouble() - 0.73) < 1e-9,
+              "mensaje OS2L de beat");
+        const QByteArray ap = jx::artnet::dmxPacket(0x123, 9, QByteArray(3, '\x7f'));
+        CHECK(ap.startsWith(QByteArray("Art-Net\0", 8)) && uint8_t(ap[8]) == 0x00 && uint8_t(ap[9]) == 0x50 && uint8_t(ap[11]) == 14 &&
+              uint8_t(ap[12]) == 9 && uint8_t(ap[14]) == 0x23 && uint8_t(ap[15]) == 0x01 && uint8_t(ap[16]) == 0 && uint8_t(ap[17]) == 4 &&
+              ap.size() == 18 + 4 && uint8_t(ap[18]) == 0x7f && ap[21] == 0, "paquete ArtDmx (universo 0x123, longitud par)");
+        jx::LightShow show;
+        show.fixtures = 4; show.channelsPer = 3; show.start = 10; show.mode = 0;
+        auto sum = [](const QByteArray& f, int from, int n) { int t = 0; for (int i = from; i < from + n; ++i) t += uint8_t(f[i]); return t; };
+        const QByteArray onBeat = show.frame(8, 0.0, 0.5), offBeat = show.frame(8, 0.7, 0.5);
+        CHECK(sum(onBeat, 0, 9) == 0 && sum(onBeat, 9, 12) > 3 * sum(offBeat, 9, 12) && sum(onBeat, 21, 512 - 21) == 0,
+              "pulso: destello en el beat, sólo en los canales de los focos (10-21)");
+        show.mode = 1;
+        const QByteArray ch = show.frame(6, 0.3, 0.5);   // beat 6 → foco 3 (6 % 4 = 2)
+        CHECK(sum(ch, 9 + 2 * 3, 3) > 4 * sum(ch, 9, 3), "persecución: se enciende un foco por beat");
+        show.channelsPer = 4; show.mode = 3; show.brightness = 0.5;
+        const QByteArray dm = show.frame(0, 0.0, 1.0);
+        CHECK(uint8_t(dm[9]) == 127 && uint8_t(dm[13]) == 127, "focos de 4 canales: dimmer al brillo general");
+        show.blackout = true;
+        CHECK(sum(show.frame(0, 0.0, 1.0), 0, 512) == 0, "apagón");
+
+        // De extremo a extremo: un «programa de luces» OS2L y un nodo Art-Net locales
+        QSettings().remove("lights");
+        QTcpServer os2lSrv;
+        CHECK(os2lSrv.listen(QHostAddress::LocalHost, 0), "programa de luces de prueba (OS2L)");
+        QUdpSocket node;
+        const bool nodeOk = node.bind(QHostAddress::LocalHost, jx::artnet::kPort);
+        jx::AudioEngine e9(2);
+        e9.prepareOffline(sr);
+        jx::DeckController l0(&e9, 0), l1(&e9, 1);
+        l0.setPartner(&l1); l1.setPartner(&l0);
+        l0.load(tmp.filePath("t124.wav"));
+        CHECK(waitLoaded(l0), "deck cargado");
+        jx::LightsController lc({&l0, &l1});
+        lc.setOs2lHost("127.0.0.1");
+        lc.setOs2lPort(os2lSrv.serverPort());
+        lc.setOs2lEnabled(true);
+        lc.setDmxTarget("127.0.0.1");
+        lc.setDmxUniverse(3);
+        lc.setDmxEnabled(true);
+        QTcpSocket* peer = nullptr;
+        QElapsedTimer w; w.start();
+        while (!peer && w.elapsed() < 3000) { QCoreApplication::processEvents(QEventLoop::AllEvents, 20); if (os2lSrv.hasPendingConnections()) peer = os2lSrv.nextPendingConnection(); }
+        pump(100);
+        CHECK(peer && lc.os2lConnected(), "Jocker-MX se conecta al programa de luces");
+        std::vector<float> o9(512 * 2);
+        auto run9 = [&](double secs) { for (int i = 0; i < int(secs * sr / 512); ++i) { e9.render(o9.data(), 512); l0.tick(); lc.tick(); } };
+        run9(0.05);
+        l0.playPause();
+        QByteArray os2lIn;
+        int dmxPk = 0, dmxLit = 0, dmxUni = -1;
+        for (int k = 0; k < 40; ++k) {
+            run9(0.1);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+            if (peer) os2lIn += peer->readAll();
+            while (nodeOk && node.hasPendingDatagrams()) {
+                QByteArray d(int(node.pendingDatagramSize()), '\0');
+                node.readDatagram(d.data(), d.size());
+                if (d.startsWith(QByteArray("Art-Net\0", 8)) && d.size() >= 18 + 12) {
+                    ++dmxPk;
+                    dmxUni = uint8_t(d[14]) | (uint8_t(d[15]) << 8);
+                    int lit = 0;
+                    for (int i = 18; i < 18 + 12; ++i) lit += uint8_t(d[i]);
+                    if (lit > 0) ++dmxLit;
+                }
+            }
+        }
+        l0.pause();
+        int beats = 0, changes = 0;
+        double bpmSeen = 0;
+        qint64 lastPos = -1;
+        bool increasing = true;
+        for (const QByteArray& line : os2lIn.replace("}{", "}\n{").split('\n')) {
+            const QJsonObject o = QJsonDocument::fromJson(line).object();
+            if (o.value("evt").toString() != "beat") continue;
+            ++beats;
+            if (o.value("change").toBool()) ++changes;
+            bpmSeen = o.value("bpm").toDouble();
+            const qint64 pos = o.value("pos").toInteger();
+            if (lastPos >= 0 && pos != lastPos + 1) increasing = false;
+            lastPos = pos;
+        }
+        CHECK(beats >= 7 && beats <= 10 && changes == 1 && increasing && std::abs(bpmSeen - 124) < 0.01,
+              "OS2L: %d beats en 4 s a %.2f BPM, numerados en orden", beats, bpmSeen);
+        if (nodeOk) CHECK(dmxPk > 30 && dmxLit > 20 && dmxUni == 3, "Art-Net: %d paquetes al universo %d con luz", dmxPk, dmxUni);
+        else std::printf("  (puerto 6454 ocupado: prueba de Art-Net por red omitida)\n");
+        lc.setOs2lEnabled(false);
+        lc.setDmxEnabled(false);
+        QSettings().remove("lights");
     }
 
     const QByteArray extra = qgetenv("JX_EXTRA_AUDIO");

@@ -165,6 +165,13 @@ std::unique_ptr<Track> loadAndAnalyze(const QString& path, double sampleRate, QS
     const BeatInfo bi = detectBeats(t->pcm.data(), t->frames, sampleRate);
     t->bpm = bi.bpm;
     t->firstBeat = bi.firstBeat;
+    double avg = 0;
+    t->beats = detectFluidBeats(t->pcm.data(), t->frames, sampleRate, t->bpm, t->firstBeat, &avg);
+    if (!t->beats.empty()) {   // tempo variable: el BPM de la pista es el promedio y la rejilla empieza en el primer beat
+        t->bpm = std::round(avg * 100) / 100;
+        t->firstBeat = t->beats.front();
+        t->fluidGrid.store(true);
+    }
     if (t->musicalKey.isEmpty()) t->musicalKey = detectKey(t->pcm.data(), t->frames, sampleRate).camelot();
     return t;
 }
@@ -205,14 +212,10 @@ void computeWaveform(Track& t) {
     norm(hi, t.wfHigh, 0.9f);
 }
 
-BeatInfo detectBeats(const float* pcm, int64_t frames, double sr) {
-    BeatInfo info;
-    const int hop = 512;
+std::vector<float> onsetEnvelope(const float* pcm, int64_t frames, double sr, int hop) {
     const int64_t nh = frames / hop;
-    if (nh < 64) return info;
-
     // 1) Envolvente de inicios (onset): flujo de energía de graves + banda completa.
-    std::vector<float> onset(static_cast<size_t>(nh), 0.f);
+    std::vector<float> onset(static_cast<size_t>(std::max<int64_t>(0, nh)), 0.f);
     const float aLow = static_cast<float>(1.0 - std::exp(-2.0 * 3.14159265 * 150.0 / sr));
     float lp = 0, prevLow = 0, prevAll = 0;
     for (int64_t h = 0; h < nh; ++h) {
@@ -233,17 +236,123 @@ BeatInfo detectBeats(const float* pcm, int64_t frames, double sr) {
     {
         std::vector<float> o2(onset.size());
         const int w = 8;
-        double acc = 0;
         std::vector<double> cs(onset.size() + 1, 0.0);
         for (size_t i = 0; i < onset.size(); ++i) cs[i + 1] = cs[i] + onset[i];
         for (size_t i = 0; i < onset.size(); ++i) {
             const size_t a = i >= static_cast<size_t>(w) ? i - w : 0;
             const size_t b = std::min(onset.size(), i + w + 1);
-            acc = (cs[b] - cs[a]) / static_cast<double>(b - a);
+            const double acc = (cs[b] - cs[a]) / static_cast<double>(b - a);
             o2[i] = std::max(0.f, onset[i] - static_cast<float>(acc));
         }
         onset.swap(o2);
     }
+    return onset;
+}
+
+std::vector<double> detectFluidBeats(const float* pcm, int64_t frames, double sr, double bpm, double firstBeat, double* avgBpm) {
+    const int hop = 512;
+    if (bpm <= 0 || frames < int64_t(sr * 20)) return {};
+    const std::vector<float> onset = onsetEnvelope(pcm, frames, sr, hop);
+    const int64_t nh = int64_t(onset.size());
+    if (nh < 64) return {};
+    const double delay = 0.2;                         // mismo retardo de la envolvente que en detectBeats
+    const double p0 = sr * 60.0 / bpm / hop;          // periodo en saltos
+    const double mean = std::accumulate(onset.begin(), onset.end(), 0.0) / double(nh);
+    auto at = [&](double x) {                         // envolvente interpolada
+        if (x < 0 || x >= double(nh - 1)) return 0.0;
+        const int64_t i = int64_t(x);
+        const double f = x - double(i);
+        return double(onset[i]) * (1 - f) + double(onset[i + 1]) * f;
+    };
+
+    // Seguir el tempo beat a beat: buscar el golpe cerca de donde se espera y ajustar el periodo poco a poco
+    std::vector<double> hb;
+    std::vector<char> sure;                           // ¿hubo golpe claro en este beat?
+    double cur = firstBeat / hop - delay;
+    double period = p0;
+    hb.push_back(cur);
+    sure.push_back(1);
+    while (true) {
+        const double pred = cur + period;
+        if (pred >= double(nh - 2)) break;
+        const double w = 0.15 * period, sigma = 0.07 * period;
+        double best = pred, bestScore = 0;
+        for (int64_t i = std::max<int64_t>(1, int64_t(pred - w)); i <= std::min<int64_t>(nh - 2, int64_t(pred + w) + 1); ++i) {
+            const double sc = onset[i] * std::exp(-0.5 * std::pow((double(i) - pred) / sigma, 2.0));
+            if (sc > bestScore) { bestScore = sc; best = double(i); }
+        }
+        double next = pred;
+        const bool hit = bestScore > mean * 1.5;
+        if (hit) {
+            const int64_t i = int64_t(best);   // pico con interpolación parabólica
+            const double a = onset[i - 1], b = onset[i], c = onset[i + 1];
+            const double den = a - 2 * b + c;
+            next = best + (std::abs(den) > 1e-9 ? std::clamp(0.5 * (a - c) / den, -0.5, 0.5) : 0.0);
+        }
+        period = std::clamp(0.8 * period + 0.2 * (next - cur), 0.85 * p0, 1.18 * p0);
+        cur = next;
+        hb.push_back(cur);
+        sure.push_back(hit ? 1 : 0);
+    }
+    const size_t n = hb.size();
+    if (n < 32) return {};
+    // Sólo cuentan los beats con golpe claro; en los breaks (sin bombo) se interpola entre sus vecinos
+    std::vector<size_t> conf;
+    for (size_t i = 0; i < n; ++i) if (sure[i]) conf.push_back(i);
+    if (conf.size() < 32 || conf.size() * 10 < n * 6) return {};
+    for (size_t k = 0; k + 1 < conf.size(); ++k) {
+        const size_t a = conf[k], b = conf[k + 1];
+        for (size_t i = a + 1; i < b; ++i) hb[i] = hb[a] + (hb[b] - hb[a]) * double(i - a) / double(b - a);
+    }
+    for (size_t i = conf.back() + 1; i < n; ++i) hb[i] = hb[i - 1] + (hb[conf.back()] - hb[conf.front()]) / double(conf.back() - conf.front());
+
+    // ¿El tempo de verdad varía? Recta de mínimos cuadrados: si todos los beats caen a menos de 20 ms
+    // de una rejilla fija, la pista es de tempo constante y no hace falta el mapa.
+    double sx = 0, sy = 0, sxx = 0, sxy = 0;
+    const double m = double(conf.size());
+    for (size_t i : conf) { sx += double(i); sy += hb[i]; sxx += double(i) * double(i); sxy += double(i) * hb[i]; }
+    const double slope = (m * sxy - sx * sy) / (m * sxx - sx * sx);
+    const double icpt = (sy - slope * sx) / m;
+    // Residuo típico (percentil 90): un par de golpes mal detectados no convierten una pista fija en variable
+    std::vector<double> res;
+    for (size_t i : conf) res.push_back(std::abs(hb[i] - (icpt + slope * double(i))));
+    std::nth_element(res.begin(), res.begin() + ptrdiff_t(res.size() * 9 / 10), res.end());
+    if (res[res.size() * 9 / 10] * hop / sr < 0.020) return {};
+    // Un cambio de timbre (entra el bajo, se va el bombo) corre el golpe detectado unos milisegundos de una vez:
+    // eso no es tempo variable. Se mira el periodo (mediana de cada tramo de 16 beats), que ese salto no mueve.
+    auto median = [](std::vector<double> v) {
+        if (v.empty()) return 0.0;
+        std::nth_element(v.begin(), v.begin() + ptrdiff_t(v.size() / 2), v.end());
+        return v[v.size() / 2];
+    };
+    std::vector<double> allD;
+    for (size_t i = 0; i + 1 < n; ++i) if (sure[i] && sure[i + 1]) allD.push_back(hb[i + 1] - hb[i]);
+    const double pg = median(allD);
+    double maxDev = 0;
+    for (size_t w = 0; w + 16 <= n; w += 8) {
+        std::vector<double> d;
+        for (size_t i = w; i + 1 < w + 16; ++i) if (sure[i] && sure[i + 1]) d.push_back(hb[i + 1] - hb[i]);
+        if (d.size() >= 8 && pg > 0) maxDev = std::max(maxDev, std::abs(median(d) - pg) / pg);
+    }
+    if (maxDev < 0.012) return {};
+    // Y el mapa debe caer sobre los golpes mejor que la rejilla fija (si no, sólo es ruido de la detección)
+    double sFluid = 0, sFixed = 0;
+    for (size_t i : conf) { sFluid += at(hb[i]); sFixed += at(firstBeat / hop - delay + double(i) * p0); }
+    if (sFluid < sFixed * 1.15) return {};
+
+    std::vector<double> out(n);
+    for (size_t i = 0; i < n; ++i) out[i] = std::max(0.0, (hb[i] + delay) * hop);
+    if (avgBpm) *avgBpm = sr * 60.0 / (slope * hop);
+    return out;
+}
+
+BeatInfo detectBeats(const float* pcm, int64_t frames, double sr) {
+    BeatInfo info;
+    const int hop = 512;
+    const int64_t nh = frames / hop;
+    if (nh < 64) return info;
+
+    std::vector<float> onset = onsetEnvelope(pcm, frames, sr, hop);
 
     const double hopsPerSec = sr / hop;
     auto lagForBpm = [&](double bpm) { return hopsPerSec * 60.0 / bpm; };

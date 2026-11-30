@@ -63,6 +63,38 @@ void Deck::setTrack(const Track* t) {
     m_track.store(t, std::memory_order_release);
 }
 
+void Deck::adoptState(const Deck& o) {
+    playing.store(o.playing.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    pitch.store(o.pitch.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    keyLock.store(o.keyLock.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    keyShift.store(o.keyShift.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    stabilize.store(o.stabilize.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    reverse.store(o.reverse.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    loopActive.store(o.loopActive.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    loopStart.store(o.loopStart.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    loopEnd.store(o.loopEnd.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    brakeSeconds.store(o.brakeSeconds.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    for (int s = 0; s < 4; ++s) stemGain[s].store(o.stemGain[s].load(std::memory_order_relaxed), std::memory_order_relaxed);
+    nudge.store(0.0, std::memory_order_relaxed);
+    scratchActive.store(false, std::memory_order_relaxed);
+    spin.store(0, std::memory_order_relaxed);
+    m_spinState = 0;
+    m_slipActive = false;
+    const Track* mine = m_track.load(std::memory_order_acquire);
+    if (mine != o.m_cur) {   // el dueño todavía no cambió la pista: no tocar la posición
+        m_cur = mine;
+        return;
+    }
+    m_cur = o.m_cur;
+    m_pos = o.m_pos;
+    m_rate = o.m_rate;
+    m_seekRequest.store(-1.0, std::memory_order_relaxed);
+    for (int s = 0; s < 4; ++s) { m_g[s] = o.m_g[s]; m_tg[s] = o.m_tg[s]; }
+    m_wasStretching = false;   // el estirador empieza limpio
+    reachedEnd.store(o.reachedEnd.load(std::memory_order_relaxed), std::memory_order_relaxed);
+    position.store(m_pos, std::memory_order_relaxed);
+}
+
 void Deck::process(float* out, int n) {
     const Track* t = m_track.load(std::memory_order_acquire);
     if (t != m_cur) {
@@ -92,7 +124,12 @@ void Deck::process(float* out, int n) {
     const bool scratch = scratchActive.load(std::memory_order_relaxed);
     const bool isPlaying = playing.load(std::memory_order_relaxed);
     const bool rev = reverse.load(std::memory_order_relaxed);
-    const double normal = baseRate() * (1.0 + nudge.load(std::memory_order_relaxed));
+    double normal = baseRate() * (1.0 + nudge.load(std::memory_order_relaxed));
+    // BPM Stabilizer: acelera o frena cada beat de una pista de tempo variable para que suene a su BPM promedio
+    if (stabilize.load(std::memory_order_relaxed) && t->hasFluidGrid()) {
+        const double local = t->localBeatLength(m_pos);
+        if (local > 0) normal *= std::clamp(local / t->beatLength(), 0.8, 1.25);   // beat largo (lento) → más rápido
+    }
 
     // Slip: mientras se hace scratch, loop o reversa, una posición "fantasma" sigue a tempo; al soltar se vuelve a ella.
     const bool diverted = scratch || rev || loopActive.load(std::memory_order_relaxed);

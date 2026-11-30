@@ -82,6 +82,10 @@ Español · <a href="README.en.md">English</a></p>
 - **Importar de Rekordbox, Traktor y Serato**: pistas, beatgrid, cue, hot cues con nombre y color, loops, veces tocadas, estrellas y listas (Rekordbox XML, Traktor `collection.nml`, Serato `_Serato_` con sus *crates*). Respeta lo que ya editaste, no duplica al repetir y reubica archivos movidos.
 - **Carpetas inteligentes y búsqueda avanzada**: búsquedas guardadas que se actualizan solas, con `genre:`, `artist:`, `year:`, `plays:`, `rating:`, `added:30d`, `played:7d`, `notplayed:3m` y `-palabra` para excluir.
 - **Control remoto desde el celular**: pestaña **📱 Control remoto**; escanea el QR (con PIN) y maneja decks, crossfader, Automix, grabación y sampler desde cualquier navegador en la misma Wi-Fi.
+- **Fluid BeatGrid y BPM Stabilizer**: las pistas de tempo variable (batería en vivo, discos viejos) tienen un mapa que sigue cada golpe para sync, loops y cuantización; el estabilizador las hace sonar a tempo constante.
+- **Sandbox**: ensaya la próxima mezcla en audífonos mientras el público sigue oyendo la de ahora; al salir, todo vuelve a como suena (`Ctrl+B`).
+- **Ableton Link, OS2L y DMX**: pestaña **💡 Link y luces**; tempo compartido con Live y otras apps, beats para programas de iluminación (OS2L) y focos RGB por **Art-Net** al ritmo.
+- **Video en vivo también por SRT** (baja latencia) hacia OBS, vMix, servidores SRT o decodificadores.
 - **Avisos de actualización y reporte de fallos**: avisa cuando hay versión nueva (una consulta al día, se puede apagar) y, si la app se cierra por un error, guarda un reporte local para copiarlo o abrir un *issue* en GitHub.
 - Atajos: `Q`/`P` play A/B · `W`/`O` sync · `1-4` / `7-0` hot cues · `A`/`L` loop de 4 · `←`/`→` crossfader · `Ctrl+M` Automix · `Ctrl+Intro` mezclar ya · `Ctrl+K` siguiente cantante · `Ctrl+T` micrófono.
 
@@ -123,8 +127,8 @@ Opciones útiles: `jocker-mx --library ~/Música -a pista1.mp3 -b pista2.flac --
 - 🎬 **Video y VJ** hasta 4K, transiciones, visualizaciones, videoskins, cámara y texto.
 - 🎤 **Karaoke** (CDG/MP3+G, KAR, LRC, video), cola de cantantes y karaoke automático con IA.
 - 📚 Biblioteca rápida, ~~smart folders~~ ✅, compatibilidad armónica, historial, ~~importación desde otras apps~~ ✅ (1.1).
-- 🤖 **IA local**: asistente de selección musical, letras automáticas, Fluid BeatGrid, BPM Stabilizer, voces para *drops*, scripting por lenguaje natural, visuales generativos.
-- 📡 Grabación, Icecast/Shoutcast, transmisión de video RTMP/SRT, Ableton Link, DMX/OS2L, ~~app remota~~ ✅ (1.1) y peticiones del público.
+- 🤖 **IA local**: asistente de selección musical, letras automáticas, ~~Fluid BeatGrid, BPM Stabilizer~~ ✅ (1.1), voces para *drops*, scripting por lenguaje natural, visuales generativos.
+- 📡 Grabación, Icecast/Shoutcast, ~~transmisión de video RTMP/SRT, Ableton Link, DMX/OS2L, app remota~~ ✅ (1.1) y peticiones del público.
 
 ## Documentación
 | Documento | Contenido |

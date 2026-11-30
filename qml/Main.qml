@@ -44,6 +44,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+M"; onActivated: automix.toggle() }
     Shortcut { sequence: "Ctrl+K"; onActivated: karaoke.startNext() }
     Shortcut { sequence: "Ctrl+T"; onActivated: mic.toggle() }
+    Shortcut { sequence: "Ctrl+B"; onActivated: sandbox.toggle() }
     Shortcut { sequences: ["Ctrl+Return", "Ctrl+Enter"]; onActivated: automix.mixNow() }
     Shortcut { sequence: "Shift+Q"; onActivated: win.leftDeck.acapella() }
     Shortcut { sequence: "Shift+W"; onActivated: win.leftDeck.instrumental() }
@@ -82,7 +83,7 @@ ApplicationWindow {
             ["← / →", qsTr("Mover el crossfader")], ["Shift+← / Shift+→", qsTr("4 decks: cambiar A ↔ C / B ↔ D")],
             ["Z X C V B N M ,", qsTr("Pads 1-8 del sampler")], ["Ctrl+R", qsTr("Grabar la mezcla")],
             ["Ctrl+M", qsTr("Automix")], ["Ctrl+Intro", qsTr("Automix: mezclar ya")], ["Ctrl+K", qsTr("Karaoke: siguiente cantante")],
-            ["Ctrl+T", qsTr("Micrófono")], ["Ctrl+L", qsTr("Cambiar idioma (español / inglés)")], ["F1", qsTr("Esta ayuda")]
+            ["Ctrl+T", qsTr("Micrófono")], ["Ctrl+B", qsTr("Sandbox: ensayar en audífonos")], ["Ctrl+L", qsTr("Cambiar idioma (español / inglés)")], ["F1", qsTr("Esta ayuda")]
         ]
         ColumnLayout {
             width: parent.width; spacing: 10

@@ -99,7 +99,7 @@ Item {
             Layout.leftMargin: 14
             spacing: 6
             Repeater {
-                model: [qsTr("🎵  Biblioteca"), qsTr("🥁  Sampler"), qsTr("🔁  Automix"), qsTr("🎤  Karaoke"), qsTr("🎬  Video"), qsTr("📡  En vivo"), qsTr("📻  Radio"), qsTr("🙋  Pide-MX"), qsTr("📹  Video en vivo"), qsTr("🎤  Micrófono"), qsTr("🤖  Asistente")]
+                model: [qsTr("🎵  Biblioteca"), qsTr("🥁  Sampler"), qsTr("🔁  Automix"), qsTr("🎤  Karaoke"), qsTr("🎬  Video"), qsTr("📡  En vivo"), qsTr("📻  Radio"), qsTr("🙋  Pide-MX"), qsTr("📹  Video en vivo"), qsTr("🎤  Micrófono"), qsTr("🤖  Asistente"), qsTr("📱  Control remoto")]
                 Rectangle {
                     width: Math.max(108, tabTxt.implicitWidth + 24); height: 26; radius: 6
                     color: bottomTabs.currentIndex === index ? Theme.panel : "transparent"
@@ -116,7 +116,7 @@ Item {
             Layout.fillHeight: true
             Layout.margins: 10
             Layout.topMargin: 4
-            currentIndex: startupPanel === "sampler" ? 1 : (startupPanel === "automix" || startupPanel === "programacion" ? 2 : (startupPanel === "karaoke" ? 3 : (startupPanel === "video" || startupPanel === "camara" ? 4 : (startupPanel === "envivo" ? 5 : (startupPanel === "radio" ? 6 : (startupPanel === "pide" ? 7 : (startupPanel === "videovivo" ? 8 : (startupPanel === "mic" ? 9 : (startupPanel === "asistente" ? 10 : 0)))))))))
+            currentIndex: startupPanel === "sampler" ? 1 : (startupPanel === "automix" || startupPanel === "programacion" ? 2 : (startupPanel === "karaoke" ? 3 : (startupPanel === "video" || startupPanel === "camara" ? 4 : (startupPanel === "envivo" ? 5 : (startupPanel === "radio" ? 6 : (startupPanel === "pide" ? 7 : (startupPanel === "videovivo" ? 8 : (startupPanel === "mic" ? 9 : (startupPanel === "asistente" ? 10 : (startupPanel === "remoto" ? 11 : 0))))))))))
             LibraryPanel {}
             SamplerPanel {}
             AutomixPanel {}
@@ -128,6 +128,7 @@ Item {
             StreamPanel {}
             MicPanel {}
             AssistantPanel {}
+            RemotePanel {}
         }
     }
     }

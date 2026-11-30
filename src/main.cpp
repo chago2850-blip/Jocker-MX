@@ -19,6 +19,10 @@
 #include "app/CameraController.h"
 #include "app/MicController.h"
 #include "app/SamplerController.h"
+#include "app/UpdateChecker.h"
+#include "app/RemoteController.h"
+#include "app/CrashLog.h"
+#include "library/Importers.h"
 #include "control/MidiManager.h"
 #include "engine/AudioEngine.h"
 #include "library/LibraryDb.h"
@@ -34,6 +38,7 @@
 #include <QKeyEvent>
 #include <QTimer>
 #include <QSettings>
+#include <QStandardPaths>
 #ifdef Q_OS_ANDROID
 #include <QtCore/private/qandroidextras_p.h>
 #include <QJniObject>
@@ -52,6 +57,7 @@ int main(int argc, char* argv[]) {
     QGuiApplication::setApplicationVersion(QStringLiteral(JOCKER_VERSION));
     QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/JockerMX/resources/icon-256.png")));
     QQuickStyle::setStyle(QStringLiteral("Basic"));
+    jx::CrashLog::install(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), QStringLiteral(JOCKER_VERSION));
 
     QCommandLineParser cli;
     cli.setApplicationDescription(QStringLiteral("Jocker-MX — software DJ libre (GPL-3.0-or-later)"));
@@ -66,7 +72,7 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optShot("screenshot", "Guardar captura de la ventana y salir", "png");
     QCommandLineOption optWait("wait", "Milisegundos antes de la captura", "ms", "2500");
     QCommandLineOption optLib("library", "Carpeta de música para el navegador", "carpeta");
-    QCommandLineOption optPanel("panel", "Abrir un panel al iniciar (midi, sampler, automix, programacion, karaoke, video, camara, envivo, radio, videovivo, mic, pide, asistente, dvs, atajos, audio)", "nombre");
+    QCommandLineOption optPanel("panel", "Abrir un panel al iniciar (midi, sampler, automix, programacion, karaoke, video, camara, envivo, radio, videovivo, mic, pide, asistente, remoto, dvs, atajos, audio)", "nombre");
     QCommandLineOption optQueue("queue", "Agregar un archivo a la cola de Automix (se puede repetir)", "archivo");
     QCommandLineOption optAutomix("automix", "Encender el Automix al iniciar");
     QCommandLineOption optBroadcast("broadcast", "Salir en vivo al iniciar (con la configuración guardada)");
@@ -85,9 +91,11 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optDvs("dvs", "Encender los vinilos de control (DVS) al iniciar (JX_FAKE_DVS=1: tocadiscos de prueba)");
     QCommandLineOption optMic("mic", "Abrir el micrófono al iniciar (JX_FAKE_MIC=1: voz de prueba)");
     QCommandLineOption optCamera("camera", "Encender la cámara web al iniciar (JX_FAKE_CAMERA=1: cámara de prueba)");
+    QCommandLineOption optImport("import", "Importar una biblioteca: .xml de Rekordbox, collection.nml de Traktor o carpeta _Serato_", "ruta");
+    QCommandLineOption optRemote("remote", "Encender el control remoto web (celular) al iniciar");
     QCommandLineOption optAudience("audience", "Abrir la pantalla del público al iniciar (con --screenshot se guarda también como …-publico.png)");
     cli.addOptions({optA, optB, optC, optD, optDecks, optPlay, optShot, optWait, optLib, optPanel, optQueue, optAutomix, optBroadcast, optUi, optSize, optRadio,
-                    optVisual, optFx, optAudience, optStream, optStreamUrl, optStreamKey, optStreamRecord, optStreamQuality, optCamera, optMic, optRequests, optDvs});
+                    optVisual, optFx, optAudience, optStream, optStreamUrl, optStreamKey, optStreamRecord, optStreamQuality, optCamera, optMic, optRequests, optDvs, optImport, optRemote});
     cli.process(app);
 
     const int fontId = QFontDatabase::addApplicationFont(QStringLiteral(":/JockerMX/resources/fonts/Montserrat.ttf"));
@@ -130,6 +138,9 @@ int main(int argc, char* argv[]) {
     jx::CameraController camera;
     jx::MicController mic(&engine);
     jx::DvsController dvs(&engine, &deckA, &deckB);
+    jx::RemoteController remote({&deckA, &deckB, &deckC, &deckD}, &mixer, &automix, &sampler, &recorder);
+    jx::UpdateChecker updates(QStringLiteral(JOCKER_VERSION));
+    jx::CrashLog crashes;
     stream.setCamera(&camera);
     if (cli.isSet(optStreamUrl)) { stream.setService(3); stream.setServer(cli.value(optStreamUrl)); }
     if (cli.isSet(optStreamKey)) stream.setStreamKey(cli.value(optStreamKey));
@@ -187,6 +198,9 @@ int main(int argc, char* argv[]) {
     qml.rootContext()->setContextProperty(QStringLiteral("mic"), &mic);
     qml.rootContext()->setContextProperty(QStringLiteral("dvs"), &dvs);
     qml.rootContext()->setContextProperty(QStringLiteral("i18n"), &language);
+    qml.rootContext()->setContextProperty(QStringLiteral("remote"), &remote);
+    qml.rootContext()->setContextProperty(QStringLiteral("updates"), &updates);
+    qml.rootContext()->setContextProperty(QStringLiteral("crashes"), &crashes);
     qml.rootContext()->setContextProperty(QStringLiteral("startupAudience"), cli.isSet(optAudience));
     qml.rootContext()->setContextProperty(QStringLiteral("startupPanel"), cli.value(optPanel));
     qml.rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(JOCKER_VERSION));
@@ -225,6 +239,9 @@ int main(int argc, char* argv[]) {
     if (cli.isSet(optMic)) mic.setOn(true);
     if (cli.isSet(optDvs)) dvs.setOn(true);
     if (cli.isSet(optStream)) stream.start();
+    if (cli.isSet(optRemote) || remote.autoStart()) remote.start();
+    if (cli.isSet(optImport)) library.importFrom(cli.value(optImport));
+    if (!cli.isSet(optShot)) QTimer::singleShot(5000, &updates, &jx::UpdateChecker::checkIfDue);
     if (cli.isSet(optStreamRecord)) stream.startRecordingOnly(cli.value(optStreamRecord));
     if (cli.isSet(optPlay)) {
         auto startWhenReady = [](jx::DeckController* d) {
@@ -271,6 +288,7 @@ int main(int argc, char* argv[]) {
     }
     const int rc = app.exec();
     requests.stop();
+    remote.stop();
     stream.stop();     // cierra el video en vivo (y su copia .flv)
     camera.setEnabled(false);
     mic.setOn(false);

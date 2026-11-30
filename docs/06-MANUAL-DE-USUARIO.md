@@ -1,4 +1,4 @@
-# 06 · Manual de usuario — Jocker-MX 1.0
+# 06 · Manual de usuario — Jocker-MX 1.1
 
 *English version: [en/USER-MANUAL.md](en/USER-MANUAL.md).*
 
@@ -28,7 +28,7 @@ Descarga el archivo de tu sistema en [Releases](https://github.com/chago2850-bli
 | **Fader de pitch** | Arriba = más lento, abajo = más rápido. Doble clic = 0 % |
 | **− / +** | Empujón temporal para corregir la fase a mano |
 | **Plato** | Arrastra el **centro** para hacer *scratch*; arrastra el **aro** para empujar o frenar; la rueda del ratón salta ¼ de beat |
-| **HOT CUE 1-8** | Clic: crea el hot cue (si está vacío) o salta a él. **Clic derecho**: borrarlo. Se guardan por pista. Clic en la palabra **HOT CUE** cambia los pads a **SLICER** |
+| **HOT CUE 1-8 / 9-16** | Clic: crea el hot cue (si está vacío) o salta a él. **Clic derecho**: ponerle **nombre**, elegir su **color** o borrarlo. Hay **16 por pista**: el botón **9-16** cambia de página. Se guardan por pista. Clic en la palabra **HOT CUE** cambia los pads a **SLICER** |
 | **SLICER 1-8** | La frase de 8 beats donde va la pista se parte en 8 tramos (el que suena se ilumina). **Mantén** un pad y ese beat se repite; **suelta** y la pista sigue donde iba, a tempo |
 | **REV** | Reversa: la pista suena hacia atrás hasta que lo apagues |
 | **SLIP** | Con SLIP encendido, haz scratch, loops o reversa: la pista sigue corriendo "por debajo" y, al soltar, continúa donde habría ido. Se ilumina mientras hay un regreso pendiente |
@@ -93,7 +93,18 @@ Clic en un efecto lo enciende (otro clic lo apaga). El botón numérico cambia l
 - Lee las **etiquetas** de tus archivos (título, artista, álbum, género, BPM y tonalidad). Si un archivo no tiene etiquetas, usa el nombre «Artista - Título».
 - **Vistas** (barra izquierda): *Toda la música*, *Historial* (lo que has tocado, con fecha y hora), *Más tocadas* y *Agregadas* recientemente.
 - **Ordenar**: clic en el encabezado de una columna; otro clic invierte el orden.
-- **Buscar**: escribe palabras de título, artista, álbum o género; no importan acentos ni mayúsculas. Filtros especiales: `bpm:120-128` (rango de tempo), `bpm:124` y `key:8A`.
+- **Buscar**: escribe palabras de título, artista, álbum o género; no importan acentos ni mayúsculas. Filtros especiales (se pueden combinar):
+
+| Filtro | Qué busca |
+|---|---|
+| `bpm:120-128` · `bpm:124` | rango de tempo |
+| `key:8A` | tonalidad (Camelot) |
+| `genre:house` · `artist:…` · `album:…` · `title:…` · `format:flac` | sólo en ese campo (usa `_` en lugar de espacio: `genre:hip_hop`) |
+| `year:1990-1999` | año |
+| `plays:5` · `plays:0` | tocadas 5 veces o más · nunca tocadas |
+| `rating:4` | 4 estrellas o más (importadas de otro programa) |
+| `added:30d` · `played:7d` · `notplayed:3m` | agregadas en 30 días · tocadas en 7 días · sin tocar en 3 meses (`d` días, `w` semanas, `m` meses, `y` años) |
+| `-remix` · `-genre:reggaeton` | el signo menos excluye |
 - **⚡ Analizar todo** calcula en segundo plano el BPM, la tonalidad y la duración de las pistas que aún no se han analizado (puedes seguir mezclando; pulsa otra vez para detenerlo).
 - El BPM, el beatgrid, el cue y los hot cues de cada pista se guardan en la biblioteca (`biblioteca.sqlite` en la carpeta de datos de la app).
 
@@ -102,6 +113,20 @@ Clic en un efecto lo enciende (otro clic lo apaga). El botón numérico cambia l
 - Para agregar pistas: **arrástralas** sobre el nombre de la lista, o clic derecho en la pista → **Agregar a lista ▸**.
 - Dentro de una lista el orden es el tuyo: clic derecho en una pista → **Subir**, **Bajar** o **Quitar de la lista**. Ordenar por columna sólo cambia la vista; vuelve a abrir la lista para ver su orden.
 - Las listas guardan la ruta de cada archivo, así que sobreviven a los reescaneos de la carpeta.
+
+### Carpetas inteligentes
+Una carpeta inteligente es una búsqueda guardada que se actualiza sola. En la sección **INTELIGENTES** de la barra izquierda, **+** guarda lo que tengas escrito en la búsqueda (o te pide una regla si está vacía), por ejemplo `genre:cumbia bpm:90-100 -en_vivo` o `plays:0 added:30d` («lo nuevo que aún no toco»). Clic derecho para agregarla al Automix, cambiar la regla, renombrarla o borrarla.
+
+### Importar de Rekordbox, Traktor o Serato
+**⇪ Importar de Rekordbox / Traktor / Serato** (barra izquierda) trae tus pistas con sus datos, **beatgrid**, **cue**, **hot cues con nombre y color**, **loops guardados**, veces tocadas, estrellas y **listas de reproducción** (las carpetas se ven como «Carpeta / Lista»). Jocker-MX ofrece las colecciones que encuentra en tu equipo, o eliges:
+- **Rekordbox**: en Rekordbox, *Archivo → Exportar colección en formato xml*, y elige ese archivo.
+- **Traktor**: `collection.nml` en *Documentos/Native Instruments/Traktor x.y.z/*.
+- **Serato**: la carpeta `_Serato_` (en tu carpeta Música o en la raíz del disco externo). Se importan pistas, BPM, tonalidad y *crates*; los cues de Serato van dentro de cada archivo y por ahora no se leen.
+
+No se pierde nada de lo que ya tenías: los beatgrids y hot cues que ya editaste en Jocker-MX se respetan, y repetir la importación no duplica nada (actualiza las listas). Si un archivo cambió de lugar, se busca por nombre en tu biblioteca. También desde la terminal: `jocker-mx --import ruta`.
+
+### Loops guardados
+Con un loop activo, **💾** lo guarda en la pista; el botón de al lado (**N ▾**) lista los loops guardados: clic para saltar y activarlo, o renombrarlos y borrarlos. Se guardan junto con los hot cues.
 
 ### Corregir el beatgrid
 Junto al BPM de cada deck: **½** y **×2** (si se detectó a mitad o al doble), **TAP** (pulsa al ritmo varias veces), **◂ / ▸** (mueve la rejilla 10 ms) y **⌖** (marca un beat justo en la posición actual). Una vez corregido, el beatgrid queda guardado y no se vuelve a analizar.
@@ -273,6 +298,12 @@ Te ayuda a elegir la siguiente canción con lo que hay en tu biblioteca, sin int
 - Funciona mejor con la biblioteca **analizada** (BPM y tonalidad); las pistas sin análisis cuentan como neutras.
 - **LETRA DECK A / B**: busca la letra sincronizada de esa canción en **LRCLIB** (base libre y comunitaria; se envían sólo artista, título y duración) y la guarda como **.lrc** junto a la canción, o en la carpeta de datos de la app si la carpeta de la música es de sólo lectura. El deck la muestra al momento como karaoke. Si la canción no tiene artista en sus etiquetas, se toma del nombre del archivo («Artista - Título»).
 
+## 5 sexies septies. Control remoto desde el celular
+Pestaña **📱 Control remoto** (en la táctil: **Más → 📱 Control remoto**). Enciéndelo y escanea el código con la cámara de un celular o tableta en la **misma Wi-Fi**: se abre una página con los dos decks (play, cue, sync, 4 hot cues, loop, saltos, volumen y tempo), crossfader, master, Automix (encender, mezclar ya, saltar), grabación y los 8 pads del sampler. No hay que instalar nada.
+- El código lleva un **PIN** de 4 cifras; sin él nadie puede controlar nada. **🔄 PIN NUEVO** lo cambia (los celulares que ya estaban conectados lo vuelven a pedir). Tras 5 PIN equivocados, esa dirección espera un minuto.
+- Puerto 8092 (cámbialo si está ocupado). Puedes dejarlo encendido al abrir Jocker-MX.
+- Ideal para moverte por la pista, controlar la música desde la barra o dejar que alguien de confianza lance el Automix.
+
 ## 5 septies. Interfaz táctil (teléfono, tableta y TV Box)
 En Android se abre directamente la **interfaz táctil**. En la computadora puedes probarla con el botón **📱 TÁCTIL** de la barra superior; para volver, **⋯ Más → 🖥 Escritorio**. La elección se recuerda.
 - **Pestañas de abajo**: **🎛 Decks**, **🎵 Música**, **🔁 Automix**, **🥁 Pads** (sampler), **🎤 Karaoke** y **⋯ Más** (video, en vivo, grabar, pantalla del público, MIDI y cambio a escritorio). La barra superior muestra AUTO, REC y EN VIVO cuando están activos (tócalos para ir a su panel).
@@ -373,9 +404,13 @@ El cambio es inmediato y se recuerda. Algunos datos que ya estaban en pantalla (
 - **No oigo los audífonos del controlador**: clic en 🔊 y elige la tarjeta del controlador; si tiene 4 salidas, los audífonos salen por 3-4 (aparece 🎧). Con tarjetas estéreo usa **SPLIT** y un cable divisor.
 - **El controlador no responde**: comprueba que el botón **MIDI** de arriba esté verde (si no, desconéctalo, vuelve a conectarlo y espera unos segundos). Si la plantilla beta no mueve algún control, asígnalo con **Aprender**.
 - **El DVS no tiene señal**: revisa que el tocadiscos esté en la entrada correcta, sube la ganancia de la tarjeta y, si la pista va al revés, usa **Invertir izquierda/derecha**.
-- **Los celulares no abren Pide-MX o la radio**: deben estar en la misma Wi-Fi que la computadora (no en datos móviles) y el cortafuegos debe permitir el puerto (8090 y 8000).
+- **Los celulares no abren Pide-MX, la radio o el control remoto**: deben estar en la misma Wi-Fi que la computadora (no en datos móviles) y el cortafuegos debe permitir el puerto (8090, 8000 y 8092).
 - **Una pista no carga**: se leen MP3, WAV, FLAC, OGG, AAC/M4A y AIFF. Los archivos con protección de copia (DRM, p. ej. compras antiguas de iTunes o descargas de Apple Music/Spotify) no se pueden abrir. En Linux, AAC/M4A requiere las bibliotecas de FFmpeg (se instalan con el paquete). En Android, por ahora, sólo MP3, WAV, FLAC y OGG.
 - **macOS dice que no puede abrir la app**: intenta abrirla una vez, luego ve a *Ajustes del Sistema → Privacidad y seguridad* y pulsa **Abrir de todos modos** (pasa con las compilaciones que no están notarizadas por Apple; las oficiales lo estarán en cuanto el proyecto configure sus certificados).
+
+## 9 bis. Actualizaciones y reportes de fallos
+- Una vez al día Jocker-MX revisa si hay una versión nueva (sólo pregunta el número de versión a GitHub; no envía datos tuyos). Si la hay, aparece un aviso abajo a la derecha con **Descargar** (el instalador de tu sistema), **Más tarde** u **Omitir esta**. Clic en el número de versión (arriba a la izquierda) para **buscar actualizaciones** al momento o apagar los avisos.
+- Si la app se cierra por un error, guarda un **reporte** en tu equipo (carpeta de datos → `fallos/`) con la pila de llamadas y los últimos mensajes. Al abrir de nuevo te lo muestra para **copiarlo** o **reportarlo en GitHub**; nada se envía sin que tú lo hagas. El registro de cada sesión queda en `registro/jocker-mx.log`.
 
 ## 10. Después de la 1.0
 Probar las plantillas beta con cada controlador real y agregar más (capas SHIFT, controladores HID como Traktor y Rane), DVS en modo absoluto, más efectos, guardar stems en disco y transcripción automática de letras. Ver el [plan de trabajo](04-PLAN-DE-TRABAJO.md).

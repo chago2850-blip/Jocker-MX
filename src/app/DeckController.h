@@ -9,6 +9,7 @@
 
 #include "engine/AudioEngine.h"
 #include "stems/StemsService.h"
+#include "library/LibraryDb.h"
 
 #include <QObject>
 #include <QElapsedTimer>
@@ -50,7 +51,11 @@ class DeckController : public QObject {
     Q_PROPERTY(int keyShift READ keyShift WRITE setKeyShift NOTIFY keyLockChanged)   // semitonos -6..+6
     Q_PROPERTY(bool syncLock READ syncLock WRITE setSyncLock NOTIFY syncLockChanged)
     Q_PROPERTY(double cuePoint READ cuePoint NOTIFY cuesChanged)
-    Q_PROPERTY(QVariantList hotCues READ hotCues NOTIFY cuesChanged)
+    Q_PROPERTY(QVariantList hotCues READ hotCues NOTIFY cuesChanged)                 // 16 (segundos o -1)
+    Q_PROPERTY(QStringList hotCueNames READ hotCueNames NOTIFY cuesChanged)          // POI: nombre de cada hot cue
+    Q_PROPERTY(QStringList hotCueColors READ hotCueColors NOTIFY cuesChanged)        // POI: "#rrggbb" o vacío (color por omisión)
+    Q_PROPERTY(QVariantList savedLoops READ savedLoops NOTIFY cuesChanged)           // POI: [{name, start, end, beats}]
+    Q_PROPERTY(int hotCuePage READ hotCuePage WRITE setHotCuePage NOTIFY cuesChanged) // 0 = pads 1-8, 1 = pads 9-16
     Q_PROPERTY(bool loopActive READ loopActive NOTIFY loopChanged)
     Q_PROPERTY(bool reverse READ reverse WRITE setReverse NOTIFY performChanged)
     Q_PROPERTY(bool slip READ slip WRITE setSlip NOTIFY performChanged)
@@ -196,13 +201,13 @@ public:
     QVariantList sections() const { return m_sectionsVar; }
     bool hasVideo() const { return m_video.hasVideo(); }
     DeckVideo* video() { return &m_video; }
-    bool hasCdg() const { return m_cdg.isLoaded(); }
+    bool hasCdg() const { return m_cdg->isLoaded(); }
     bool hasLyrics() const { return !m_lyrics.isEmpty(); }
     QStringList lyricsLines() const { return m_lyricsLines; }
     int lyricLine() const { return m_lyricLine; }
     double lyricProgress() const { return m_lyricProgress; }
     const QImage& cdgFrame();                     // cuadro CD+G en la posición actual
-    QRgb cdgBorderColor() const { return m_cdg.borderColor(); }
+    QRgb cdgBorderColor() const { return m_cdg->borderColor(); }
     const Lyrics& lyrics() const { return m_lyrics; }
     int sectionIndex() const { return m_sectionIndex; }
     const std::vector<Section>& sectionList() const { return m_sections; }
@@ -212,6 +217,17 @@ public:
     bool reachedEnd() const { return m_deck.reachedEnd.load(); }
     Q_INVOKABLE void hotCue(int i);         // fija o salta
     Q_INVOKABLE void clearHotCue(int i);
+    Q_INVOKABLE void setHotCueName(int i, const QString& name);
+    Q_INVOKABLE void setHotCueColor(int i, const QString& color);
+    Q_INVOKABLE int saveCurrentLoop(const QString& name = QString());   // guarda el loop activo; devuelve su índice o -1
+    Q_INVOKABLE void recallLoop(int i);                                 // salta al loop guardado y lo activa
+    Q_INVOKABLE void renameLoop(int i, const QString& name);
+    Q_INVOKABLE void deleteLoop(int i);
+    QStringList hotCueNames() const { return m_hotNames; }
+    QStringList hotCueColors() const { return m_hotColors; }
+    QVariantList savedLoops() const;
+    int hotCuePage() const { return m_hotPage; }
+    void setHotCuePage(int p);
     Q_INVOKABLE void autoLoop(double beats);
     Q_INVOKABLE void loopHalve();
     Q_INVOKABLE void loopDouble();
@@ -306,7 +322,10 @@ private:
     double m_pitch = 0.0, m_range = 0.08;
     bool m_syncLock = false;
     double m_cue = 0.0;
-    double m_hot[8];
+    double m_hot[kHotCueCount];
+    QStringList m_hotNames = QStringList(kHotCueCount, QString()), m_hotColors = QStringList(kHotCueCount, QString());
+    QList<SavedLoop> m_savedLoops;
+    int m_hotPage = 0;
     double m_loopBeats = 4.0;
     bool m_quantize = true;
     bool m_cueHeld = false, m_cuePreview = false;
@@ -325,7 +344,7 @@ private:
     void loadKaraoke(const QString& audioPath);
     void updateLyric(double seconds);
     DeckVideo m_video;
-    CdgPlayer m_cdg;
+    std::unique_ptr<CdgPlayer> m_cdg = std::make_unique<CdgPlayer>();   // 64 KB: fuera de la pila (Windows reserva 1 MB)
     Lyrics m_lyrics;
     QStringList m_lyricsLines;
     int m_lyricLine = -1;

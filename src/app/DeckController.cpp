@@ -10,6 +10,7 @@
 #include "library/LibraryDb.h"
 
 #include <QFutureWatcher>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QElapsedTimer>
 #include <QCoreApplication>
@@ -144,10 +145,13 @@ void DeckController::load(const QString& pathOrUrl) {
                                     m_track->musicalKey);
         }
         m_cue = st.cue >= 0 ? st.cue * sr : m_track->firstBeat;
-        for (int i = 0; i < 8; ++i) {
+        for (int i = 0; i < kHotCueCount; ++i) {
             const double h = st.hotCues.value(i, -1.0);
             m_hot[i] = h >= 0 ? h * sr : -1.0;
         }
+        m_hotNames = st.hotNames;
+        m_hotColors = st.hotColors;
+        m_savedLoops = st.loops;
         m_historyLogged = false;
         m_deck.requestSeek(m_cue);
         m_loopBeats = 4;
@@ -211,8 +215,8 @@ void DeckController::playPause() {
 
 void DeckController::saveHotCues() {
     if (!m_track) return;
-    QVector<double> h(8);
-    for (int i = 0; i < 8; ++i) h[i] = m_hot[i] >= 0 ? m_hot[i] / m_track->sampleRate : -1.0;
+    QVector<double> h(kHotCueCount);
+    for (int i = 0; i < kHotCueCount; ++i) h[i] = m_hot[i] >= 0 ? m_hot[i] / m_track->sampleRate : -1.0;
     LibraryDb::saveHotCues(m_track->path, h);
 }
 
@@ -314,14 +318,14 @@ void DeckController::seekSeconds(double sec) {
 
 // Busca «cancion.cdg» / «cancion.lrc» junto a «cancion.mp3» (sin importar mayúsculas en la extensión).
 void DeckController::loadKaraoke(const QString& audioPath) {
-    m_cdg = CdgPlayer();
+    m_cdg = std::make_unique<CdgPlayer>();
     m_lyrics = Lyrics();
     m_lyricsLines.clear();
     if (!audioPath.isEmpty()) {
         const QFileInfo fi(audioPath);
         const QString base = fi.dir().filePath(fi.completeBaseName());
         for (const char* ext : {".cdg", ".CDG", ".Cdg"})
-            if (QFileInfo::exists(base + ext)) { m_cdg.load(base + ext); break; }
+            if (QFileInfo::exists(base + ext)) { m_cdg->load(base + ext); break; }
         for (const char* ext : {".lrc", ".LRC", ".Lrc"})
             if (QFileInfo::exists(base + ext)) { m_lyrics.load(base + ext); break; }
         if (m_lyrics.isEmpty() && QFileInfo::exists(lyricsCachePath(audioPath))) m_lyrics.load(lyricsCachePath(audioPath));
@@ -339,8 +343,8 @@ void DeckController::loadKaraoke(const QString& audioPath) {
 
 const QImage& DeckController::cdgFrame() {
     static const QImage empty;
-    if (!m_cdg.isLoaded() || !m_track) return empty;
-    return m_cdg.frameAt(m_deck.position.load() / m_track->sampleRate);
+    if (!m_cdg->isLoaded() || !m_track) return empty;
+    return m_cdg->frameAt(m_deck.position.load() / m_track->sampleRate);
 }
 
 void DeckController::updateLyric(double s) {
@@ -408,7 +412,7 @@ void DeckController::matchTempo() {
 }
 
 void DeckController::hotCue(int i) {
-    if (!m_track || i < 0 || i >= 8) return;
+    if (!m_track || i < 0 || i >= kHotCueCount) return;
     if (m_hot[i] < 0) {
         m_hot[i] = quantized(m_deck.position.load());
         saveHotCues();
@@ -424,9 +428,86 @@ void DeckController::hotCue(int i) {
 }
 
 void DeckController::clearHotCue(int i) {
-    if (!m_track || i < 0 || i >= 8) return;
+    if (!m_track || i < 0 || i >= kHotCueCount) return;
     m_hot[i] = -1;
     saveHotCues();
+    if (!m_hotNames[i].isEmpty() || !m_hotColors[i].isEmpty()) {
+        m_hotNames[i].clear();
+        m_hotColors[i].clear();
+        LibraryDb::saveHotCueInfo(m_track->path, m_hotNames, m_hotColors);
+    }
+    emit cuesChanged();
+}
+
+// ------------------------------------------------------------------ POI: nombres, colores y loops guardados
+void DeckController::setHotCueName(int i, const QString& name) {
+    if (!m_track || i < 0 || i >= kHotCueCount) return;
+    m_hotNames[i] = name.simplified().left(40);
+    LibraryDb::saveHotCueInfo(m_track->path, m_hotNames, m_hotColors);
+    emit cuesChanged();
+}
+
+void DeckController::setHotCueColor(int i, const QString& color) {
+    if (!m_track || i < 0 || i >= kHotCueCount) return;
+    static const QRegularExpression re(QStringLiteral("^#[0-9A-Fa-f]{6}$"));
+    m_hotColors[i] = re.match(color).hasMatch() ? color.toLower() : QString();
+    LibraryDb::saveHotCueInfo(m_track->path, m_hotNames, m_hotColors);
+    emit cuesChanged();
+}
+
+void DeckController::setHotCuePage(int p) {
+    p = std::clamp(p, 0, kHotCueCount / 8 - 1);
+    if (p == m_hotPage) return;
+    m_hotPage = p;
+    emit cuesChanged();
+}
+
+QVariantList DeckController::savedLoops() const {
+    QVariantList out;
+    const double bl = (m_track && m_track->bpm > 0) ? 60.0 / m_track->bpm : 0;
+    for (const SavedLoop& l : m_savedLoops)
+        out << QVariantMap{{"name", l.name}, {"start", l.start}, {"end", l.end},
+                           {"beats", bl > 0 ? std::round((l.end - l.start) / bl * 100) / 100 : 0.0}};
+    return out;
+}
+
+int DeckController::saveCurrentLoop(const QString& name) {
+    if (!m_track || !m_deck.loopActive.load()) return -1;
+    const double sr = m_track->sampleRate;
+    SavedLoop l{m_deck.loopStart.load() / sr, m_deck.loopEnd.load() / sr, name.simplified().left(40)};
+    if (l.end <= l.start) return -1;
+    if (l.name.isEmpty()) l.name = tr("Loop %1").arg(m_savedLoops.size() + 1);
+    m_savedLoops << l;
+    LibraryDb::saveLoops(m_track->path, m_savedLoops);
+    emit cuesChanged();
+    return int(m_savedLoops.size()) - 1;
+}
+
+void DeckController::recallLoop(int i) {
+    if (!m_track || i < 0 || i >= m_savedLoops.size()) return;
+    const SavedLoop& l = m_savedLoops[i];
+    const double sr = m_track->sampleRate;
+    const double bl = m_track->bpm > 0 ? m_track->beatLength() : sr * 0.5;
+    m_loopBeats = (l.end - l.start) * sr / bl;
+    m_deck.loopStart.store(l.start * sr);
+    m_deck.loopEnd.store(l.end * sr);
+    m_deck.loopActive.store(true);
+    m_deck.reachedEnd.store(false);
+    m_deck.requestSeek(l.start * sr);
+    emit loopChanged();
+}
+
+void DeckController::renameLoop(int i, const QString& name) {
+    if (!m_track || i < 0 || i >= m_savedLoops.size()) return;
+    m_savedLoops[i].name = name.simplified().left(40);
+    LibraryDb::saveLoops(m_track->path, m_savedLoops);
+    emit cuesChanged();
+}
+
+void DeckController::deleteLoop(int i) {
+    if (!m_track || i < 0 || i >= m_savedLoops.size()) return;
+    m_savedLoops.removeAt(i);
+    LibraryDb::saveLoops(m_track->path, m_savedLoops);
     emit cuesChanged();
 }
 

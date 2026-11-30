@@ -1,4 +1,4 @@
-# User manual — Jocker-MX 1.0
+# User manual — Jocker-MX 1.1
 
 *Versión en español: [06-MANUAL-DE-USUARIO.md](../06-MANUAL-DE-USUARIO.md).* The interface follows your system language; switch between Spanish and English at any time with the **ES / EN** button in the top bar (touch UI: **⋯ More → 🌐 English / Español**) or `Ctrl+L`.
 
@@ -102,6 +102,22 @@ Click an effect to turn it on (click again to turn it off). The number button ch
 - To add tracks: **drag** them onto the playlist name, or right-click a track → **Add to playlist ▸**.
 - Inside a playlist the order is yours: right-click a track → **Move up**, **Move down** or **Remove from playlist**.
 - Playlists store each file's path, so they survive folder rescans.
+
+### Advanced search and smart folders
+Search filters can be combined: `bpm:120-128`, `key:8A`, `genre:house`, `artist:…`, `album:…`, `title:…`, `format:flac` (use `_` for spaces), `year:1990-1999`, `plays:5` (5 or more) / `plays:0` (never played), `rating:4`, `added:30d`, `played:7d`, `notplayed:3m` (`d`/`w`/`m`/`y`), and `-word` to exclude.
+
+A **smart folder** is a saved search that updates itself. In the **SMART** section of the left bar, **+** saves the current search (or asks for a rule), e.g. `plays:0 added:30d`. Right-click to send it to Automix, change the rule, rename or delete it.
+
+### Importing from Rekordbox, Traktor or Serato
+**⇪ Import from Rekordbox / Traktor / Serato** brings in your tracks with tags, **beatgrid**, **cue**, **named and colored hot cues**, **saved loops**, play counts, ratings and **playlists**:
+- **Rekordbox**: *File → Export Collection in xml format*, then choose that file.
+- **Traktor**: `collection.nml` in *Documents/Native Instruments/Traktor x.y.z/*.
+- **Serato**: the `_Serato_` folder (tracks, BPM, key and crates; Serato cues live inside each file and are not read yet).
+
+Beatgrids and hot cues you already edited in Jocker-MX are kept, and importing again does not duplicate anything. Moved files are found by name in your library. From the command line: `jocker-mx --import path`.
+
+### Hot cues and saved loops
+Each track has **16 hot cues**; **9-16** switches the pad page. Right-click a hot cue to give it a **name** or a **color**. With a loop active, **💾** saves it; **N ▾** lists the saved loops to jump to, rename or delete.
 
 ### Fixing the beatgrid
 Next to each deck's BPM: **½** and **×2** (if it was detected at half or double), **TAP** (tap along a few times), **◂ / ▸** (move the grid 10 ms) and **⌖** (place a beat exactly at the current position). Once fixed, the beatgrid is saved and not analyzed again.
@@ -253,6 +269,9 @@ It helps you choose the next song from your own library, with no Internet.
 - It avoids what already played, what's queued or on the decks, and won't play the same artist twice in a row.
 - **🔎 LYRICS DECK A / B**: looks up that song's synced lyrics on **LRCLIB** (a free community database; only artist, title and duration are sent) and saves them as an **.lrc** next to the song. The deck shows them right away as karaoke.
 
+## 5.10 bis Remote control from a phone
+**📱 Remote control** tab (touch UI: **More → 📱 Remote control**). Turn it on and scan the code with a phone or tablet on the **same Wi-Fi**: a page opens with both decks (play, cue, sync, 4 hot cues, loop, beat jumps, volume and tempo), crossfader, master, Automix (on/off, mix now, skip), recording and the 8 sampler pads. Nothing to install. The code includes a 4-digit **PIN**; without it nobody can control anything (**🔄 NEW PIN** changes it; after 5 wrong PINs that address waits a minute). Port 8092.
+
 ## 5.11 Touch interface (phone, tablet and TV box)
 On Android the **touch interface** opens directly. On a computer you can try it with the **📱 TOUCH** button in the top bar; to go back, **⋯ More → 🖥 Desktop**. The choice is remembered.
 - **Bottom tabs**: **🎛 Decks**, **🎵 Music**, **🔁 Automix**, **🥁 Pads** (sampler), **🎤 Karaoke** and **⋯ More** (video, live, record, audience screen, MIDI, language and desktop).
@@ -344,6 +363,9 @@ Press **F1** (or `?`) to see this list in the app. With 4 decks, deck shortcuts 
 - **A track won't load**: MP3, WAV, FLAC, OGG, AAC/M4A and AIFF are supported. Copy-protected files (DRM) can't be opened. On Android, for now, only MP3, WAV, FLAC and OGG.
 - **Phones can't open Pide-MX or the radio**: they must be on the same Wi-Fi as the computer (not mobile data) and the firewall must allow the port (8090 and 8000).
 - **macOS says it can't open the app**: try opening it once, then go to *System Settings → Privacy & Security* and click **Open Anyway** (this happens with builds not notarized by Apple).
+
+## 9.1 Updates and crash reports
+Once a day Jocker-MX checks GitHub for a newer version (it only asks for the version number). If there is one, a notice offers **Download**, **Later** or **Skip this one**; click the version number at the top left to check now or turn notices off. If the app crashes, a report with the call stack and last messages is saved in the data folder (`fallos/`) and shown next time so you can **copy** it or **report it on GitHub**; nothing is sent unless you do. Each session is logged to `registro/jocker-mx.log`.
 
 ## 10. After 1.0
 Testing the beta templates on every real controller and adding more (SHIFT layers, HID controllers such as Traktor and Rane), absolute-mode DVS, more effects, saving stems to disk and automatic lyric transcription. See the [work plan](../04-PLAN-DE-TRABAJO.md) (in Spanish).

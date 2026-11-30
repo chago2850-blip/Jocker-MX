@@ -67,6 +67,12 @@
 #include "engine/AudioEngine.h"
 #include "library/LibraryDb.h"
 #include "library/TagReader.h"
+#include "library/Importers.h"
+#include "app/UpdateChecker.h"
+#include "app/RemoteController.h"
+#include "app/CrashLog.h"
+#include <QtEndian>
+#include <QHostAddress>
 #include "stems/StemModel.h"
 #include "stems/StemsService.h"
 #include <QJsonArray>
@@ -456,6 +462,8 @@ static bool waitLoaded(jx::DeckController& d, int ms = 20000) {
 }
 
 int main(int argc, char** argv) {
+    // Sin búfer: si el proceso cae, el registro de la CI muestra hasta la última prueba que corrió
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
     QCoreApplication app(argc, argv);
     QCoreApplication::setOrganizationName("Jocker-MX-tests");
     QCoreApplication::setApplicationName("jx-tests");
@@ -3090,6 +3098,247 @@ int main(int argc, char** argv) {
         p.playPause();
         run(0.8);
         CHECK(p.playing() && !p.spinning(), "play durante el freno: sigue tocando");
+    }
+
+    std::printf("\n[33] Importar de Rekordbox, Traktor y Serato; carpetas inteligentes\n");
+    {
+        QDir().mkpath(tmp.filePath("importar/Mi Música"));
+        const QString p1 = tmp.filePath("importar/Mi Música/uno (mix).wav");
+        const QString p2 = tmp.filePath("importar/Mi Música/dos.wav");
+        const QString p3 = tmp.filePath("importar/Mi Música/tres.wav");
+        writeTestWav(p1, 126, 0.1, 4);
+        writeTestWav(p2, 122, 0.2, 4);
+        writeTestWav(p3, 128, 0.0, 4);
+        auto loc = [](const QString& p) { return QStringLiteral("file://localhost") + QString::fromUtf8(QUrl::toPercentEncoding(p, "/")); };
+        CHECK(jx::rekordboxLocationToPath(loc(p1)) == p1, "Rekordbox: ruta con espacios y acentos");
+        CHECK(jx::rekordboxLocationToPath("file://localhost/C:/Users/dj/M%C3%BAsica/a.mp3") == "C:/Users/dj/Música/a.mp3", "Rekordbox: ruta de Windows");
+        const QByteArray rb = QStringLiteral(R"RB(<?xml version="1.0" encoding="UTF-8"?>
+<DJ_PLAYLISTS Version="1.0.0"><PRODUCT Name="rekordbox" Version="6.8"/>
+<COLLECTION Entries="3">
+ <TRACK TrackID="11" Name="Uno" Artist="Artista Uno" Album="Disco" Genre="House" Year="2021" AverageBpm="126.00" TotalTime="4" PlayCount="7" Rating="204" Tonality="Am" Location="%1">
+  <TEMPO Inizio="0.104" Bpm="126.00" Metro="4/4" Battito="1"/>
+  <POSITION_MARK Name="" Type="0" Start="0.500" Num="-1"/>
+  <POSITION_MARK Name="Drop" Type="0" Start="1.250" Num="0" Red="40" Green="226" Blue="20"/>
+  <POSITION_MARK Name="Voz" Type="0" Start="2.000" Num="3" Red="255" Green="0" Blue="0"/>
+  <POSITION_MARK Name="Coro" Type="4" Start="1.000" End="2.904" Num="-1"/>
+ </TRACK>
+ <TRACK TrackID="12" Name="Dos" Artist="Artista Dos" Genre="Techno" AverageBpm="122.00" Tonality="8A" Location="%2"/>
+ <TRACK TrackID="13" Name="Perdida" Artist="X" Location="file://localhost/no/existe/tres.wav"/>
+</COLLECTION>
+<PLAYLISTS><NODE Type="0" Name="ROOT" Count="1">
+ <NODE Type="0" Name="Bodas" Count="1"><NODE Name="Cena" Type="1" KeyType="0" Entries="3"><TRACK Key="12"/><TRACK Key="11"/><TRACK Key="13"/></NODE></NODE>
+</NODE></PLAYLISTS></DJ_PLAYLISTS>)RB").arg(loc(p1), loc(p2)).toUtf8();
+        // «tres.wav» ya está en la biblioteca en otra carpeta: se reubica por nombre
+        jx::ScanEntry known;
+        known.path = p3;
+        known.tags.title = "Tres";
+        jx::LibraryDb::upsertScanned({known});
+        const jx::ImportResult r = jx::importRekordboxXmlData(rb);
+        CHECK(r.error.isEmpty() && r.tracks.size() == 3 && r.playlists.size() == 1, "Rekordbox: 3 pistas y 1 lista (%s)", qPrintable(r.error));
+        CHECK(r.playlists.value(0).name == "Bodas / Cena" && r.playlists.value(0).paths.size() == 3, "Rekordbox: lista dentro de carpeta");
+        CHECK(r.tracks.value(0).key == "8A" && r.tracks.value(0).rating == 4, "Rekordbox: tonalidad Am → 8A y 4 estrellas");
+        const jx::ImportStats st = jx::applyImport(r);
+        CHECK(st.tracks == 3 && st.relocated == 1 && st.missing == 0, "importadas %d, reubicadas %d, sin encontrar %d", st.tracks, st.relocated, st.missing);
+        const jx::TrackState s1 = jx::LibraryDb::state(p1);
+        CHECK(s1.gridLocked && std::abs(s1.bpm - 126) < 0.01 && std::abs(s1.firstBeat - 0.104) < 0.001, "beatgrid importado y fijado");
+        CHECK(std::abs(s1.cue - 0.5) < 1e-6, "cue de memoria → cue");
+        CHECK(std::abs(s1.hotCues[0] - 1.25) < 1e-6 && std::abs(s1.hotCues[3] - 2.0) < 1e-6 && s1.hotCues[1] < 0, "hot cues 1 y 4");
+        CHECK(s1.hotNames[0] == "Drop" && s1.hotColors[0] == "#28e214" && s1.hotColors[3] == "#ff0000", "nombres y colores de los hot cues");
+        CHECK(s1.loops.size() == 1 && s1.loops[0].name == "Coro" && std::abs(s1.loops[0].end - 2.904) < 1e-6, "loop guardado «Coro»");
+        const qint64 pl = jx::LibraryDb::playlistByName("Rekordbox: Bodas / Cena");
+        CHECK(pl > 0 && jx::LibraryDb::playlistPaths(pl) == QStringList({p2, p1, p3}), "lista «Rekordbox: Bodas / Cena» en orden, con la reubicada");
+        const jx::TrackRow row = jx::LibraryDb::trackInfo(p2);
+        CHECK(row.title == "Dos" && row.artist == "Artista Dos", "pista nueva con sus datos");
+        const jx::ImportStats again = jx::applyImport(r);
+        CHECK(again.added == 0 && again.cues == 0 && again.loops == 0 && jx::LibraryDb::playlistPaths(pl).size() == 3, "importar dos veces no duplica");
+        CHECK(!jx::importRekordboxXmlData("<hola/>").error.isEmpty(), "XML que no es de Rekordbox: error claro");
+
+        // Traktor: DIR con «/:» y MUSICAL_KEY numérica
+        // Como lo escribe Traktor: en Windows la unidad va en VOLUME («C:») y DIR empieza en la raíz
+        QString dir = QFileInfo(p2).absolutePath();
+        QString tvol;
+        if (dir.size() >= 2 && dir[1] == ':') { tvol = dir.left(2); dir = dir.mid(2); }
+        const QString tdir = dir.split('/', Qt::SkipEmptyParts).join("/:").prepend("/:") + "/:";
+        const QByteArray nml = QStringLiteral(R"NML(<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<NML VERSION="19"><COLLECTION ENTRIES="1">
+ <ENTRY TITLE="Dos (Traktor)" ARTIST="Artista Dos"><LOCATION DIR="%1" FILE="dos.wav" VOLUME="%2" VOLUMEID=""/>
+  <ALBUM TITLE="Álbum T"/><INFO GENRE="Techno" PLAYCOUNT="2" RANKING="255" PLAYTIME="4"/>
+  <TEMPO BPM="122.000000" BPM_QUALITY="100.000000"/><MUSICAL_KEY VALUE="21"/>
+  <CUE_V2 NAME="AutoGrid" DISPL_ORDER="0" TYPE="4" START="200.0" LEN="0" REPEATS="-1" HOTCUE="0"/>
+  <CUE_V2 NAME="Entrada" DISPL_ORDER="0" TYPE="0" START="1500.0" LEN="0" REPEATS="-1" HOTCUE="2"/>
+  <CUE_V2 NAME="Loop" DISPL_ORDER="0" TYPE="5" START="2000.0" LEN="984.0" REPEATS="-1" HOTCUE="-1"/>
+ </ENTRY></COLLECTION>
+<PLAYLISTS><NODE TYPE="FOLDER" NAME="$ROOT"><SUBNODES COUNT="1"><NODE TYPE="PLAYLIST" NAME="Viernes"><PLAYLIST ENTRIES="1" TYPE="LIST" UUID="x">
+ <ENTRY><PRIMARYKEY TYPE="TRACK" KEY="%2%1dos.wav"></PRIMARYKEY></ENTRY></PLAYLIST></NODE></SUBNODES></NODE></PLAYLISTS></NML>)NML").arg(tdir, tvol).toUtf8();
+        CHECK(jx::traktorKeyName(21) == "Am" && jx::traktorKeyName(0) == "C", "Traktor: claves numéricas");
+        const jx::ImportResult tr = jx::importTraktorNmlData(nml);
+        CHECK(tr.error.isEmpty() && tr.tracks.size() == 1 && tr.tracks[0].path == p2, "Traktor: ruta %s", qPrintable(tr.tracks.value(0).path));
+        CHECK(tr.tracks[0].key == "8A" && std::abs(tr.tracks[0].firstBeat - 0.2) < 1e-6 && tr.tracks[0].rating == 5, "Traktor: tonalidad, rejilla y estrellas");
+        const jx::ImportStats ts = jx::applyImport(tr);
+        const jx::TrackState s2 = jx::LibraryDb::state(p2);
+        CHECK(ts.cues == 1 && std::abs(s2.hotCues[2] - 1.5) < 1e-6 && s2.hotNames[2] == "Entrada", "Traktor: hot cue 3 «Entrada»");
+        CHECK(s2.loops.size() == 1 && std::abs(s2.loops[0].end - 2.984) < 1e-6, "Traktor: loop guardado");
+        CHECK(jx::LibraryDb::playlistByName("Traktor: Viernes") > 0, "Traktor: lista «Viernes»");
+
+        // Serato: database V2 y un crate, rutas relativas a la raíz del disco
+        auto chunk = [](const char* tag, const QByteArray& data) {
+            QByteArray out(tag, 4);
+            const quint32 n = qToBigEndian<quint32>(quint32(data.size()));
+            out.append(reinterpret_cast<const char*>(&n), 4);
+            return out + data;
+        };
+        auto u16 = [](const QString& s) {
+            QByteArray b;
+            for (QChar c : s) { b.append(char(c.unicode() >> 8)); b.append(char(c.unicode() & 0xff)); }
+            return b;
+        };
+        // Relativa a la raíz del disco: sin la «/» inicial (o sin «C:/» en Windows)
+        const QString sroot = (p1.size() >= 3 && p1[1] == ':') ? p1.left(3) : QStringLiteral("/");
+        const QString rel1 = p1.mid(sroot.size());
+        QByteArray dbv2 = chunk("vrsn", u16("2.0/Serato Scratch LIVE Database"));
+        dbv2 += chunk("otrk", chunk("pfil", u16(rel1)) + chunk("tsng", u16("Uno Serato")) + chunk("tbpm", u16("126.00")) + chunk("tkey", u16("Am")));
+        const QString sdir = tmp.filePath("importar/_Serato_");
+        QDir().mkpath(sdir + "/Subcrates");
+        QFile f1(sdir + "/database V2"); f1.open(QIODevice::WriteOnly); f1.write(dbv2); f1.close();
+        QFile f2(sdir + "/Subcrates/Fiestas%%Quince.crate"); f2.open(QIODevice::WriteOnly);
+        f2.write(chunk("vrsn", u16("1.0/Serato ScratchLive Crate")) + chunk("otrk", chunk("ptrk", u16(rel1)))); f2.close();
+        QList<QByteArray> tags;
+        CHECK(jx::seratoChunks(dbv2, &tags).size() == 2 && tags.value(1) == "otrk", "Serato: lectura de bloques");
+        const jx::ImportResult sr2 = jx::importSeratoFolder(sdir, sroot);
+        CHECK(sr2.error.isEmpty() && sr2.tracks.size() == 1 && sr2.tracks[0].path == p1 && sr2.tracks[0].key == "8A", "Serato: pista con ruta y tonalidad");
+        CHECK(sr2.playlists.size() == 1 && sr2.playlists[0].name == "Fiestas / Quince" && sr2.playlists[0].paths == QStringList{p1}, "Serato: crate anidado");
+        CHECK(jx::importAny(sdir).source == "Serato" && jx::importAny(tmp.filePath("x.nml")).source == "Traktor", "detección por carpeta y extensión");
+
+        // Carpetas inteligentes y búsqueda avanzada
+        const qint64 sf = jx::LibraryDb::saveSmartFolder(0, "House de 4 estrellas", "genre:house rating:4");
+        auto paths = [](const QList<jx::TrackRow>& rows) { QStringList o; for (const auto& x : rows) o << x.path; return o; };
+        CHECK(sf > 0 && paths(jx::LibraryDb::query(jx::LibraryDb::View::Smart, {}, {}, "title", true, 100, sf)) == QStringList{p1},
+              "carpeta inteligente «genre:house rating:4»");
+        CHECK(paths(jx::LibraryDb::query(jx::LibraryDb::View::All, {}, "importar plays:5", "title", true)) == QStringList{p1}, "plays:5 (tocadas 5 veces o más)");
+        CHECK(!paths(jx::LibraryDb::query(jx::LibraryDb::View::All, {}, "importar -genre:house", "title", true)).contains(p1), "«-genre:house» excluye");
+        CHECK(paths(jx::LibraryDb::query(jx::LibraryDb::View::All, {}, "importar added:1d bpm:121-123", "title", true)) == QStringList{p2}, "added:1d y bpm:121-123");
+        CHECK(paths(jx::LibraryDb::query(jx::LibraryDb::View::All, {}, "importar year:2020-2022", "title", true)) == QStringList{p1}, "year:2020-2022");
+        CHECK(jx::LibraryDb::saveSmartFolder(sf, "House", "genre:house") == sf && jx::LibraryDb::smartRule(sf) == "genre:house", "editar la regla");
+        jx::LibraryDb::deleteSmartFolder(sf);
+        CHECK(jx::LibraryDb::smartFolders().isEmpty(), "borrar la carpeta inteligente");
+    }
+
+    std::printf("\n[34] POI: 16 hot cues con nombre y color, loops guardados\n");
+    {
+        jx::AudioEngine e2(2);
+        e2.prepareOffline(sr, 2);
+        jx::DeckController d0(&e2, 0), d1(&e2, 1);
+        d0.setPartner(&d1); d1.setPartner(&d0);
+        d0.load(tmp.filePath("t124.wav"));
+        CHECK(waitLoaded(d0), "pista cargada");
+        std::vector<float> buf(512 * 2);
+        auto run = [&](double secs) { for (int i = 0; i < int(secs * sr / 512); ++i) e2.render(buf.data(), 512); };
+        run(0.05);
+        CHECK(d0.hotCues().size() == 16, "16 hot cues por pista");
+        d0.setHotCuePage(1);
+        d0.hotCue(12);
+        d0.setHotCueName(12, "  Drop   grande ");
+        d0.setHotCueColor(12, "#00FF88");
+        d0.setHotCueColor(11, "rojo");
+        CHECK(d0.hotCues()[12].toDouble() >= 0 && d0.hotCueNames()[12] == "Drop grande" && d0.hotCueColors()[12] == "#00ff88", "hot cue 13 con nombre y color");
+        CHECK(d0.hotCueColors()[11].isEmpty(), "color no válido se ignora");
+        d0.playPause();
+        run(1.0);
+        d0.autoLoop(4);
+        const int li = d0.saveCurrentLoop("Intro");
+        d0.loopExit();
+        CHECK(li == 0 && d0.savedLoops().size() == 1 && d0.savedLoops()[0].toMap()["beats"].toDouble() == 4.0, "loop de 4 beats guardado");
+        d0.renameLoop(0, "Intro larga");
+        d1.load(tmp.filePath("t124.wav"));
+        CHECK(waitLoaded(d1), "la misma pista en el otro deck");
+        CHECK(d1.hotCueNames()[12] == "Drop grande" && d1.hotCueColors()[12] == "#00ff88" &&
+              d1.savedLoops().value(0).toMap()["name"].toString() == "Intro larga", "nombres, colores y loops se guardan en la biblioteca");
+        d1.recallLoop(0);
+        run(0.05);
+        CHECK(d1.loopActive() && std::abs(d1.loopBeats() - 4.0) < 1e-6, "recuperar el loop guardado lo activa");
+        d1.deleteLoop(0);
+        d1.clearHotCue(12);
+        CHECK(d1.savedLoops().isEmpty() && d1.hotCueNames()[12].isEmpty(), "borrar loop y hot cue (con su nombre)");
+        d0.pause();
+    }
+
+    std::printf("\n[35] Actualizaciones, control remoto web y reporte de fallos\n");
+    {
+        using U = jx::UpdateChecker;
+        CHECK(U::compareVersions("1.0.1", "1.0.0") > 0 && U::compareVersions("v1.0.10", "1.0.9") > 0 && U::compareVersions("1.0.0", "v1.0.0") == 0,
+              "comparar versiones");
+        CHECK(U::compareVersions("1.1.0-dev", "1.1.0") < 0 && U::compareVersions("0.29.0-dev.42", "0.29.0-dev.7") > 0, "versiones de prueba");
+        const QByteArray rel = R"JS({"tag_name":"v1.1.0","html_url":"https://example.org/r","prerelease":false,"body":"## Novedades\n| tabla |\n- Importar de Rekordbox",
+            "assets":[{"name":"jocker-mx_1.1.0_amd64.deb","browser_download_url":"https://example.org/a.deb"},{"name":"jocker-mx-1.1.0-Windows.exe","browser_download_url":"https://example.org/a.exe"}]})JS";
+        const U::Release r = U::parseRelease(rel, "windows");
+        CHECK(r.ok && r.version == "1.1.0" && r.downloadUrl == "https://example.org/a.exe" && r.notes == "## Novedades\n- Importar de Rekordbox",
+              "leer la versión publicada y elegir el instalador de Windows");
+        CHECK(U::parseRelease(rel, "linux-deb").downloadUrl.endsWith(".deb") && !U::parseRelease("{}", "macos").ok, "instalador .deb; respuesta vacía");
+
+        jx::AudioEngine e2(2);
+        e2.prepareOffline(sr, 2);
+        jx::DeckController d0(&e2, 0), d1(&e2, 1);
+        d0.setPartner(&d1); d1.setPartner(&d0);
+        jx::Mixer mx(&e2, {&d0, &d1});
+        jx::RemoteController rc({&d0, &d1}, &mx, nullptr, nullptr, nullptr);
+        d0.load(tmp.filePath("t124.wav"));
+        CHECK(waitLoaded(d0), "pista en el deck A");
+        jx::RemoteServer& srv = rc.server();
+        qint64 clock = 1000000;
+        srv.setClock([&]() { return clock; });
+        const QString pin = rc.pin();
+        CHECK(pin.size() == 4, "PIN de 4 cifras");
+        QHash<QByteArray, QByteArray> h;
+        CHECK(srv.handle("GET", "/", h, {}, "1.2.3.4").contains("JOCKER-MX"), "la página abre sin PIN");
+        CHECK(srv.handle("GET", "/api/state", h, {}, "1.2.3.4").startsWith("HTTP/1.0 401"), "sin PIN: 401");
+        h.insert("x-pin", pin.toLatin1());
+        const QByteArray st = srv.handle("GET", "/api/state", h, {}, "1.2.3.4");
+        CHECK(st.startsWith("HTTP/1.0 200") && st.contains("\"bpm\":124") && srv.clients() == 1, "estado con PIN (BPM del deck A, 1 control)");
+        srv.handle("POST", "/api/cmd", h, R"({"cmd":"play","deck":0})", "1.2.3.4");
+        srv.handle("POST", "/api/cmd", h, R"({"cmd":"crossfader","value":0.5})", "1.2.3.4");
+        srv.handle("POST", "/api/cmd", h, R"({"cmd":"volume","deck":1,"value":0.3})", "1.2.3.4");
+        CHECK(d0.playing() && std::abs(mx.crossfader() - 0.5) < 1e-6 && std::abs(d1.volume() - 0.3) < 1e-6, "play, crossfader y volumen desde el celular");
+        CHECK(srv.handle("POST", "/api/cmd", h, R"({"cmd":"hotcue"})", "1.2.3.4").contains("Falta el deck") &&
+              srv.handle("POST", "/api/cmd", h, R"({"cmd":"borrar_todo"})", "1.2.3.4").contains("desconocida"), "órdenes incompletas o desconocidas");
+        QHash<QByteArray, QByteArray> bad{{"x-pin", "0000"}};
+        if (pin == "0000") bad["x-pin"] = "1111";
+        for (int i = 0; i < 5; ++i) srv.handle("GET", "/api/state", bad, {}, "9.9.9.9");
+        CHECK(srv.handle("GET", "/api/state", h, {}, "9.9.9.9").startsWith("HTTP/1.0 429"), "5 PIN equivocados: esa IP espera");
+        clock += 61000;
+        CHECK(srv.handle("GET", "/api/state", h, {}, "9.9.9.9").startsWith("HTTP/1.0 200"), "después de un minuto vuelve a entrar");
+        const QString oldPin = rc.pin();
+        rc.newPin();
+        CHECK(srv.handle("GET", "/api/state", h, {}, "1.2.3.4").startsWith("HTTP/1.0 401") || rc.pin() == oldPin, "PIN nuevo invalida el anterior");
+        CHECK(rc.start(), "servidor en marcha (puerto %d)", rc.server().port());
+        {
+            QTcpSocket sock;
+            sock.connectToHost(QHostAddress::LocalHost, quint16(rc.server().port()));
+            sock.waitForConnected(2000);
+            sock.write("GET /api/state HTTP/1.0\r\nX-Pin: " + rc.pin().toLatin1() + "\r\n\r\n");
+            QByteArray resp;
+            QElapsedTimer t; t.start();
+            while (t.elapsed() < 3000 && sock.state() != QAbstractSocket::UnconnectedState) {
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                sock.waitForReadyRead(20);
+                resp += sock.readAll();
+            }
+            resp += sock.readAll();
+            CHECK(resp.startsWith("HTTP/1.0 200") && resp.contains("\"decks\""), "estado por la red (HTTP real)");
+        }
+        rc.stop();
+        d0.pause();
+
+        jx::CrashLog::install(tmp.filePath("datos"), "9.9.9-prueba");
+        qWarning("mensaje de prueba antes del fallo");
+        jx::CrashLog::writeCrashReportForTest("SIGSEGV (prueba)");
+        jx::CrashLog cl;
+        CHECK(cl.hasReport() && cl.reportText().contains("9.9.9-prueba") && cl.reportText().contains("SIGSEGV (prueba)") &&
+              cl.reportText().contains("mensaje de prueba antes del fallo"), "reporte de fallo con versión, motivo y últimos mensajes");
+        QFile lf(cl.logPath());
+        CHECK(lf.open(QIODevice::ReadOnly) && lf.readAll().contains("mensaje de prueba antes del fallo"), "registro de la sesión en disco");
+        cl.dismiss();
+        CHECK(!cl.hasReport(), "marcar el reporte como visto");
+        qInstallMessageHandler(nullptr);
     }
 
     const QByteArray extra = qgetenv("JX_EXTRA_AUDIO");

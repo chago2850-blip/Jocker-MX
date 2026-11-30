@@ -103,6 +103,61 @@ Rectangle {
         onAccepted: function(name) { if (root.menuPlaylist) library.renamePlaylist(root.menuPlaylist.id, name) }
     }
 
+    // ---- Carpetas inteligentes e importación
+    property var menuSmart: null
+    JxPrompt {
+        id: smartNamePrompt
+        property string rule: ""
+        property var editing: null
+        function newFrom(r) { editing = null; rule = r; ask(qsTr("Nombre de la carpeta inteligente"), "", qsTr("Siguiente")) }
+        onAccepted: function(name) {
+            if (rule.trim().length) { var id = library.saveSmartFolder(0, name, rule); if (id > 0) library.smartFolderId = id }
+            else { smartRulePrompt.pendingName = name; smartRulePrompt.ask(qsTr("Regla (ej. genre:house bpm:120-128 plays:0 added:30d)"), "", qsTr("Crear")) }
+        }
+    }
+    JxPrompt {
+        id: smartRulePrompt
+        property string pendingName: ""
+        property var editId: 0
+        onAccepted: function(rule) {
+            var id = library.saveSmartFolder(editId, editId ? root.menuSmart.name : pendingName, rule)
+            editId = 0
+            if (id > 0) library.smartFolderId = id
+        }
+    }
+    JxPrompt {
+        id: smartRenamePrompt
+        onAccepted: function(name) { if (root.menuSmart) library.saveSmartFolder(root.menuSmart.id, name, root.menuSmart.rule) }
+    }
+    JxMenu {
+        id: smartMenu
+        JxMenuItem { text: qsTr("➕  Agregar a la cola de Automix"); onTriggered: { library.smartFolderId = root.menuSmart.id; automix.add(library.visiblePaths()) } }
+        JxMenuItem { text: qsTr("⚙  Cambiar la regla…"); onTriggered: { smartRulePrompt.editId = root.menuSmart.id; smartRulePrompt.ask(qsTr("Regla de «") + root.menuSmart.name + "»", root.menuSmart.rule, qsTr("Guardar")) } }
+        JxMenuItem { text: qsTr("✎  Renombrar…"); onTriggered: smartRenamePrompt.ask(qsTr("Renombrar carpeta inteligente"), root.menuSmart.name, qsTr("Renombrar")) }
+        JxMenuItem { text: qsTr("🗑  Borrar"); onTriggered: library.deleteSmartFolder(root.menuSmart.id) }
+    }
+    JxMenu {
+        id: importMenu
+        Repeater {
+            model: library.importSources()
+            JxMenuItem { text: (modelData.indexOf("_Serato_") >= 0 ? "Serato:  " : modelData.toLowerCase().endsWith(".nml") ? "Traktor:  " : "Rekordbox:  ") + modelData
+                         onTriggered: library.importFrom(modelData) }
+        }
+        JxMenuItem { text: qsTr("📄  Archivo de Rekordbox (.xml) o Traktor (.nml)…"); onTriggered: importFileDialog.open() }
+        JxMenuItem { text: qsTr("📁  Carpeta _Serato_…"); onTriggered: importFolderDialog.open() }
+    }
+    FileDialog {
+        id: importFileDialog
+        title: qsTr("Colección de Rekordbox (.xml) o Traktor (collection.nml)")
+        nameFilters: [qsTr("Colecciones DJ (*.xml *.nml)"), qsTr("Todos los archivos (*)")]
+        onAccepted: library.importFrom(selectedFile.toString())
+    }
+    FolderDialog {
+        id: importFolderDialog
+        title: qsTr("Carpeta _Serato_ (en tu carpeta Música o en la raíz del disco)")
+        onAccepted: library.importFrom(selectedFolder.toString())
+    }
+
     FolderDialog {
         id: folderDialog
         title: qsTr("Elige tu carpeta de música")
@@ -176,6 +231,43 @@ Rectangle {
                 }
                 Text { visible: plList.count === 0; text: qsTr("Pulsa + o arrastra\npistas para crear listas"); color: Theme.faint; font.pixelSize: 10; x: 10 }
             }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 6
+                Text { text: qsTr("INTELIGENTES"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5; Layout.fillWidth: true }
+                JxButton { Layout.preferredWidth: 24; Layout.preferredHeight: 20; text: "+"; fontSize: 12
+                           onClicked: smartNamePrompt.newFrom(library.filter) }
+            }
+            Repeater {
+                model: library.smartFolders
+                Rectangle {
+                    id: sfRow
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 24
+                    radius: 6
+                    readonly property bool current: library.view === 5 && library.smartFolderId === modelData.id
+                    color: current ? Qt.rgba(0.96, 0.73, 0.26, 0.15) : (sfMa.containsMouse ? Theme.panel2 : "transparent")
+                    border.color: current ? Theme.gold : "transparent"
+                    Text { anchors.verticalCenter: parent.verticalCenter; x: 10; width: parent.width - 16; elide: Text.ElideRight
+                           text: "🧠  " + modelData.name; color: sfRow.current ? Theme.gold : Theme.text; font.pixelSize: 13 }
+                    MouseArea {
+                        id: sfMa; anchors.fill: parent; hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: function(m) {
+                            if (m.button === Qt.RightButton) { root.menuSmart = modelData; smartMenu.popup() }
+                            else library.smartFolderId = modelData.id
+                        }
+                    }
+                    ToolTip.visible: sfMa.containsMouse
+                    ToolTip.text: modelData.rule
+                    ToolTip.delay: 600
+                }
+            }
+            JxButton { text: library.importing ? qsTr("Importando…") : qsTr("⇪  Importar de Rekordbox / Traktor / Serato"); Layout.fillWidth: true
+                       fontSize: 10; elideText: true; accent: Theme.cyan; active: library.importing
+                       onClicked: if (!library.importing) importMenu.popup() }
+            Text { Layout.fillWidth: true; visible: library.importMessage.length > 0 && !library.importing; text: library.importMessage
+                   color: Theme.dim; font.pixelSize: 10; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
             JxButton { text: qsTr("📁  Carpeta…"); Layout.fillWidth: true; onClicked: folderDialog.open() }
             Text {
                 Layout.fillWidth: true
@@ -233,7 +325,7 @@ Rectangle {
                         selectByMouse: true
                         onTextChanged: library.filter = text
                         Keys.onEscapePressed: { text = ""; focus = false }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Buscar título, artista, álbum, género…  (ej. bpm:120-128, key:8A)"); color: Theme.faint; visible: !search.text.length && !search.activeFocus; font.pixelSize: 13 }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Buscar…  (ej. bpm:120-128 key:8A genre:house plays:0 added:30d -remix)"); color: Theme.faint; visible: !search.text.length && !search.activeFocus; font.pixelSize: 13 }
                     }
                 }
                 Text { text: library.count + qsTr(" resultados"); color: Theme.dim; font.pixelSize: 11 }

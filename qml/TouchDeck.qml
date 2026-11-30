@@ -168,12 +168,14 @@ Rectangle {
                     model: 4
                     TouchButton {
                         Layout.fillWidth: true; Layout.fillHeight: true
-                        readonly property bool isSet: root.deck.hotCues.length > index && root.deck.hotCues[index] >= 0
-                        text: (index + 1).toString(); fontSize: 14
-                        accent: ["#ff2d8c", "#3fe0ff", "#55e08a", "#f5b942"][index]
+                        readonly property int slot: root.deck.hotCuePage * 8 + index
+                        readonly property bool isSet: root.deck.hotCues.length > slot && root.deck.hotCues[slot] >= 0
+                        readonly property string cueName: root.deck.hotCueNames[slot] || ""
+                        text: isSet && cueName.length ? cueName : (slot + 1).toString(); fontSize: isSet && cueName.length > 4 ? 11 : 14
+                        accent: root.deck.hotCueColors[slot] || ["#ff2d8c", "#3fe0ff", "#55e08a", "#f5b942"][index]
                         active: isSet
-                        onClicked: root.deck.hotCue(index)
-                        onLongPressed: root.deck.clearHotCue(index)
+                        onClicked: root.deck.hotCue(slot)
+                        onLongPressed: root.deck.clearHotCue(slot)
                     }
                 }
                 TouchButton {

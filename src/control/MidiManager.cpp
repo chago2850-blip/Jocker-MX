@@ -33,6 +33,12 @@ struct MidiManager::Input {
 namespace {
 struct ActionDef { const char* id; const char* label; };
 // Acciones por deck (prefijo "A." / "B.")
+// «hotcue1..8» siguen la página de pads (1-8 o 9-16); «hotcue9..16» siempre son esos
+int hotSlot(const DeckController* d, const QString& a) {
+    const int n = a.mid(6).toInt();
+    return n <= 8 ? d->hotCuePage() * 8 + n - 1 : n - 1;
+}
+
 const ActionDef kDeckActions[] = {
     {"play", "Play / pausa"}, {"cue", "Cue"}, {"sync", "Sync"}, {"synclock", "Sync permanente (LOCK)"},
     {"keylock", "Key lock"}, {"quantize", "Cuantizar"}, {"pfl", "Audífonos (PFL)"},
@@ -42,6 +48,9 @@ const ActionDef kDeckActions[] = {
     {"eqlow", "EQ graves"}, {"filter", "Filtro"},
     {"hotcue1", "Hot cue 1"}, {"hotcue2", "Hot cue 2"}, {"hotcue3", "Hot cue 3"}, {"hotcue4", "Hot cue 4"},
     {"hotcue5", "Hot cue 5"}, {"hotcue6", "Hot cue 6"}, {"hotcue7", "Hot cue 7"}, {"hotcue8", "Hot cue 8"},
+    {"hotcue9", "Hot cue 9"}, {"hotcue10", "Hot cue 10"}, {"hotcue11", "Hot cue 11"}, {"hotcue12", "Hot cue 12"},
+    {"hotcue13", "Hot cue 13"}, {"hotcue14", "Hot cue 14"}, {"hotcue15", "Hot cue 15"}, {"hotcue16", "Hot cue 16"},
+    {"hotcuepage", "Pads: hot cues 1-8 / 9-16"}, {"saveloop", "Guardar el loop activo"},
     {"loop1", "Loop 1 beat"}, {"loop2", "Loop 2 beats"}, {"loop4", "Loop 4 beats"}, {"loop8", "Loop 8 beats"},
     {"loophalve", "Loop ÷2"}, {"loopdouble", "Loop ×2"}, {"loopexit", "Salir del loop"},
     {"jumpback", "Saltar 4 beats atrás"}, {"jumpfwd", "Saltar 4 beats adelante"},
@@ -335,7 +344,9 @@ void MidiManager::dispatch(const QString& action, int type, int value, double v,
     else if (a == "keylock") d->setKeyLock(!d->keyLock());
     else if (a == "quantize") d->setQuantize(!d->quantize());
     else if (a == "pfl") d->setPfl(!d->pfl());
-    else if (a.startsWith("hotcue")) d->hotCue(a.mid(6).toInt() - 1);
+    else if (a == "hotcuepage") d->setHotCuePage(d->hotCuePage() == 0 ? 1 : 0);
+    else if (a == "saveloop") d->saveCurrentLoop();
+    else if (a.startsWith("hotcue")) d->hotCue(hotSlot(d, a));
     else if (a.startsWith("loop") && a.mid(4).toInt() > 0) d->autoLoop(a.mid(4).toInt());
     else if (a == "loophalve") d->loopHalve();
     else if (a == "loopdouble") d->loopDouble();
@@ -494,7 +505,9 @@ int MidiManager::ledState(const QString& action) const {
     if (a == "slip") return d->slip() || d->slipping() ? 1 : 0;
     if (a == "brake" || a == "backspin") return d->spinning() ? 1 : 0;
     if (a == "padmode") return d->padMode();
-    if (a.startsWith("hotcue")) return d->hotCues().value(a.mid(6).toInt() - 1).toDouble() >= 0 ? 1 : 0;
+    if (a == "hotcuepage") return d->hotCuePage();
+    if (a == "saveloop") return d->loopActive() ? 1 : 0;
+    if (a.startsWith("hotcue")) return d->hotCues().value(hotSlot(d, a)).toDouble() >= 0 ? 1 : 0;
     if (a.startsWith("loop") && a.mid(4).toInt() > 0)
         return d->loopActive() && std::abs(d->loopBeats() - a.mid(4).toInt()) < 1e-6 ? 1 : 0;
     if (a == "loopexit") return d->loopActive() ? 1 : 0;

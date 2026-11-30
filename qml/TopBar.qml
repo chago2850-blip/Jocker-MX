@@ -23,7 +23,19 @@ Rectangle {
             Text { text: qsTr("JOCKER"); color: Theme.gold; font.pixelSize: 20; font.weight: Font.Black; font.letterSpacing: 1 }
             Text { text: qsTr("-MX"); color: Theme.magenta; font.pixelSize: 20; font.weight: Font.Black; font.letterSpacing: 1 }
         }
-        Text { text: appVersion; color: Theme.faint; font.pixelSize: 11; Layout.alignment: Qt.AlignBottom; Layout.bottomMargin: 12 }
+        Text {   // versión: clic = buscar actualizaciones y opciones
+            text: appVersion + (updates.available ? "  ⬆" : ""); color: updates.available ? Theme.green : (verMa.containsMouse ? Theme.dim : Theme.faint)
+            font.pixelSize: 11; Layout.alignment: Qt.AlignBottom; Layout.bottomMargin: 12
+            MouseArea { id: verMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: versionMenu.popup() }
+            JxMenu {
+                id: versionMenu
+                JxMenuItem { text: updates.checking ? qsTr("Buscando…") : qsTr("⬆  Buscar actualizaciones"); enabled: !updates.checking; onTriggered: updates.check() }
+                JxMenuItem { text: updates.status.length ? updates.status : qsTr("Versión ") + appVersion; enabled: false }
+                JxMenuItem { text: qsTr("🔔  Avisar de versiones nuevas: ") + (updates.enabled ? qsTr("sí") : qsTr("no")); onTriggered: updates.enabled = !updates.enabled }
+                JxMenuItem { text: qsTr("⬇  Descargar ") + updates.latestVersion; visible: updates.available; height: visible ? implicitHeight : 0; onTriggered: updates.openDownload() }
+                JxMenuItem { text: qsTr("🐞  Ver el último reporte de fallo"); visible: crashes.hasReport; height: visible ? implicitHeight : 0; onTriggered: crashes.openFolder() }
+            }
+        }
         Item { Layout.fillWidth: true }
 
         Rectangle {     // Radio local

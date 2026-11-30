@@ -318,14 +318,14 @@ void DeckController::seekSeconds(double sec) {
 
 // Busca «cancion.cdg» / «cancion.lrc» junto a «cancion.mp3» (sin importar mayúsculas en la extensión).
 void DeckController::loadKaraoke(const QString& audioPath) {
-    m_cdg = CdgPlayer();
+    m_cdg = std::make_unique<CdgPlayer>();
     m_lyrics = Lyrics();
     m_lyricsLines.clear();
     if (!audioPath.isEmpty()) {
         const QFileInfo fi(audioPath);
         const QString base = fi.dir().filePath(fi.completeBaseName());
         for (const char* ext : {".cdg", ".CDG", ".Cdg"})
-            if (QFileInfo::exists(base + ext)) { m_cdg.load(base + ext); break; }
+            if (QFileInfo::exists(base + ext)) { m_cdg->load(base + ext); break; }
         for (const char* ext : {".lrc", ".LRC", ".Lrc"})
             if (QFileInfo::exists(base + ext)) { m_lyrics.load(base + ext); break; }
         if (m_lyrics.isEmpty() && QFileInfo::exists(lyricsCachePath(audioPath))) m_lyrics.load(lyricsCachePath(audioPath));
@@ -343,8 +343,8 @@ void DeckController::loadKaraoke(const QString& audioPath) {
 
 const QImage& DeckController::cdgFrame() {
     static const QImage empty;
-    if (!m_cdg.isLoaded() || !m_track) return empty;
-    return m_cdg.frameAt(m_deck.position.load() / m_track->sampleRate);
+    if (!m_cdg->isLoaded() || !m_track) return empty;
+    return m_cdg->frameAt(m_deck.position.load() / m_track->sampleRate);
 }
 
 void DeckController::updateLyric(double s) {

@@ -518,6 +518,8 @@ if(JOCKER_BUILD_TESTS)
   target_include_directories(jx-tests SYSTEM PRIVATE third_party/eigen)
   if(MSVC)
     target_compile_definitions(jx-tests PRIVATE _USE_MATH_DEFINES NOMINMAX)
+    # main() de las pruebas es una sola función larga: en Windows la pila por defecto (1 MB) no alcanza
+    target_link_options(jx-tests PRIVATE /STACK:8388608)
   endif()
   target_link_libraries(jx-tests PRIVATE jxopus jxshine jxqr jxh264 jxfaac Qt6::Quick Qt6::Network Qt6::Core Qt6::Gui Qt6::Qml Qt6::Concurrent Qt6::Sql rubberband miniaudio rtmidi jxplatformdec)
   add_test(NAME motor COMMAND jx-tests)

@@ -201,13 +201,13 @@ public:
     QVariantList sections() const { return m_sectionsVar; }
     bool hasVideo() const { return m_video.hasVideo(); }
     DeckVideo* video() { return &m_video; }
-    bool hasCdg() const { return m_cdg.isLoaded(); }
+    bool hasCdg() const { return m_cdg->isLoaded(); }
     bool hasLyrics() const { return !m_lyrics.isEmpty(); }
     QStringList lyricsLines() const { return m_lyricsLines; }
     int lyricLine() const { return m_lyricLine; }
     double lyricProgress() const { return m_lyricProgress; }
     const QImage& cdgFrame();                     // cuadro CD+G en la posición actual
-    QRgb cdgBorderColor() const { return m_cdg.borderColor(); }
+    QRgb cdgBorderColor() const { return m_cdg->borderColor(); }
     const Lyrics& lyrics() const { return m_lyrics; }
     int sectionIndex() const { return m_sectionIndex; }
     const std::vector<Section>& sectionList() const { return m_sections; }
@@ -344,7 +344,7 @@ private:
     void loadKaraoke(const QString& audioPath);
     void updateLyric(double seconds);
     DeckVideo m_video;
-    CdgPlayer m_cdg;
+    std::unique_ptr<CdgPlayer> m_cdg = std::make_unique<CdgPlayer>();   // 64 KB: fuera de la pila (Windows reserva 1 MB)
     Lyrics m_lyrics;
     QStringList m_lyricsLines;
     int m_lyricLine = -1;

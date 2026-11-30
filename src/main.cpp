@@ -27,6 +27,7 @@
 #include "app/LightsController.h"
 #include "library/Importers.h"
 #include "control/MidiManager.h"
+#include "control/HidManager.h"
 #include "engine/AudioEngine.h"
 #include "library/LibraryDb.h"
 
@@ -70,7 +71,7 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optB({"b", "load-b"}, "Cargar archivo en el deck B", "archivo");
     QCommandLineOption optC("load-c", "Cargar archivo en el deck C (activa los 4 decks)", "archivo");
     QCommandLineOption optD("load-d", "Cargar archivo en el deck D (activa los 4 decks)", "archivo");
-    QCommandLineOption optDecks("decks", "Número de decks: 2 o 4 (se guarda)", "n");
+    QCommandLineOption optDecks("decks", "Número de decks: de 2 a 99 (se guarda)", "n");
     QCommandLineOption optPlay("play", "Reproducir los decks cargados al iniciar");
     QCommandLineOption optShot("screenshot", "Guardar captura de la ventana y salir", "png");
     QCommandLineOption optWait("wait", "Milisegundos antes de la captura", "ms", "2500");
@@ -111,21 +112,29 @@ int main(int argc, char* argv[]) {
 
     if (!jx::LibraryDb::open()) qWarning("No se pudo abrir la base de datos de la biblioteca.");
 
-    jx::AudioEngine engine(4);   // A y B siempre; C y D al activar 4 decks
+    // A-D siempre; más (hasta 99) si se pidieron: se crean al arrancar
+    if (cli.isSet(optDecks)) QSettings().setValue("mixer/decks", std::clamp(cli.value(optDecks).toInt(), 2, jx::Mixer::kMaxDecks));
+    const int nDecks = std::max(4, jx::Mixer::savedDecksSetting());
+    jx::AudioEngine engine(nDecks);
     if (!engine.start(QSettings().value("audio/device").toString(), QSettings().value("audio/period", 256).toInt())) qWarning("Sin dispositivo de audio: la interfaz funcionará en silencio.");
 
-    jx::DeckController deckA(&engine, 0), deckB(&engine, 1);
-    deckA.setPartner(&deckB);
-    deckB.setPartner(&deckA);
-    jx::DeckController deckC(&engine, 2), deckD(&engine, 3);
-    deckC.setPartner(&deckA);
-    deckD.setPartner(&deckB);
-    for (jx::DeckController* d : {&deckA, &deckB, &deckC, &deckD}) d->setPeers({&deckA, &deckB, &deckC, &deckD});
-    jx::Mixer mixer(&engine, {&deckA, &deckB, &deckC, &deckD});
+    std::vector<std::unique_ptr<jx::DeckController>> deckStore;
+    QList<jx::DeckController*> allDecks;
+    for (int i = 0; i < nDecks; ++i) {
+        deckStore.push_back(std::make_unique<jx::DeckController>(&engine, i));
+        allDecks << deckStore.back().get();
+    }
+    jx::DeckController &deckA = *allDecks[0], &deckB = *allDecks[1], &deckC = *allDecks[2], &deckD = *allDecks[3];
+    for (int i = 0; i < nDecks; ++i) {
+        allDecks[i]->setPartner(allDecks[i < 2 ? 1 - i : i % 2]);   // A↔B; los de la izquierda con A, los de la derecha con B
+        allDecks[i]->setPeers(allDecks);
+    }
+    jx::Mixer mixer(&engine, allDecks);
     jx::LibraryModel library;
     jx::SamplerController sampler(&engine);
-    jx::RecordingController recorder(&engine, {&deckA, &deckB, &deckC, &deckD});
-    jx::MidiManager midi({&deckA, &deckB, &deckC, &deckD}, &mixer, &sampler, &recorder);
+    jx::RecordingController recorder(&engine, allDecks);
+    jx::MidiManager midi(allDecks, &mixer, &sampler, &recorder);
+    jx::HidManager hid(&midi);
     jx::AutomixController automix(&deckA, &deckB, &mixer);
     midi.setAutomix(&automix);
     jx::EventScheduler scheduler(&automix, &deckA, &deckB, &mixer, &recorder);
@@ -141,11 +150,11 @@ int main(int argc, char* argv[]) {
     jx::CameraController camera;
     jx::MicController mic(&engine);
     jx::DvsController dvs(&engine, &deckA, &deckB);
-    jx::SandboxController sandbox(&engine, {&deckA, &deckB, &deckC, &deckD}, &mixer);
+    jx::SandboxController sandbox(&engine, allDecks, &mixer);
     midi.setSandbox(&sandbox);
-    jx::LinkController abletonLink(&engine, {&deckA, &deckB, &deckC, &deckD});
-    jx::LightsController lights({&deckA, &deckB, &deckC, &deckD});
-    jx::RemoteController remote({&deckA, &deckB, &deckC, &deckD}, &mixer, &automix, &sampler, &recorder);
+    jx::LinkController abletonLink(&engine, allDecks);
+    jx::LightsController lights(allDecks);
+    jx::RemoteController remote(allDecks, &mixer, &automix, &sampler, &recorder);
     jx::UpdateChecker updates(QStringLiteral(JOCKER_VERSION));
     jx::CrashLog crashes;
     stream.setCamera(&camera);
@@ -154,11 +163,7 @@ int main(int argc, char* argv[]) {
     if (cli.isSet(optStreamQuality)) { const int q = cli.value(optStreamQuality).toInt(); stream.setQuality(q >= 1080 ? 2 : q >= 720 ? 1 : 0); }
     if (cli.isSet(optQueue)) { automix.clear(); automix.add(cli.values(optQueue)); }
     if (cli.isSet(optLib)) library.setFolder(cli.value(optLib));
-    QObject::connect(&deckA, &jx::DeckController::trackLoaded, &library, &jx::LibraryModel::setAnalysis);
-    QObject::connect(&deckB, &jx::DeckController::trackLoaded, &library, &jx::LibraryModel::setAnalysis);
-    QObject::connect(&deckA, &jx::DeckController::played, &library, &jx::LibraryModel::onPlayed);
-    QObject::connect(&deckB, &jx::DeckController::played, &library, &jx::LibraryModel::onPlayed);
-    for (jx::DeckController* d : {&deckC, &deckD}) {
+    for (jx::DeckController* d : allDecks) {
         QObject::connect(d, &jx::DeckController::trackLoaded, &library, &jx::LibraryModel::setAnalysis);
         QObject::connect(d, &jx::DeckController::played, &library, &jx::LibraryModel::onPlayed);
     }
@@ -189,6 +194,7 @@ int main(int argc, char* argv[]) {
     qml.rootContext()->setContextProperty(QStringLiteral("mixer"), &mixer);
     qml.rootContext()->setContextProperty(QStringLiteral("library"), &library);
     qml.rootContext()->setContextProperty(QStringLiteral("midi"), &midi);
+    qml.rootContext()->setContextProperty(QStringLiteral("hid"), &hid);
     qml.rootContext()->setContextProperty(QStringLiteral("sampler"), &sampler);
     qml.rootContext()->setContextProperty(QStringLiteral("recorder"), &recorder);
     qml.rootContext()->setContextProperty(QStringLiteral("automix"), &automix);
@@ -235,8 +241,7 @@ int main(int argc, char* argv[]) {
     });
 #endif
 
-    if (cli.isSet(optDecks)) mixer.setDeckCount(cli.value(optDecks).toInt());
-    if (cli.isSet(optC) || cli.isSet(optD)) mixer.setDeckCount(4);
+    if ((cli.isSet(optC) || cli.isSet(optD)) && mixer.deckCount() < 4) mixer.setDeckCount(4);
     if (cli.isSet(optA)) deckA.load(cli.value(optA));
     if (cli.isSet(optC)) deckC.load(cli.value(optC));
     if (cli.isSet(optD)) deckD.load(cli.value(optD));

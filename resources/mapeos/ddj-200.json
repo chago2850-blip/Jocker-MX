@@ -366,6 +366,159 @@
    "channel": 11,
    "number": 7,
    "action": "B.hotcue8"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 63,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 63,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 12,
+   "action": "A.start",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 88,
+   "action": "A.keylock",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 12,
+   "action": "B.start",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 88,
+   "action": "B.keylock",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 0,
+   "action": "A.clearcue1",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 1,
+   "action": "A.clearcue2",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 2,
+   "action": "A.clearcue3",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 3,
+   "action": "A.clearcue4",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 4,
+   "action": "A.clearcue5",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 5,
+   "action": "A.clearcue6",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 6,
+   "action": "A.clearcue7",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 7,
+   "action": "A.clearcue8",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 0,
+   "action": "B.clearcue1",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 1,
+   "action": "B.clearcue2",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 2,
+   "action": "B.clearcue3",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 3,
+   "action": "B.clearcue4",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 4,
+   "action": "B.clearcue5",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 5,
+   "action": "B.clearcue6",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 6,
+   "action": "B.clearcue7",
+   "shift": true
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 7,
+   "action": "B.clearcue8",
+   "shift": true
   }
- ]
+ ],
+ "hasShiftButton": true
 }

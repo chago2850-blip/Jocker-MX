@@ -38,7 +38,7 @@ Español · <a href="README.en.md">English</a></p>
 <p align="center"><img src="assets/screenshots/jocker-mx-radio.png" alt="Radio local con código QR" width="68%"> <img src="assets/screenshots/jocker-mx-radio-celular.png" alt="Página de la radio en el celular" width="26%"></p>
 
 ## Lo que ya funciona en 1.0.0
-- **2 o 4 decks** (C y D en capas, con su propia forma de onda y su color) con carga de **MP3, WAV, FLAC, OGG, AAC/M4A, AIFF y MIDI/KAR** (arrastrar y soltar o botones A/B del navegador).
+- **2 a 99 decks** (C, D y los demás en capas, con su propia forma de onda y su color) con carga de **MP3, WAV, FLAC, OGG, AAC/M4A, AIFF y MIDI/KAR** (arrastrar y soltar o botones A/B del navegador).
 - **Análisis automático de BPM y beatgrid** (error típico < 3 ms en pruebas).
 - **Pitch** ±8/16/25/50/100 %, **key lock** (Rubber Band), **SYNC** (tempo + fase) y **LOCK** (sync continuo), *nudge*.
 - **CUE** estilo CDJ (con vista previa mientras se mantiene), **8 hot cues** que se guardan por pista (clic derecho = borrar), **cuantización**.
@@ -69,15 +69,16 @@ Español · <a href="README.en.md">English</a></p>
 - **Estilos de transición**: **Mezcla** (crossfade sincronizado con intercambio de graves), **Filtro** (la que sale pierde los graves con un paso alto mientras la nueva se abre), **Eco** (la que sale se repite un compás y la nueva entra de golpe en su cuerpo, con la cola del eco de fondo) y **Corte** (cambio seco en el compás exacto). **Auto** elige mezcla si los tempos encajan y eco si no.
 - **Programador de eventos**: acciones a una hora, diarias o de una sola vez: encender/apagar el Automix, reproducir una lista, mezclar ya, empezar/detener la grabación y **bajar el volumen y parar** con fundido. Se guardan entre sesiones y se pueden probar al momento.
 - **Listas de reproducción** en la biblioteca: crear, renombrar, reordenar, buscar dentro, arrastrar pistas sobre una lista, mandarlas al Automix o guardar la cola como lista.
-- **Stems con IA**: separa cada pista en **voz, batería, bajo y melodía** en segundo plano al cargarla; botones por stem, **ACAPELLA** e **INSTRUMENTAL**, todo sin cortes y compatible con key lock, scratch, loops y efectos. Usa el modelo libre Spleeter 4 stems (Deezer, MIT) con un **motor de inferencia propio en C++** (sin servicios en la nube ni runtimes externos).
+- **Stems con IA**: separa cada pista en **voz, batería, bombo, bajo y melodía** en segundo plano al cargarla; botones por stem, **ACAPELLA** e **INSTRUMENTAL**, todo sin cortes y compatible con key lock, scratch, loops y efectos. Usa el modelo libre Spleeter 4 stems (Deezer, MIT) con un **motor de inferencia propio en C++** (sin servicios en la nube ni runtimes externos).
 - **Tonalidad automática** con notación **Camelot** (y Open Key): se muestra en cada deck y en la biblioteca, en **verde** cuando combina armónicamente con lo que está sonando.
 - **Efectos por deck sincronizados al beat**: eco, reverb, flanger, phaser, crush (bitcrusher) y gate, con duración de ¼ a 8 beats y perilla de cantidad.
 - **Sampler de 8 pads** con sonidos incluidos (bocina, sirena, láser, bombo, palmas, subida, impacto, rewind — sintetizados, libres de derechos), modos ONE / LOOP / HOLD, tus propios sonidos (clic derecho o arrastrar) y teclas `Z X C V B N M ,`.
 - **Grabación** de la mezcla (botón **REC** o `Ctrl+R`) en WAV de 24 bits, con **lista de canciones** (.txt) y hoja **.cue** con los tiempos de cada pista.
 - **Analizar todo**: calcula BPM, tonalidad y duración de toda la biblioteca en segundo plano.
 - **Idiomas**: español e inglés en toda la interfaz (escritorio y táctil); sigue el idioma del sistema y se cambia al momento con **ES/EN** en la barra superior (o **Más → 🌐** en la táctil). Cada idioma es un diccionario JSON en `resources/i18n/`; ver [README en inglés](README.en.md#translating) para agregar otro.
-- **Controladores MIDI** (USB, cualquier marca): detección automática, **MIDI learn** de 65 acciones por deck y del mezclador (incluido plato con scratch), mapeo guardado en JSON. **17 plantillas** en beta que se ofrecen solas al conectar el equipo (Pioneer DDJ-400, DDJ-FLX4, DDJ-200, DDJ-SB2 y DDJ-SB3; Numark Mixtrack Platinum FX, Mixtrack Platinum, Mixtrack Pro FX, Mixtrack (Pro) 3, Party Mix y Mixstream Pro; Hercules DJControl Inpulse 300 y Starlight; Denon DJ MC4000, MC6000MK2 y MC7000; Reloop Mixage) y una para pads/teclados genéricos, **luces** de botones y pads que siguen el estado (play, cue, hot cues, loops, efectos, stems…), faders y perillas de **14 bits**, codificación del plato configurable e **importar/exportar** mapeos.
-- **Vinilos de control (DVS, modo relativo)**: tocadiscos o CDJ con discos **Serato** (1 kHz) o **Traktor** (2 kHz) en una tarjeta con dos entradas estéreo (o una para el deck A). El disco controla velocidad, sentido y scratch; al levantar la aguja la pista se queda quieta. Medidor de señal, velocidad en vivo y botón para invertir izquierda/derecha.
+- **Controladores MIDI** (USB, cualquier marca): detección automática, **MIDI learn** de 65 acciones por deck y del mezclador (incluido plato con scratch) con **capa SHIFT**, **controladores HID** que se aprenden igual, mapeo guardado en JSON. **17 plantillas** en beta que se ofrecen solas al conectar el equipo (Pioneer DDJ-400, DDJ-FLX4, DDJ-200, DDJ-SB2 y DDJ-SB3; Numark Mixtrack Platinum FX, Mixtrack Platinum, Mixtrack Pro FX, Mixtrack (Pro) 3, Party Mix y Mixstream Pro; Hercules DJControl Inpulse 300 y Starlight; Denon DJ MC4000, MC6000MK2 y MC7000; Reloop Mixage) y una para pads/teclados genéricos, **luces** de botones y pads que siguen el estado (play, cue, hot cues, loops, efectos, stems…), faders y perillas de **14 bits**, codificación del plato configurable e **importar/exportar** mapeos.
+- **Plugins de efectos CLAP** en cada deck, con sus parámetros como perillas.
+- **Vinilos de control (DVS, modo relativo y absoluto en beta con Serato CV02 y Traktor MK2)**: tocadiscos o CDJ con discos **Serato** (1 kHz) o **Traktor** (2 kHz) en una tarjeta con dos entradas estéreo (o una para el deck A). El disco controla velocidad, sentido y scratch; al levantar la aguja la pista se queda quieta. Medidor de señal, velocidad en vivo y botón para invertir izquierda/derecha.
 - **Hot cues con nombre y color (POI)**: **16 por pista** en dos páginas de pads, con nombre y color propios (clic derecho), y **loops guardados** por pista (💾) que se recuperan con un clic.
 - **Importar de Rekordbox, Traktor y Serato**: pistas, beatgrid, cue, hot cues con nombre y color, loops, veces tocadas, estrellas y listas (Rekordbox XML, Traktor `collection.nml`, Serato `_Serato_` con sus *crates*). Respeta lo que ya editaste, no duplica al repetir y reubica archivos movidos.
 - **Carpetas inteligentes y búsqueda avanzada**: búsquedas guardadas que se actualizan solas, con `genre:`, `artist:`, `year:`, `plays:`, `rating:`, `added:30d`, `played:7d`, `notplayed:3m` y `-palabra` para excluir.
@@ -120,10 +121,10 @@ tools/smoke-ui.sh build/jocker-mx   # abre cada panel en español e inglés y bu
 Opciones útiles: `jocker-mx --library ~/Música -a pista1.mp3 -b pista2.flac --play`.
 
 ## Funciones previstas
-- 🎚️ **2 a 99 decks**, mezclador completo, sync, *key lock*, hot cues, loops, *slip*, beat jump, Sandbox.
-- 🧠 **Stems en tiempo real** con IA local: voz, melodía, bajo, kick y hi-hat.
-- 🎛️ **Controladores MIDI/HID** plug-and-play, MIDI learn, JockerScript, **DVS/timecode**.
-- ✨ **120+ efectos**, sampler ilimitado, pads, ScratchSeq, plugins **CLAP/VST3/LV2/AU**.
+- 🎚️ ~~**2 a 99 decks**~~ ✅ (1.1), mezclador completo, sync, *key lock*, hot cues, loops, *slip*, beat jump, Sandbox.
+- 🧠 **Stems en tiempo real** con IA local: voz, melodía, bajo, ~~kick~~ ✅ (1.1) y hi-hat.
+- 🎛️ **Controladores MIDI/~~HID~~ ✅ (1.1)** plug-and-play, MIDI learn con ~~capa SHIFT~~ ✅ (1.1), JockerScript, **DVS/timecode** (~~absoluto~~ ✅ 1.1, beta).
+- ✨ **120+ efectos**, sampler ilimitado, pads, ScratchSeq, plugins ~~**CLAP**~~ ✅ (1.1)/**VST3/LV2/AU**.
 - 🎬 **Video y VJ** hasta 4K, transiciones, visualizaciones, videoskins, cámara y texto.
 - 🎤 **Karaoke** (CDG/MP3+G, KAR, LRC, video), cola de cantantes y karaoke automático con IA.
 - 📚 Biblioteca rápida, ~~smart folders~~ ✅, compatibilidad armónica, historial, ~~importación desde otras apps~~ ✅ (1.1).

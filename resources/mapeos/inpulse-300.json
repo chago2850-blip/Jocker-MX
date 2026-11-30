@@ -372,6 +372,151 @@
    "channel": 3,
    "number": 9,
    "action": "B.jog"
+  },
+  {
+   "type": "note",
+   "channel": 5,
+   "number": 9,
+   "action": "A.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 5,
+   "number": 10,
+   "action": "A.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 6,
+   "number": 9,
+   "action": "B.loophalve"
+  },
+  {
+   "type": "note",
+   "channel": 6,
+   "number": 10,
+   "action": "B.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 8,
+   "action": "A.clearcue1"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 9,
+   "action": "A.clearcue2"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 10,
+   "action": "A.clearcue3"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 11,
+   "action": "A.clearcue4"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 12,
+   "action": "A.clearcue5"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 13,
+   "action": "A.clearcue6"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 14,
+   "action": "A.clearcue7"
+  },
+  {
+   "type": "note",
+   "channel": 7,
+   "number": 15,
+   "action": "A.clearcue8"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 8,
+   "action": "B.clearcue1"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 9,
+   "action": "B.clearcue2"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 10,
+   "action": "B.clearcue3"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 11,
+   "action": "B.clearcue4"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 12,
+   "action": "B.clearcue5"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 13,
+   "action": "B.clearcue6"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 14,
+   "action": "B.clearcue7"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 15,
+   "action": "B.clearcue8"
+  },
+  {
+   "type": "cc",
+   "channel": 5,
+   "number": 9,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 5,
+   "number": 10,
+   "action": "A.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 6,
+   "number": 9,
+   "action": "B.jog"
+  },
+  {
+   "type": "cc",
+   "channel": 6,
+   "number": 10,
+   "action": "B.jog"
   }
- ]
+ ],
+ "hasShiftButton": false
 }

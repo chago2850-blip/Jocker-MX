@@ -18,6 +18,7 @@ Item {
         property double speed
         property bool signal
         property bool present
+        property bool locked
         signal toggleUse()
         signal toggleSwap()
         Layout.fillWidth: true
@@ -66,6 +67,10 @@ Item {
                     Rectangle { width: parent.width * Math.min(1, tt.level * 2.5); height: parent.height; radius: 4
                                 color: tt.signal ? Theme.green : Theme.gold }
                 }
+                Text { visible: dvs.absolute; text: qsTr("POSICIÓN"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
+                Text { visible: dvs.absolute; font.pixelSize: 12; font.weight: Font.Bold
+                       color: tt.locked ? Theme.green : Theme.dim
+                       text: tt.locked ? qsTr("leída del disco (la aguja manda)") : qsTr("buscando… (mientras, modo relativo)") }
                 Text { text: qsTr("VELOCIDAD"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
                 Text { color: Theme.text; font.pixelSize: 14; font.weight: Font.Bold
                        text: !tt.present ? qsTr("la tarjeta no tiene estas entradas")
@@ -113,16 +118,20 @@ Item {
                         JxButton { Layout.preferredWidth: 120; Layout.preferredHeight: 24; fontSize: 10; text: modelData
                                    active: dvs.carrier === index; accent: Theme.gold; onClicked: dvs.carrier = index }
                     }
+                    JxButton { objectName: "dvsAbsolute"; Layout.preferredWidth: 150; Layout.preferredHeight: 24; fontSize: 10; accent: Theme.green
+                               text: dvs.absolute ? qsTr("ABSOLUTO: SÍ (beta)") : qsTr("ABSOLUTO: NO"); active: dvs.absolute
+                               tip: qsTr("Lee la posición de la aguja (lado A del disco): al bajarla en otra parte, la pista salta ahí")
+                               onClicked: dvs.absolute = !dvs.absolute }
                 }
             }
         }
         Text { Layout.fillWidth: true; visible: dvs.errorText.length > 0; text: dvs.errorText; color: Theme.gold; font.pixelSize: 12; wrapMode: Text.WordWrap }
         RowLayout {
             Layout.fillWidth: true; Layout.fillHeight: true; spacing: 10
-            Turntable { deckName: "A"; accent: Theme.magenta; use: dvs.deckA; swap: dvs.swapA; level: dvs.levelA; speed: dvs.speedA; signal: dvs.signalA
+            Turntable { deckName: "A"; accent: Theme.magenta; use: dvs.deckA; swap: dvs.swapA; level: dvs.levelA; speed: dvs.speedA; signal: dvs.signalA; locked: dvs.lockedA
                         present: !dvs.on || dvs.channels >= 2
                         onToggleUse: dvs.deckA = !dvs.deckA; onToggleSwap: dvs.swapA = !dvs.swapA }
-            Turntable { deckName: "B"; accent: Theme.cyan; use: dvs.deckB; swap: dvs.swapB; level: dvs.levelB; speed: dvs.speedB; signal: dvs.signalB
+            Turntable { deckName: "B"; accent: Theme.cyan; use: dvs.deckB; swap: dvs.swapB; level: dvs.levelB; speed: dvs.speedB; signal: dvs.signalB; locked: dvs.lockedB
                         present: !dvs.on || dvs.channels >= 4
                         onToggleUse: dvs.deckB = !dvs.deckB; onToggleSwap: dvs.swapB = !dvs.swapB }
         }
@@ -130,7 +139,8 @@ Item {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.faint; font.pixelSize: 11
             text: qsTr("Modo relativo: conecta los tocadiscos (o CDJ) con discos de control Serato o Traktor a una tarjeta con dos entradas estéreo ") +
                   qsTr("(o una sola para el deck A). El disco mueve la pista: velocidad, sentido, scratch y frenar con la mano; al levantar la aguja, la pista se queda donde estaba. ") +
-                  qsTr("Usa la entrada de línea (o un previo phono) y que la señal quede en verde.")
+                  qsTr("Usa la entrada de línea (o un previo phono) y que la señal quede en verde. ") +
+                  qsTr("Modo absoluto (beta, lado A de Serato CV02 o Traktor MK2): además, la posición de la aguja es la posición de la pista.")
         }
     }
 }

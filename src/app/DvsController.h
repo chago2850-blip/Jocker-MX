@@ -39,6 +39,10 @@ class DvsController : public QObject {
     Q_PROPERTY(double speedB READ speedB NOTIFY meter)
     Q_PROPERTY(bool signalA READ signalA NOTIFY meter)
     Q_PROPERTY(bool signalB READ signalB NOTIFY meter)
+    // Modo absoluto (beta): la posición de la aguja en el disco es la posición en la pista (needle drop)
+    Q_PROPERTY(bool absolute READ absolute WRITE setAbsolute NOTIFY settingsChanged)
+    Q_PROPERTY(bool lockedA READ lockedA NOTIFY meter)      // posición leída del disco
+    Q_PROPERTY(bool lockedB READ lockedB NOTIFY meter)
 public:
     DvsController(AudioEngine* engine, DeckController* a, DeckController* b, QObject* parent = nullptr);
     ~DvsController() override;
@@ -70,6 +74,10 @@ public:
     double speedB() const { return m_speed[1]; }
     bool signalA() const { return m_signal[0]; }
     bool signalB() const { return m_signal[1]; }
+    bool absolute() const { return m_absolute; }
+    void setAbsolute(bool v);
+    bool lockedA() const { return m_locked[0]; }
+    bool lockedB() const { return m_locked[1]; }
 
     Q_INVOKABLE void refreshDevices();
     Q_INVOKABLE void toggle() { setOn(!m_on); }
@@ -99,6 +107,8 @@ private:
     bool m_use[2] = {true, true}, m_swap[2] = {false, false}, m_taken[2] = {false, false};
     double m_level[2] = {0, 0}, m_speed[2] = {0, 0};
     bool m_signal[2] = {false, false};
+    bool m_absolute = false, m_locked[2] = {false, false};
+    void applyLookup();
     QString m_error;
     QTimer m_timer;
     int m_meterDiv = 0;

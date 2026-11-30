@@ -690,6 +690,445 @@
    "channel": 11,
    "number": 51,
    "action": "sampler8"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 63,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 63,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 63,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 63,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 71,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 71,
+   "action": "B.play"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 71,
+   "action": "C.play"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 71,
+   "action": "D.play"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 72,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 72,
+   "action": "B.cue"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 72,
+   "action": "C.cue"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 72,
+   "action": "D.cue"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 92,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 92,
+   "action": "B.sync"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 92,
+   "action": "C.sync"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 92,
+   "action": "D.sync"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 103,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 103,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 103,
+   "action": "C.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 103,
+   "action": "D.jogtouch"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 5,
+   "action": "A.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 5,
+   "action": "B.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 5,
+   "action": "C.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 5,
+   "action": "D.pitch"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 64,
+   "action": "A.slip"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 64,
+   "action": "B.slip"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 64,
+   "action": "C.slip"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 64,
+   "action": "D.slip"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 72,
+   "action": "A.jumpback"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 72,
+   "action": "B.jumpback"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 72,
+   "action": "C.jumpback"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 72,
+   "action": "D.jumpback"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 68,
+   "action": "A.start"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 68,
+   "action": "B.start"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 68,
+   "action": "C.start"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 68,
+   "action": "D.start"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 76,
+   "action": "A.jumpfwd"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 76,
+   "action": "B.jumpfwd"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 76,
+   "action": "C.jumpfwd"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 76,
+   "action": "D.jumpfwd"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 8,
+   "action": "A.clearcue1"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 8,
+   "action": "B.clearcue1"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 8,
+   "action": "C.clearcue1"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 8,
+   "action": "D.clearcue1"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 9,
+   "action": "A.clearcue2"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 9,
+   "action": "B.clearcue2"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 9,
+   "action": "C.clearcue2"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 9,
+   "action": "D.clearcue2"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 10,
+   "action": "A.clearcue3"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 10,
+   "action": "B.clearcue3"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 10,
+   "action": "C.clearcue3"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 10,
+   "action": "D.clearcue3"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 11,
+   "action": "A.clearcue4"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 11,
+   "action": "B.clearcue4"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 11,
+   "action": "C.clearcue4"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 11,
+   "action": "D.clearcue4"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 12,
+   "action": "A.clearcue5"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 12,
+   "action": "B.clearcue5"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 12,
+   "action": "C.clearcue5"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 12,
+   "action": "D.clearcue5"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 5,
+   "action": "D.hotcue6"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 13,
+   "action": "A.clearcue6"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 13,
+   "action": "B.clearcue6"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 13,
+   "action": "C.clearcue6"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 13,
+   "action": "D.clearcue6"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 14,
+   "action": "A.clearcue7"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 14,
+   "action": "B.clearcue7"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 14,
+   "action": "C.clearcue7"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 14,
+   "action": "D.clearcue7"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 15,
+   "action": "A.clearcue8"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 15,
+   "action": "B.clearcue8"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 15,
+   "action": "C.clearcue8"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 15,
+   "action": "D.clearcue8"
   }
- ]
+ ],
+ "hasShiftButton": true
 }

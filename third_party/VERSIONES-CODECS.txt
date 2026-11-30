@@ -6,3 +6,7 @@ Ableton Link 4.1.1 (https://github.com/Ableton/link, etiqueta Link-4.1.1, commit
   GPL-2.0-or-later. Sólo include/ y cmake_include/ (sin pruebas ni ejemplos).
   Asio 1.38.2 independiente (https://github.com/chriskohlhoff/asio, commit 8806a6803cde7054c3049d3666d3ec36786568c5)
   en third_party/link/modules/asio-standalone. BSL-1.0. Sólo include/.
+HIDAPI 0.15.0 (https://github.com/libusb/hidapi, etiqueta hidapi-0.15.0)
+  BSD-3-Clause (LICENSE-bsd.txt). Sólo hidapi/, windows/ y mac/ (Linux usa src/control/hid_linux.cpp).
+CLAP 1.2.2 (https://github.com/free-audio/clap, etiqueta 1.2.2)
+  MIT. Sólo include/.

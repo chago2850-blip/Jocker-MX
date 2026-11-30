@@ -236,13 +236,13 @@ Rectangle {
             RowLayout {
                 spacing: 4
                 Repeater {
-                    model: [[qsTr("VOZ"), "#ff2d8c"], [qsTr("BAT"), "#f5b942"], [qsTr("BAJO"), "#3fe0ff"], [qsTr("MEL"), "#55e08a"]]
+                    model: [[qsTr("VOZ"), "#ff2d8c", 0], [qsTr("BAT"), "#f5b942", 1], [qsTr("BOM"), "#ff5a4f", 4], [qsTr("BAJO"), "#3fe0ff", 2], [qsTr("MEL"), "#55e08a", 3]]
                     TouchButton {
                         Layout.fillWidth: true; Layout.fillHeight: true
                         text: modelData[0]; fontSize: 11; accent: modelData[1]
                         enabledLook: root.deck.stemsState === 2
-                        active: root.deck.stemsState === 2 && root.deck.stemOn.length > index && root.deck.stemOn[index]
-                        onClicked: if (root.deck.stemsState === 2) root.deck.toggleStem(index)
+                        active: root.deck.stemsState === 2 && root.deck.stemOn.length > modelData[2] && root.deck.stemOn[modelData[2]]
+                        onClicked: if (root.deck.stemsState === 2) root.deck.toggleStem(modelData[2])
                                    else if (root.deck.stemsState === 0 || root.deck.stemsState === 3) root.deck.prepareStems()
                     }
                 }

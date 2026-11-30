@@ -57,12 +57,17 @@ const ActionDef kDeckActions[] = {
     {"jumpback", "Saltar 4 beats atrás"}, {"jumpfwd", "Saltar 4 beats adelante"},
     {"fx1", "Efecto: eco"}, {"fx2", "Efecto: reverb"}, {"fx3", "Efecto: flanger"}, {"fx4", "Efecto: phaser"},
     {"fx5", "Efecto: crush"}, {"fx6", "Efecto: gate"}, {"fxwet", "Cantidad del efecto"},
-    {"stem1", "Stem: voz"}, {"stem2", "Stem: batería"}, {"stem3", "Stem: bajo"}, {"stem4", "Stem: melodía"},
+    {"stem1", "Stem: voz"}, {"stem2", "Stem: batería (sin bombo)"}, {"stem3", "Stem: bajo"}, {"stem4", "Stem: melodía"},
+    {"stem5", "Stem: bombo"},
     {"acapella", "Acapella (sólo voz)"}, {"instrumental", "Instrumental (sin voz)"},
     {"reverse", "Reversa"}, {"slip", "Slip"}, {"censor", "Censura (reversa momentánea)"},
     {"brake", "Freno"}, {"backspin", "Backspin"}, {"padmode", "Pads: hot cues / slicer"},
     {"slice1", "Slicer 1"}, {"slice2", "Slicer 2"}, {"slice3", "Slicer 3"}, {"slice4", "Slicer 4"},
     {"slice5", "Slicer 5"}, {"slice6", "Slicer 6"}, {"slice7", "Slicer 7"}, {"slice8", "Slicer 8"},
+    {"start", "Volver al inicio de la pista"},
+    {"clearcue1", "Borrar hot cue 1"}, {"clearcue2", "Borrar hot cue 2"}, {"clearcue3", "Borrar hot cue 3"},
+    {"clearcue4", "Borrar hot cue 4"}, {"clearcue5", "Borrar hot cue 5"}, {"clearcue6", "Borrar hot cue 6"},
+    {"clearcue7", "Borrar hot cue 7"}, {"clearcue8", "Borrar hot cue 8"},
 };
 const ActionDef kGlobalActions[] = {
     {"xfader", "Crossfader"}, {"master", "Volumen master"}, {"cuemix", "Mezcla cue / master"},
@@ -70,9 +75,10 @@ const ActionDef kGlobalActions[] = {
     {"sampler1", "Pad de sampler 1"}, {"sampler2", "Pad de sampler 2"}, {"sampler3", "Pad de sampler 3"},
     {"sampler4", "Pad de sampler 4"}, {"sampler5", "Pad de sampler 5"}, {"sampler6", "Pad de sampler 6"},
     {"sampler7", "Pad de sampler 7"}, {"sampler8", "Pad de sampler 8"},
-    {"layerleft", "Cambiar deck izquierdo (A ↔ C)"}, {"layerright", "Cambiar deck derecho (B ↔ D)"},
+    {"layerleft", "Cambiar deck izquierdo (A → C → E…)"}, {"layerright", "Cambiar deck derecho (B → D → F…)"},
     {"automix", "Automix encendido/apagado"}, {"automixnow", "Automix: mezclar ya"}, {"automixskip", "Automix: saltar siguiente"},
     {"sandbox", "Sandbox: ensayar en audífonos"},
+    {"shift", "SHIFT (mantener para la segunda función)"},
 };
 double centered(double v) { const double x = v * 2.0 - 1.0; return std::abs(x) < 0.02 ? 0.0 : x; }
 } // namespace
@@ -181,7 +187,7 @@ void MidiManager::openOutputs(const QStringList& inputs) {
 
 QVariantList MidiManager::actions() const {
     QVariantList out;
-    for (int d = 0; d < m_decks.size(); ++d) {
+    for (int d = 0; d < m_decks.size() && d < 4; ++d) {   // los controladores tienen hasta 4 decks; A y B siguen al lado elegido
         const QString pre = QString(QChar('A' + d)) + '.';
         for (const ActionDef& a : kDeckActions)
             out << QVariantMap{{"id", pre + a.id}, {"label", QString::fromUtf8(a.label)}, {"group", "Deck " + QString(QChar('A' + d))}};
@@ -190,15 +196,21 @@ QVariantList MidiManager::actions() const {
         out << QVariantMap{{"id", QString::fromLatin1(a.id)}, {"label", QString::fromUtf8(a.label)},
                            {"group", QString::fromLatin1(a.id).startsWith("sampler") ? "Sampler"
                                     : QString::fromLatin1(a.id).startsWith("automix") ? "Automix"
-                                    : QString::fromLatin1(a.id).startsWith("layer") ? "4 decks" : "Mezclador y grabación"}};
+                                    : QString::fromLatin1(a.id).startsWith("layer") ? "4 decks"
+                                    : QString::fromLatin1(a.id) == "shift" ? "Controlador" : "Mezclador y grabación"}};
     return out;
 }
 
 QString MidiManager::describe(int key) {
     const int type = (key >> 16) & 0xFF, ch = (key >> 8) & 0xFF, num = key & 0xFF;
-    QString t = type == 0x90 ? QStringLiteral("Nota %1").arg(num)
+    const QString pre = (key & kShiftLayer) ? QStringLiteral("SHIFT + ") : QString();
+    if (type == kHidButton || type == kHidAbsolute || type == kHidRelative)
+        return pre + QStringLiteral("HID %1 · %2 %3").arg(ch + 1)
+                         .arg(type == kHidButton ? QStringLiteral("botón") : type == kHidRelative ? QStringLiteral("giro") : QStringLiteral("control"))
+                         .arg(num);
+    QString t = pre + (type == 0x90 ? QStringLiteral("Nota %1").arg(num)
               : type == 0xB0 ? QStringLiteral("CC %1").arg(num)
-              : type == 0xE0 ? QStringLiteral("Pitch bend") : QStringLiteral("0x%1").arg(type, 0, 16);
+              : type == 0xE0 ? QStringLiteral("Pitch bend") : QStringLiteral("0x%1").arg(type, 0, 16));
     return t + QStringLiteral(" · canal %1").arg(ch + 1);
 }
 
@@ -220,6 +232,11 @@ void MidiManager::setTicksPerTurn(int t) {
 }
 
 void MidiManager::learn(const QString& action) { m_learning = action; emit learningChanged(); }
+void MidiManager::setLearnShift(bool v) {
+    if (v == m_learnShift) return;
+    m_learnShift = v;
+    emit shiftChanged();
+}
 void MidiManager::cancelLearn() { m_learning.clear(); emit learningChanged(); }
 
 void MidiManager::clearBinding(const QString& action) {
@@ -252,38 +269,77 @@ void MidiManager::handle(const std::vector<unsigned char>& msg) {
     else if (type == 0xB0) pressed = d2 > 0;
     else if (type == 0xE0) number = 0;
     else return;
-    const int key = keyOf(type, ch, number);
-    m_lastMessage = describe(key) + QStringLiteral(" = %1").arg(type == 0xE0 ? ((d2 << 7) | d1) : d2);
+    m_lastMessage = describe(keyOf(type, ch, number)) + QStringLiteral(" = %1").arg(type == 0xE0 ? ((d2 << 7) | d1) : d2);
     emit activity();
+    if (type == 0xB0 && number < 32) m_msb[ch][number] = static_cast<unsigned char>(d2);
+    const double v = type == 0xE0 ? ((d2 << 7) | d1) / 16383.0 : d2 / 127.0;
+    process(type, ch, number, pressed, d2, v);
+}
 
+void MidiManager::injectHid(int kind, int device, int element, double v, int delta, bool pressed) {
+    if (device < 0 || device > 15 || element < 0 || element > 255) return;
+    int type = kind == 0 ? kHidButton : kind == 2 ? kHidRelative : kHidAbsolute;
+    // Un control absoluto que da vueltas (el plato de muchos equipos HID) se puede usar como giro relativo
+    const bool asJog = type == kHidAbsolute && delta != 0
+                       && (m_learning.endsWith(QLatin1String(".jog")) || m_map.contains(keyOf(kHidRelative, device, element))
+                           || m_map.contains(keyOf(kHidRelative, device, element) | kShiftLayer));
+    if (asJog) type = kHidRelative;
+    if (type == kHidAbsolute && m_learning.endsWith(QLatin1String(".jog"))) return;   // sin movimiento todavía
+    m_lastMessage = describe(keyOf(type, device, element))
+                    + (type == kHidButton ? (pressed ? QStringLiteral(" = 1") : QStringLiteral(" = 0"))
+                       : type == kHidRelative ? QStringLiteral(" = %1").arg(delta) : QStringLiteral(" = %1").arg(v, 0, 'f', 2));
+    emit activity();
+    if (type == kHidRelative && delta == 0) return;
+    process(type, device, element, type == kHidButton ? pressed : (type == kHidRelative ? true : v > 0.0),
+            type == kHidRelative ? delta : static_cast<int>(std::lround(v * 127.0)), v);
+}
+
+void MidiManager::process(int type, int ch, int number, bool pressed, int raw, double v) {
+    const int key = keyOf(type, ch, number);
+    const bool button = type == 0x90 || type == kHidButton;
+
+    // El botón SHIFT: mientras está pulsado, los demás controles usan su capa SHIFT (si la tienen)
+    const auto setShift = [this, key](bool down) {
+        const bool was = shift();
+        if (down) m_shiftHeld.insert(key); else m_shiftHeld.remove(key);
+        if (was != shift()) emit shiftChanged();
+    };
+    const bool isShiftButton = m_map.value(key) == QLatin1String("shift");
     if (!m_learning.isEmpty()) {
-        if (type == 0x90 && !pressed) return;                 // aprender con la pulsación, no al soltar
+        if (isShiftButton && m_learning != QLatin1String("shift")) { setShift(pressed); return; }   // aprender con SHIFT
+        if (button && !pressed) return;                       // aprender con la pulsación, no al soltar
+        const int layer = m_learning != QLatin1String("shift") && (m_learnShift || shift()) ? kShiftLayer : 0;
         for (auto it = m_map.begin(); it != m_map.end();)
-            it = (it.value() == m_learning) ? m_map.erase(it) : std::next(it);
-        m_map.insert(key, m_learning);
+            it = (it.value() == m_learning && (it.key() & kShiftLayer) == layer) ? m_map.erase(it) : std::next(it);
+        m_map.insert(key | layer, m_learning);
         m_learning.clear();
         saveMapping();
         emit bindingsChanged();
         emit learningChanged();
         return;
     }
-    if (type == 0xB0 && number < 32) m_msb[ch][number] = static_cast<unsigned char>(d2);
-    auto it = m_map.find(key);
+    if (isShiftButton) { setShift(pressed); return; }
+    // Capa activa: con SHIFT pulsado se usa la función SHIFT si existe; si no, la normal.
+    const auto layered = [this](int k) { return shift() && m_map.contains(k | kShiftLayer) ? (k | kShiftLayer) : k; };
+    int k = layered(key);
+    if (button) {   // un botón se suelta en la misma acción en la que se pulsó, aunque SHIFT ya se haya soltado
+        if (pressed) m_pressedVia.insert(key, k);
+        else k = m_pressedVia.contains(key) ? m_pressedVia.take(key) : k;
+    }
+    auto it = m_map.find(k);
     if (it == m_map.end()) {
         // CC de 14 bits: el LSB (32-63) afina el control asignado al MSB (0-31)
         if (type == 0xB0 && number >= 32 && number < 64) {
-            const auto msb = m_map.find(keyOf(0xB0, ch, number - 32));
+            const auto msb = m_map.find(layered(keyOf(0xB0, ch, number - 32)));
             if (msb != m_map.end() && !msb.value().endsWith(".jog"))
-                dispatch(msb.value(), type, m_msb[ch][number - 32], ((m_msb[ch][number - 32] << 7) | d2) / 16383.0, pressed);
+                dispatch(msb.value(), type, m_msb[ch][number - 32], ((m_msb[ch][number - 32] << 7) | raw) / 16383.0, pressed);
         }
         return;
     }
-    const double v = type == 0xE0 ? ((d2 << 7) | d1) / 16383.0 : d2 / 127.0;
-    dispatch(it.value(), type, d2, v, pressed);
+    dispatch(it.value(), type, raw, v, pressed);
 }
 
 void MidiManager::dispatch(const QString& action, int type, int value, double v, bool pressed) {
-    Q_UNUSED(type);
     const int dot = action.indexOf('.');
     if (dot < 0) {
         if (action == "xfader") m_mixer->setCrossfader(centered(v));
@@ -293,8 +349,8 @@ void MidiManager::dispatch(const QString& action, int type, int value, double v,
         else if (action == "samplervol" && m_sampler) m_sampler->setVolume(v);
         else if (action == "rec" && m_recorder && pressed) m_recorder->toggle();
         else if (action == "automix" && m_automix && pressed) m_automix->toggle();
-        else if (action == "layerleft" && pressed) m_mixer->setLayerC(!m_mixer->layerC());
-        else if (action == "layerright" && pressed) m_mixer->setLayerD(!m_mixer->layerD());
+        else if (action == "layerleft" && pressed) m_mixer->stepDeck(0, 1);
+        else if (action == "layerright" && pressed) m_mixer->stepDeck(1, 1);
         else if (action == "automixnow" && m_automix && pressed) m_automix->mixNow();
         else if (action == "automixskip" && m_automix && pressed) m_automix->skipNext();
         else if (action == "sandbox" && m_sandbox && pressed) m_sandbox->toggle();
@@ -313,6 +369,7 @@ void MidiManager::dispatch(const QString& action, int type, int value, double v,
     if (a == "jog") {
         int delta = value < 64 ? value : value - 128;               // complemento a dos
         if (m_jogEncoding == 2 || (m_jogEncoding == 0 && value >= 57 && value <= 71)) delta = value - 64;   // centrada en 64
+        if (type == kHidRelative) delta = value;                     // HID: el giro ya viene con signo
         m_jog[di].accum += delta;
         return;
     }
@@ -365,6 +422,8 @@ void MidiManager::dispatch(const QString& action, int type, int value, double v,
     else if (a == "brake") d->brake();
     else if (a == "backspin") d->backspin();
     else if (a == "padmode") d->setPadMode(d->padMode() == 0 ? 1 : 0);
+    else if (a == "start") d->seekFraction(0.0);
+    else if (a.startsWith("clearcue")) d->clearHotCue(hotSlot(d, "hotcue" + a.mid(8)));
 }
 
 void MidiManager::jogTick() {
@@ -488,8 +547,9 @@ int MidiManager::ledState(const QString& action) const {
         if (action == "rec") return m_recorder && m_recorder->recording() ? 1 : 0;
         if (action == "automix") return m_automix && m_automix->enabled() ? 1 : 0;
         if (action == "sandbox") return m_sandbox && m_sandbox->active() ? 1 : 0;
-        if (action == "layerleft") return m_mixer && m_mixer->layerC() ? 1 : 0;
-        if (action == "layerright") return m_mixer && m_mixer->layerD() ? 1 : 0;
+        if (action == "shift") return shift() ? 1 : 0;
+        if (action == "layerleft") return m_mixer && m_mixer->leftDeck() != 0 ? 1 : 0;
+        if (action == "layerright") return m_mixer && m_mixer->rightDeck() != 1 ? 1 : 0;
         return -1;
     }
     int di = action.at(0).unicode() - 'A';
@@ -525,14 +585,18 @@ void MidiManager::updateLeds() {
     for (auto it = m_map.begin(); it != m_map.end(); ++it) {
         const int type = (it.key() >> 16) & 0xFF;
         if (type != 0x90) continue;   // las luces van en los botones (notas)
-        const int prev = m_ledSent.value(it.key(), -1);
+        // Cada botón muestra la luz de la capa que está activa
+        const bool shifted = it.key() & kShiftLayer;
+        const int phys = it.key() & ~kShiftLayer;
+        if (shifted != shift() && (shifted || m_map.contains(phys | kShiftLayer))) continue;
+        const int prev = m_ledSent.value(phys, -1);
         int st = m_led ? ledState(it.value()) : (prev == -2 ? 0 : -1);
         if (st < 0) continue;
         const int val = st ? 127 : 0;
         if (prev == val) continue;
-        m_ledSent.insert(it.key(), val);
-        const std::vector<unsigned char> msg{static_cast<unsigned char>(0x90 | ((it.key() >> 8) & 0x0F)),
-                                             static_cast<unsigned char>(it.key() & 0x7F), static_cast<unsigned char>(val)};
+        m_ledSent.insert(phys, val);
+        const std::vector<unsigned char> msg{static_cast<unsigned char>(0x90 | ((phys >> 8) & 0x0F)),
+                                             static_cast<unsigned char>(phys & 0x7F), static_cast<unsigned char>(val)};
         if (m_ledSink) m_ledSink(msg);
         for (auto& o : m_outputs) { try { o->sendMessage(&msg); } catch (...) {} }
     }
@@ -546,9 +610,11 @@ bool MidiManager::loadMapping(const QString& file) {
     for (const QJsonValue& v : root.value("bindings").toArray()) {
         const QJsonObject o = v.toObject();
         const QString t = o.value("type").toString();
-        const int type = t == "note" ? 0x90 : t == "cc" ? 0xB0 : t == "pitchbend" ? 0xE0 : 0;
+        const int type = t == "note" ? 0x90 : t == "cc" ? 0xB0 : t == "pitchbend" ? 0xE0
+                       : t == "hidbutton" ? kHidButton : t == "hidabs" ? kHidAbsolute : t == "hidrel" ? kHidRelative : 0;
         if (!type) continue;
-        m_map.insert(keyOf(type, o.value("channel").toInt() - 1, o.value("number").toInt()), o.value("action").toString());
+        m_map.insert(keyOf(type, o.value("channel").toInt() - 1, o.value("number").toInt()) | (o.value("shift").toBool() ? kShiftLayer : 0),
+                     o.value("action").toString());
     }
     m_ticksPerTurn = root.value("ticksPerTurn").toInt(400);
     const QString enc = root.value("jogEncoding").toString();
@@ -556,6 +622,8 @@ bool MidiManager::loadMapping(const QString& file) {
     m_led = root.value("ledFeedback").toBool(true);
     m_mappingName = root.value("name").toString();
     m_ledSent.clear();
+    m_pressedVia.clear();
+    if (!m_shiftHeld.isEmpty()) { m_shiftHeld.clear(); emit shiftChanged(); }
     emit bindingsChanged();
     emit settingsChanged();
     return true;
@@ -565,10 +633,13 @@ bool MidiManager::saveMapping(const QString& file) const {
     QJsonArray arr;
     for (auto it = m_map.begin(); it != m_map.end(); ++it) {
         const int type = (it.key() >> 16) & 0xFF;
-        arr.append(QJsonObject{{"type", type == 0x90 ? "note" : type == 0xB0 ? "cc" : "pitchbend"},
-                               {"channel", ((it.key() >> 8) & 0xFF) + 1},
-                               {"number", it.key() & 0xFF},
-                               {"action", it.value()}});
+        QJsonObject o{{"type", type == 0x90 ? "note" : type == 0xB0 ? "cc" : type == 0xE0 ? "pitchbend"
+                               : type == kHidButton ? "hidbutton" : type == kHidAbsolute ? "hidabs" : "hidrel"},
+                      {"channel", ((it.key() >> 8) & 0xFF) + 1},
+                      {"number", it.key() & 0xFF},
+                      {"action", it.value()}};
+        if (it.key() & kShiftLayer) o.insert("shift", true);
+        arr.append(o);
     }
     QJsonObject root{{"format", "jocker-mx-midi"}, {"version", 1}, {"ticksPerTurn", m_ticksPerTurn}, {"bindings", arr},
                      {"jogEncoding", m_jogEncoding == 1 ? "twos" : m_jogEncoding == 2 ? "centered64" : "auto"},

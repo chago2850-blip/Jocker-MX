@@ -3,6 +3,7 @@
 #pragma once
 
 #include <QHash>
+#include <QSet>
 #include <QObject>
 #include <QStringList>
 #include <QTimer>
@@ -39,6 +40,9 @@ class MidiManager : public QObject {
     Q_PROPERTY(QString mappingName READ mappingName NOTIFY bindingsChanged)
     Q_PROPERTY(QString suggestedPreset READ suggestedPreset NOTIFY devicesChanged)              // plantilla para el equipo conectado
     Q_PROPERTY(int outputs READ outputs NOTIFY devicesChanged)
+    // Capa SHIFT: mientras se mantiene el botón asignado a «shift», los controles usan su segunda función
+    Q_PROPERTY(bool shift READ shift NOTIFY shiftChanged)
+    Q_PROPERTY(bool learnShift READ learnShift WRITE setLearnShift NOTIFY shiftChanged)   // aprender en la capa SHIFT
 
 public:
     MidiManager(QList<DeckController*> decks, Mixer* mixer, SamplerController* sampler = nullptr,
@@ -63,6 +67,10 @@ public:
     QString mappingName() const { return m_mappingName; }
     QString suggestedPreset() const;
     int outputs() const { return int(m_outputs.size()); }
+    bool shift() const { return !m_shiftHeld.isEmpty(); }
+    bool learnShift() const { return m_learnShift; }
+    void setLearnShift(bool v);
+    static constexpr int kShiftLayer = 1 << 24;    // bit de la clave para la capa SHIFT
 
     Q_INVOKABLE void learn(const QString& action);     // el próximo mensaje se asigna a la acción
     Q_INVOKABLE void cancelLearn();
@@ -71,6 +79,11 @@ public:
     Q_INVOKABLE void refreshDevices();
     // Inyecta un mensaje como si viniera de un dispositivo (pruebas, controladores virtuales).
     Q_INVOKABLE void injectMessage(int status, int data1, int data2);
+    // Controles HID (los traduce HidManager): kind 0 botón, 1 absoluto (v 0..1), 2 relativo (delta con signo).
+    // device = ranura del equipo (0-15), element = número de control dentro del equipo (0-255).
+    void injectHid(int kind, int device, int element, double v, int delta, bool pressed);
+    // Tipos de clave propios para HID (no chocan con los mensajes MIDI que se procesan)
+    static constexpr int kHidButton = 0xA0, kHidAbsolute = 0xD0, kHidRelative = 0xC0;
 
     Q_INVOKABLE bool loadPreset(const QString& id);              // reemplaza el mapeo por una plantilla
     Q_INVOKABLE bool importMapping(const QString& fileOrUrl);    // un .json de Jocker-MX (compartido por otro DJ)
@@ -89,11 +102,13 @@ signals:
     void learningChanged();
     void activity();
     void settingsChanged();
+    void shiftChanged();
 
 private:
     struct Input;   // contiene rt::midi::RtMidiIn
     static int keyOf(int type, int channel, int number) { return (type << 16) | (channel << 8) | number; }
     void handle(const std::vector<unsigned char>& msg);
+    void process(int type, int ch, int number, bool pressed, int raw, double v);
     void dispatch(const QString& action, int type, int value, double v, bool pressed);
     void openOutputs(const QStringList& inputs);
     void jogTick();
@@ -109,6 +124,9 @@ private:
     QStringList m_deviceNames;
     QHash<int, QString> m_map;            // clave del mensaje → acción
     QString m_learning;
+    QSet<int> m_shiftHeld;                 // botones SHIFT que están pulsados
+    bool m_learnShift = false;
+    QHash<int, int> m_pressedVia;          // botón pulsado → clave que se usó (la suelta va a la misma acción)
     QString m_lastMessage;
     int m_ticksPerTurn = 400;
     QTimer m_pollTimer, m_jogTimer, m_ledTimer;

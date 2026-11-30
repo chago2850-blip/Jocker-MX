@@ -15,9 +15,9 @@ ApplicationWindow {
     title: qsTr("Jocker-MX")
     color: Theme.bg
 
-    // Atajos de teclado (estilo de los programas DJ más usados). Con 4 decks actúan sobre la capa visible.
-    readonly property var leftDeck: mixer.layerC ? deckC : deckA
-    readonly property var rightDeck: mixer.layerD ? deckD : deckB
+    // Atajos de teclado (estilo de los programas DJ más usados). Con más de 2 decks actúan sobre los visibles.
+    readonly property var leftDeck: mixer.decks[mixer.leftDeck]
+    readonly property var rightDeck: mixer.decks[mixer.rightDeck]
     Shortcut { sequence: "Q"; onActivated: win.leftDeck.playPause() }
     Shortcut { sequence: "P"; onActivated: win.rightDeck.playPause() }
     Shortcut { sequence: "W"; onActivated: win.leftDeck.sync() }
@@ -52,8 +52,8 @@ ApplicationWindow {
     Shortcut { sequence: "Shift+P"; onActivated: win.rightDeck.instrumental() }
     Shortcut { sequence: "Left"; onActivated: mixer.crossfader = Math.max(-1, mixer.crossfader - 0.1) }
     Shortcut { sequence: "Right"; onActivated: mixer.crossfader = Math.min(1, mixer.crossfader + 0.1) }
-    Shortcut { sequence: "Shift+Left"; onActivated: mixer.layerC = !mixer.layerC }
-    Shortcut { sequence: "Shift+Right"; onActivated: mixer.layerD = !mixer.layerD }
+    Shortcut { sequence: "Shift+Left"; onActivated: mixer.stepDeck(0, 1) }
+    Shortcut { sequence: "Shift+Right"; onActivated: mixer.stepDeck(1, 1) }
     Shortcut { sequence: "E"; onActivated: win.leftDeck.reverse = !win.leftDeck.reverse }
     Shortcut { sequence: "I"; onActivated: win.rightDeck.reverse = !win.rightDeck.reverse }
     Shortcut { sequence: "S"; onActivated: win.leftDeck.slip = !win.leftDeck.slip }

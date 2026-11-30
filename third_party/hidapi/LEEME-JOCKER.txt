@@ -1,0 +1,3 @@
+HIDAPI 0.15.0 (https://github.com/libusb/hidapi), elegida bajo la licencia BSD (LICENSE-bsd.txt).
+Sólo se incluyen los backends de Windows (windows/) y macOS (mac/). En Linux Jocker-MX usa su propia
+implementación de la misma API sobre /dev/hidraw y sysfs (src/control/hid_linux.cpp), sin libudev.

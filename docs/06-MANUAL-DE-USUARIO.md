@@ -49,11 +49,11 @@ Al cargar una pista con BPM, Jocker-MX reconoce sus partes por compases y las di
 ### Tonalidad y mezcla armónica
 Junto al BPM aparece la **tonalidad** en notación Camelot (por ejemplo **8A** = La menor). Si una pista ya trae la tonalidad en sus etiquetas («Am», «F#m», «1m», «8A»…), se usa esa; si no, Jocker-MX la detecta al analizarla. El recuadro se pone **verde** cuando combina con la pista del otro deck: misma clave, ±1 en la rueda (8A ↔ 7A/9A) o su relativa (8A ↔ 8B). En la biblioteca, la columna TONO se pone en verde para las pistas que combinan con lo que está sonando.
 
-### Stems: voz, batería, bajo y melodía (IA)
-Al cargar una pista, Jocker-MX la **separa en segundo plano** en cuatro partes con inteligencia artificial que corre en tu equipo (sin Internet). En la fila **STEMS** verás «Separando stems con IA… %» y, al terminar, se activan los botones:
+### Stems: voz, batería, bombo, bajo y melodía (IA)
+Al cargar una pista, Jocker-MX la **separa en segundo plano** en cinco partes con inteligencia artificial que corre en tu equipo (sin Internet). En la fila **STEMS** verás «Separando stems con IA… %» y, al terminar, se activan los botones:
 | Botón | Qué hace |
 |---|---|
-| **VOZ / BATERÍA / BAJO / MELODÍA** | Encienden o apagan esa parte de la canción (el cambio es suave, sin chasquidos) |
+| **VOZ / BATERÍA / BOMBO / BAJO / MELODÍA** | Encienden o apagan esa parte de la canción (el cambio es suave, sin chasquidos). **BOMBO** es el golpe grave de la batería, separado del resto (platillos, tarola): quítalo para mezclar dos bombos sin que choquen |
 | **ACAPELLA** | Deja sólo la voz (otro clic regresa todo) |
 | **INSTRUMENTAL** | Quita la voz (otro clic regresa todo) |
 Ideas: mezcla la voz de una canción sobre el instrumental de otra (mashup), quita la batería para una transición limpia o deja sólo el bajo y la batería para un *breakdown*.
@@ -84,7 +84,8 @@ Clic en un efecto lo enciende (otro clic lo apaga). El botón numérico cambia l
 - **⚙ XFADER** abre los ajustes del mezclador:
   - **Curva del crossfader**: *Suave* (los dos al 100 % en el centro), *Mezcla larga* (potencia constante, para transiciones lentas) o *Corte (scratch)* (el otro lado entra completo apenas mueves el crossfader).
   - **Lado de cada deck**: manda cada deck a la izquierda, a la derecha o **fuera** del crossfader (sólo con su fader).
-  - **4 decks: sí/no**. Con 4 decks, el lado izquierdo controla **A o C** y el derecho **B o D**. Cambia de capa con un clic en la letra del deck (la pastilla pequeña muestra el otro deck, con un punto verde si está sonando), con un clic en la letra del canal del mezclador (A·c / a·C), con `Shift+←` / `Shift+→` o con un botón de capa del controlador (acciones *Cambiar deck izquierdo/derecho* en la sección «4 decks» del MIDI). Los 4 decks se ven arriba en la forma de onda. **SYNC** se sincroniza con el deck que esté sonando más fuerte.
+  - **Número de decks**: 2, 4, 6, 8 o, con **−** / **+**, hasta **99**. Los decks impares (A, C, 5, 7…) van del lado izquierdo y los pares (B, D, 6, 8…) del derecho. Pasar de 4 a más decks pide reiniciar la app (te lo avisa); `--decks 12` los abre directamente. Con más de 4, cambia el deck de cada lado con la **lista desplegable** sobre el deck y sobre el canal del mezclador, con `Shift+←` / `Shift+→` (recorren los decks de ese lado) o con los botones de capa del controlador. El menú de la biblioteca tiene **Cargar en otro deck**.
+  - Con 4 decks, el lado izquierdo controla **A o C** y el derecho **B o D**. Cambia de capa con un clic en la letra del deck (la pastilla pequeña muestra el otro deck, con un punto verde si está sonando), con un clic en la letra del canal del mezclador (A·c / a·C), con `Shift+←` / `Shift+→` o con un botón de capa del controlador (acciones *Cambiar deck izquierdo/derecho* en la sección «4 decks» del MIDI). Los 4 decks se ven arriba en la forma de onda. **SYNC** se sincroniza con el deck que esté sonando más fuerte.
   - **Mezcladora externa** (con tarjetas de 4 salidas o más): cada deck sale por su propio par de salidas (A por 1-2, B por 3-4, C por 5-6, D por 7-8) con su gain, EQ, filtro y efectos; el fader, el crossfader y los audífonos los pone tu mezcladora física.
 - **Audífonos**: funcionan con tarjetas de **4 salidas** (salidas 3-4) o con **SPLIT** activo en tarjetas estéreo (izquierda = audífonos, derecha = master en mono, con un cable divisor).
 
@@ -363,11 +364,13 @@ Para tener el video de tu presentación (lo mismo que ve el público: karaoke, v
 2. Pulsa **MIDI** para abrir los ajustes. Junto a cada acción pulsa **Aprender** y mueve el control de tu equipo: queda asignado.
 3. Para el **plato**: asigna «Plato (jog)» girándolo y «Toque del plato» tocando su superficie. Con el plato tocado hace *scratch*; girando el aro, empuja o frena. Si el scratch va muy rápido o lento, ajusta **Pasos por vuelta**.
 4. El mapeo se guarda automáticamente (`mapeo-midi.json`) y se recuerda al volver a abrir la app.
-- **Plantillas**: al conectar uno de estos controladores la app ofrece cargar su plantilla: Pioneer DDJ-400, DDJ-FLX4, DDJ-200, DDJ-SB2 y DDJ-SB3; Numark Mixtrack Platinum FX, Mixtrack Platinum, Mixtrack Pro FX, Mixtrack (Pro) 3, Party Mix y Mixstream Pro; Hercules DJControl Inpulse 300 y Starlight; Denon DJ MC4000, MC6000MK2 y MC7000; Reloop Mixage. Todas están en **beta**: se hicieron a partir de los mapeos públicos de Mixxx y no se han probado con cada equipo; traen lo principal (play, cue, sync, plato, faders, EQ, filtro, hot cues, loops) pero no las funciones con **SHIFT**. Si algo no responde, corrígelo con **Aprender** y exporta tu mapeo para compartirlo. Con los pads en modo **SLICER**, los botones de hot cue del controlador tocan los tramos del slicer. También hay una para **teclados y pads genéricos** (notas 36-43 = pads del sampler, 44-51 = hot cues A y B).
+- **Plantillas**: al conectar uno de estos controladores la app ofrece cargar su plantilla: Pioneer DDJ-400, DDJ-FLX4, DDJ-200, DDJ-SB2 y DDJ-SB3; Numark Mixtrack Platinum FX, Mixtrack Platinum, Mixtrack Pro FX, Mixtrack (Pro) 3, Party Mix y Mixstream Pro; Hercules DJControl Inpulse 300 y Starlight; Denon DJ MC4000, MC6000MK2 y MC7000; Reloop Mixage. Todas están en **beta**: se hicieron a partir de los mapeos públicos de Mixxx y no se han probado con cada equipo; traen lo principal (play, cue, sync, plato, faders, EQ, filtro, hot cues, loops) y una **capa SHIFT** (con SHIFT: cue → volver al inicio, sync → key lock, hot cue → borrarlo, loop ½/×2 → saltar atrás/adelante). Si algo no responde, corrígelo con **Aprender** y exporta tu mapeo para compartirlo. Con los pads en modo **SLICER**, los botones de hot cue del controlador tocan los tramos del slicer. También hay una para **teclados y pads genéricos** (notas 36-43 = pads del sampler, 44-51 = hot cues A y B).
 - **Importar… / Exportar…**: guarda tu mapeo en un archivo `.json` para respaldarlo o compartirlo con otros DJ, y carga el de alguien más.
 - **Plato**: si el plato gira al revés o a saltos, prueba **Complemento a dos** o **Centrado en 64** (según la marca); **Automático** sirve para la mayoría.
 - **Luces del controlador**: los botones y pads asignados se encienden según el estado (play, cue, sync, key lock, PFL, hot cues guardados, loops, efectos, stems, Automix, grabación).
 - Los faders y perillas de **14 bits** (más finos) se reconocen solos: basta con aprender el control una vez.
+- **Capa SHIFT**: aprende la acción *SHIFT* (sección «Controlador») en el botón SHIFT de tu equipo. Mientras lo mantienes pulsado, cada botón hace su segunda función. Para aprender una función de la capa, enciende **CAPA SHIFT** junto a la ayuda (o mantén SHIFT al pulsar **Aprender**): la asignación aparece como «SHIFT + …». Si un botón no tiene nada en la capa SHIFT, hace lo mismo que sin SHIFT.
+- **Controladores HID** (los que no son MIDI, como algunos Traktor, Rane o Hercules): en **EQUIPOS HID** aparecen los conectados; enciende **USAR** y aprende sus botones, perillas y platos igual que los MIDI (aparecen como «HID 1 · botón 12»). Los platos se reconocen al aprender *Plato (jog)*. En Linux puede hacer falta una regla `udev` que dé permiso de lectura a `/dev/hidraw*`. No está disponible en Android.
 
 ### Vinilos de control (DVS)
 Usa tus tocadiscos o CDJ con discos de control para mover las pistas de Jocker-MX.
@@ -377,6 +380,7 @@ Usa tus tocadiscos o CDJ con discos de control para mover las pistas de Jocker-M
 4. Pulsa **ENCENDER DVS**, carga una canción en el deck y pon la aguja: la barra de **señal** se pone verde y el disco de la pantalla gira con el tuyo.
 - El disco manda: a 33⅓ la pista va a su velocidad normal, el pitch del tocadiscos la acelera o la frena, hacia atrás retrocede y con la mano haces scratch.
 - Al **levantar la aguja**, la pista se queda donde estaba; al volver a ponerla, sigue desde ahí (modo relativo).
+- **Modo ABSOLUTO** (beta): la posición del disco manda. Si pones la aguja al minuto 3 del vinilo, la pista salta al minuto 3. Funciona con los discos **Serato CV02 (lado A)** y **Traktor MK2 (lado A)**. Enciende **ABSOLUTO** en la pestaña DVS; en **POSICIÓN** verás «leída del disco» cuando la aguja manda. Si la señal es mala, sigue en modo relativo hasta volver a leerla. Aún no se ha probado con vinilos reales: si la posición se ve mal, apágalo.
 - Si la pista va al revés, pulsa **Invertir izquierda/derecha** (los cables están cruzados).
 - **Controla el deck**: desactívalo para usar ese deck con el ratón o el controlador mientras el otro va con vinilo. Un tocadiscos sin disco no toma el control de su deck.
 - Desde la línea de comandos, `--dvs` lo enciende al abrir y `--panel dvs` abre esta pestaña.
@@ -404,7 +408,7 @@ Pulsa **F1** (o `?`) para ver esta lista dentro de la app. Con 4 decks, los ataj
 | `Shift+Q` / `Shift+O` | Acapella (sólo voz) |
 | `Shift+W` / `Shift+P` | Instrumental (sin voz) |
 | `←` / `→` | Mover el crossfader |
-| `Shift+←` / `Shift+→` | Con 4 decks: cambiar el lado izquierdo (A ↔ C) / derecho (B ↔ D) |
+| `Shift+←` / `Shift+→` | Con 4 o más decks: pasar al siguiente deck del lado izquierdo (A → C → 5…) / derecho (B → D → 6…) |
 | `Z X C V B N M ,` | Pads 1-8 del sampler |
 | `Ctrl+R` | Iniciar / detener la grabación |
 | `Ctrl+M` | Encender / apagar el Automix |
@@ -436,4 +440,4 @@ El cambio es inmediato y se recuerda. Algunos datos que ya estaban en pantalla (
 - Si la app se cierra por un error, guarda un **reporte** en tu equipo (carpeta de datos → `fallos/`) con la pila de llamadas y los últimos mensajes. Al abrir de nuevo te lo muestra para **copiarlo** o **reportarlo en GitHub**; nada se envía sin que tú lo hagas. El registro de cada sesión queda en `registro/jocker-mx.log`.
 
 ## 10. Después de la 1.0
-Probar las plantillas beta con cada controlador real y agregar más (capas SHIFT, controladores HID como Traktor y Rane), DVS en modo absoluto, más decks, plugins de efectos (CLAP/LV2/VST3), guardar stems en disco y transcripción automática de letras. Ver el [plan de trabajo](04-PLAN-DE-TRABAJO.md).
+Probar con equipos reales las plantillas beta (y su capa SHIFT), los controladores HID y el DVS absoluto; plantillas listas para equipos HID; plugins LV2 y VST3 y ventanas propias de los plugins; guardar stems en disco y transcripción automática de letras. Ver el [plan de trabajo](04-PLAN-DE-TRABAJO.md).

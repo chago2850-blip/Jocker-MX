@@ -378,6 +378,199 @@
    "channel": 11,
    "number": 51,
    "action": "sampler4"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 63,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 63,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 63,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 63,
+   "action": "shift"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 71,
+   "action": "A.play"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 71,
+   "action": "B.play"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 71,
+   "action": "C.play"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 71,
+   "action": "D.play"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 72,
+   "action": "A.cue"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 72,
+   "action": "B.cue"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 72,
+   "action": "C.cue"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 72,
+   "action": "D.cue"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 92,
+   "action": "A.sync"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 92,
+   "action": "B.sync"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 92,
+   "action": "C.sync"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 92,
+   "action": "D.sync"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 103,
+   "action": "A.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 103,
+   "action": "B.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 103,
+   "action": "C.jogtouch"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 103,
+   "action": "D.jogtouch"
+  },
+  {
+   "type": "cc",
+   "channel": 1,
+   "number": 5,
+   "action": "A.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 2,
+   "number": 5,
+   "action": "B.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 3,
+   "number": 5,
+   "action": "C.pitch"
+  },
+  {
+   "type": "cc",
+   "channel": 4,
+   "number": 5,
+   "action": "D.pitch"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 78,
+   "action": "A.slip"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 78,
+   "action": "B.slip"
+  },
+  {
+   "type": "note",
+   "channel": 3,
+   "number": 78,
+   "action": "C.slip"
+  },
+  {
+   "type": "note",
+   "channel": 4,
+   "number": 78,
+   "action": "D.slip"
+  },
+  {
+   "type": "note",
+   "channel": 8,
+   "number": 43,
+   "action": "A.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 9,
+   "number": 43,
+   "action": "B.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 10,
+   "number": 43,
+   "action": "C.loopdouble"
+  },
+  {
+   "type": "note",
+   "channel": 11,
+   "number": 43,
+   "action": "D.loopdouble"
   }
- ]
+ ],
+ "hasShiftButton": true
 }

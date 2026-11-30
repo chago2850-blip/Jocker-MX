@@ -15,6 +15,11 @@
 #include <srt.h>
 #endif
 #include "app/Mixer.h"
+#include "stems/StemSeparator.h"
+#include "engine/ClapPlugin.h"
+#include "engine/Timecode.h"
+#include "control/HidManager.h"
+#include "engine/Biquad.h"
 #include "app/AutomixController.h"
 #include "app/EventScheduler.h"
 #include "app/KaraokeController.h"
@@ -902,6 +907,73 @@ int main(int argc, char** argv) {
 
     std::printf("\n[14] Stems (IA)\n");
     {
+        // Bombo separado de la batería por DSP (no necesita el modelo): una «batería» de bombo + hi-hat
+        writeStructuredWav(tmp.filePath("bateria.wav"), 124, 0.2, {{8, true, false, true}});
+        if (a.playing()) a.playPause();
+        if (b.playing()) b.playPause();
+        QSettings().setValue("stems/auto", false);    // que nadie más separe esta pista mientras tanto
+        a.load(tmp.filePath("bateria.wav"));
+        CHECK(waitLoaded(a), "pista de batería cargada");
+        const std::shared_ptr<jx::Track> bt = a.trackPtr();
+        auto sd = std::make_shared<jx::StemData>();
+        sd->frames = bt->frames;
+        sd->stem[0].assign(size_t(bt->frames) * 2, 0);
+        sd->stem[2].assign(size_t(bt->frames) * 2, 0);
+        sd->stem[1].resize(size_t(bt->frames) * 2);
+        for (size_t i = 0; i < sd->stem[1].size(); ++i)
+            sd->stem[1][i] = int16_t(std::lround(std::clamp(bt->pcm[i], -1.f, 1.f) * 32767.f));   // toda la pista es batería
+        jx::splitKick(*sd, bt->sampleRate);
+        double kLow = 0, kAll = 0;
+        for (size_t i = 0; i < sd->stem[3].size(); ++i) { const double k = sd->stem[3][i]; kAll += k * k; }
+        for (size_t i = 0; i < sd->stem[1].size(); ++i) { const double d = sd->stem[1][i]; kLow += d * d; }
+        CHECK(sd->stem[3].size() == sd->stem[1].size() && kAll > 0.4 * kLow, "bombo separado: %.0f %% de la energía de la batería", 100.0 * kAll / std::max(1.0, kLow));
+        b.installTrack(bt, sd);
+        bt->stems.store(sd.get());
+        b.setVolume(1); b.setGain(0); b.setFxType(0); b.setPfl(false); eng.crossfader.store(0.f);
+        a.setVolume(0);
+        b.seekFraction(0.2);
+        b.playPause();
+        renderSecs(0.2);
+        std::vector<float> all5; renderSecs(2.0, &all5);
+        b.setStem(1, false);                           // sólo el bombo (la batería sin bombo apagada)
+        renderSecs(0.1);
+        std::vector<float> kickOnly; renderSecs(2.0, &kickOnly);
+        b.setStem(1, true); b.setStem(4, false);       // batería sin bombo: caja/hi-hat
+        renderSecs(0.1);
+        std::vector<float> hatsOnly; renderSecs(2.0, &hatsOnly);
+        b.setStem(4, true);
+        renderSecs(0.1);
+        std::vector<float> back5; renderSecs(2.0, &back5);
+        b.playPause();
+        const double zh = zeroCrossHz(hatsOnly, int(sr));
+        auto lowShare = [&](const std::vector<float>& v) {   // fracción de la energía por debajo de 300 Hz
+            jx::Biquad lp; lp.set(jx::Biquad::Type::LowPass, sr, 300.0, 0.7071, 0.0);
+            double lo = 0, all = 0;
+            for (size_t i = 0; i < v.size(); i += 2) { const double y = lp.process(v[i], 0); lo += y * y; all += double(v[i]) * v[i]; }
+            return all > 0 ? lo / all : 0.0;
+        };
+        auto highEnergy = [&](const std::vector<float>& v) {   // energía por encima de 2 kHz (el hi-hat)
+            jx::Biquad hp; hp.set(jx::Biquad::Type::HighPass, sr, 2000.0, 0.7071, 0.0);
+            double e = 0;
+            for (size_t i = 0; i < v.size(); i += 2) { const double y = hp.process(v[i], 0); e += y * y; }
+            return e;
+        };
+        CHECK(rms(kickOnly) > 0.3 * rms(all5) && lowShare(kickOnly) > 0.95 && highEnergy(kickOnly) < 0.02 * highEnergy(all5),
+              "sólo bombo: %.1f %% de graves y %.2f %% del hi-hat de la pista, RMS %.3f", 100 * lowShare(kickOnly),
+              100 * highEnergy(kickOnly) / std::max(1e-12, highEnergy(all5)), rms(kickOnly));
+        CHECK(rms(hatsOnly) > 0.01 && zh > 1500, "batería sin bombo: hi-hat (%.0f Hz, RMS %.3f)", zh, rms(hatsOnly));
+        CHECK(std::abs(rms(back5) - rms(all5)) < rms(all5) * 0.1, "los 5 stems juntos suenan como la pista (RMS %.3f / %.3f)", rms(back5), rms(all5));
+        b.acapella();
+        CHECK(b.stemOn().size() == 5 && !b.stemOn()[4].toBool() && b.stemOn()[0].toBool(), "acapella también apaga el bombo");
+        b.acapella();
+        a.setVolume(1);
+        bt->stems.store(nullptr);
+        a.load(tmp.filePath("t124.wav"));
+        b.load(tmp.filePath("t128.wav"));
+        waitLoaded(a);
+        waitLoaded(b);
+        QSettings().remove("stems/auto");
+
         const QString modelPath = jx::StemModel::findModelFile();
         if (modelPath.isEmpty()) {
             std::printf("  (modelo jx-stems-4.bin no disponible: pruebas de stems omitidas)\n");
@@ -945,10 +1017,12 @@ int main(int argc, char** argv) {
             a.playPause();
             renderSecs(0.3);
             std::vector<float> full; renderSecs(2.0, &full);
-            a.setStem(1, false);                         // sin batería
+            a.setStem(1, false);                         // sin batería (ni bombo)
+            a.setStem(4, false);
             renderSecs(0.2);
             std::vector<float> noDrums; renderSecs(2.0, &noDrums);
             a.setStem(1, true);
+            a.setStem(4, true);
             a.acapella();                                // sólo voz
             renderSecs(0.2);
             std::vector<float> voc; renderSecs(2.0, &voc);
@@ -2866,6 +2940,52 @@ int main(int argc, char** argv) {
             CHECK(!dvs.running(), "DVS apagado devuelve el deck a sus controles");
         }
 
+        // Modo absoluto: los bits de la portadora dicen en qué lugar del disco está la aguja
+        {
+            const jx::TimecodeFormat& fmt = *jx::TimecodeFormat::find(0);
+            auto lut = std::make_shared<const jx::TimecodeLookup>(fmt);
+            CHECK(lut->find(fmt.seed) == 0 && lut->find(fmt.next(fmt.next(fmt.seed))) == 2, "tabla de posiciones de Serato (%d ciclos)", fmt.length);
+            // Disco sintético desde el ciclo `start`: en cada pico del canal izquierdo, amplitud alta = bit 1
+            auto absTc = [&](int start, double speed, double secs) {
+                uint32_t code = fmt.seed;
+                for (int k = 0; k < start; ++k) code = fmt.next(code);
+                const int n = int(secs * sr);
+                std::vector<float> buf(size_t(n) * 4, 0.f);
+                double ph = 0;
+                int cyc = 0;
+                for (int i = 0; i < n; ++i) {
+                    ph += 2 * M_PI * fmt.resolution / sr * speed;
+                    const int c = int(std::floor((ph + M_PI) / (2 * M_PI)));   // el ciclo cuyo pico está más cerca
+                    while (cyc < c) { code = fmt.next(code); ++cyc; }
+                    const double am = (code >> (fmt.bits - 1)) & 1 ? 0.5 : 0.35;
+                    buf[size_t(i) * 4] = float(am * std::cos(ph));
+                    buf[size_t(i) * 4 + 1] = float(am * std::sin(ph));
+                }
+                return buf;
+            };
+            jx::TimecodeDecoder dec;
+            dec.setup(sr, fmt.resolution);
+            dec.setLookup(lut);
+            decode(dec, absTc(300000, 1.0, 0.25));
+            CHECK(dec.positionValid() && std::abs(dec.position() - 300.25) < 0.01, "posición leída del disco: %.3f s (esperada 300.25)", dec.position());
+            decode(dec, std::vector<float>(size_t(sr * 0.1) * 4, 0.f));
+            decode(dec, absTc(42000, 1.08, 0.2));
+            CHECK(dec.positionValid() && std::abs(dec.position() - (42.0 + 0.2 * 1.08)) < 0.01,
+                  "la aguja cae en otro lugar (a +8 %%): %.3f s", dec.position());
+
+            jx::DvsController dvs(&eng, &a, &b);
+            dvs.setTestMode(true);
+            dvs.setDeckA(true); dvs.setDeckB(false); dvs.setCarrier(0);
+            dvs.setAbsolute(true);
+            dvs.setOn(true);
+            a.seekSeconds(2.0);
+            { std::vector<float> o(512 * 2); for (int i = 0; i < 8; ++i) eng.render(o.data(), 512); }
+            render(0.3, dvs, absTc(15000, 1.0, 0.3));
+            CHECK(dvs.lockedA() && std::abs(a.positionFrames() / sr - 15.3) < 0.1, "needle drop: el deck salta a %.2f s (esperado 15.3)", a.positionFrames() / sr);
+            dvs.setOn(false);
+            dvs.setAbsolute(false);
+        }
+
         // Mapeos: 14 bits, codificación del plato, luces, plantillas, importar/exportar
         jx::Mixer mx(&eng, {&a, &b});
         jx::MidiManager midi({&a, &b}, &mx);
@@ -2919,6 +3039,103 @@ int main(int argc, char** argv) {
         }
         CHECK(presetCount >= 15 && incomplete.isEmpty(), "%d plantillas de controladores completas%s%s", presetCount,
               incomplete.isEmpty() ? "" : " — faltan: ", qPrintable(incomplete.mid(0, 6).join(", ")));
+
+        // Capa SHIFT: el mismo botón hace otra cosa mientras se mantiene SHIFT
+        midi.clearAll();
+        midi.learn("shift");
+        midi.injectMessage(0x90, 0x40, 127);
+        midi.injectMessage(0x80, 0x40, 0);
+        midi.learn("A.keylock");
+        midi.injectMessage(0x90, 0x21, 127);
+        midi.injectMessage(0x80, 0x21, 0);
+        midi.learn("A.quantize");
+        midi.injectMessage(0x90, 0x40, 127);         // SHIFT pulsado mientras se aprende…
+        CHECK(midi.shift() && midi.learning() == "A.quantize", "SHIFT funciona durante el MIDI learn");
+        midi.injectMessage(0x90, 0x21, 127);         // …el mismo botón queda en la capa SHIFT
+        midi.injectMessage(0x80, 0x21, 0);
+        midi.injectMessage(0x80, 0x40, 0);
+        CHECK(!midi.shift() && midi.bindings().value("A.keylock").toString() == "Nota 33 · canal 1"
+              && midi.bindings().value("A.quantize").toString() == "SHIFT + Nota 33 · canal 1",
+              "aprendido en la capa SHIFT (%s)", qPrintable(midi.bindings().value("A.quantize").toString()));
+        const bool kl0 = a.keyLock(), q0 = a.quantize();
+        midi.injectMessage(0x90, 0x21, 127); midi.injectMessage(0x80, 0x21, 0);
+        CHECK(a.keyLock() != kl0 && a.quantize() == q0, "sin SHIFT: función normal (key lock)");
+        midi.injectMessage(0x90, 0x40, 127);
+        midi.injectMessage(0x90, 0x21, 127); midi.injectMessage(0x80, 0x21, 0);
+        CHECK(a.keyLock() != kl0 && a.quantize() != q0, "con SHIFT: segunda función (cuantizar)");
+        midi.learn("A.volume");
+        midi.injectMessage(0xB0, 7, 10);             // aprendido con SHIFT pulsado, pero no tiene capa normal
+        midi.injectMessage(0x80, 0x40, 0);
+        a.setVolume(0.5);
+        midi.injectMessage(0xB0, 7, 0);
+        CHECK(a.volume() == 0.5, "un control sólo en la capa SHIFT no responde sin SHIFT");
+        midi.injectMessage(0x90, 0x40, 127);
+        midi.injectMessage(0xB0, 7, 127);
+        CHECK(a.volume() == 1.0, "…y sí con SHIFT");
+        midi.injectMessage(0xB0, 7, 0);
+        CHECK(a.volume() == 0.0, "fader en la capa SHIFT");
+        midi.injectMessage(0x80, 0x40, 0);
+        midi.clearBinding("A.volume");
+        // Un botón pulsado con SHIFT se suelta en la misma función aunque SHIFT se suelte antes
+        midi.learn("A.cue");
+        midi.injectMessage(0x90, 0x22, 127); midi.injectMessage(0x80, 0x22, 0);
+        midi.setLearnShift(true);
+        CHECK(midi.learnShift(), "capa SHIFT para aprender sin mantener el botón");
+        midi.learn("A.censor");
+        midi.injectMessage(0x90, 0x22, 127); midi.injectMessage(0x80, 0x22, 0);
+        midi.setLearnShift(false);
+        CHECK(midi.bindings().value("A.censor").toString() == "SHIFT + Nota 34 · canal 1", "censura en SHIFT + cue");
+        a.setReverse(false);
+        midi.injectMessage(0x90, 0x40, 127);
+        midi.injectMessage(0x90, 0x22, 127);
+        CHECK(a.reverse(), "SHIFT + cue: censura mientras se mantiene");
+        midi.injectMessage(0x80, 0x40, 0);
+        midi.injectMessage(0x80, 0x22, 0);
+        CHECK(!a.reverse(), "al soltar cue después de SHIFT la censura termina");
+        // Las luces muestran la capa activa
+        leds.clear();
+        const bool kNow = a.keyLock(), qNow = a.quantize();
+        midi.updateLeds();
+        auto ledOf = [&](int note) { int v = -1; for (const auto& m : leds) if (m[1] == note) v = m[2]; return v; };
+        CHECK(ledOf(0x21) == (kNow ? 127 : 0), "luz del botón: key lock sin SHIFT");
+        midi.injectMessage(0x90, 0x40, 127);
+        midi.updateLeds();
+        CHECK(ledOf(0x21) == (qNow ? 127 : 0) && ledOf(0x40) == 127, "con SHIFT: luz de cuantizar y del propio SHIFT");
+        midi.injectMessage(0x80, 0x40, 0);
+        // Inicio y borrar hot cues
+        a.hotCue(0);
+        CHECK(a.hotCues().value(0).toDouble() >= 0, "hot cue 1 fijado");
+        midi.learn("A.clearcue1");
+        midi.injectMessage(0x90, 0x23, 127); midi.injectMessage(0x80, 0x23, 0);
+        midi.injectMessage(0x90, 0x23, 127); midi.injectMessage(0x80, 0x23, 0);
+        CHECK(a.hotCues().value(0).toDouble() < 0, "borrar hot cue por MIDI");
+        // Se guarda y se recarga con la capa
+        CHECK(midi.saveMapping(tmp.filePath("shift.json")), "mapeo con capa SHIFT guardado");
+        QFile sj(tmp.filePath("shift.json"));
+        sj.open(QIODevice::ReadOnly);
+        const QByteArray sjson = sj.readAll();
+        midi.clearAll();
+        CHECK(sjson.contains("\"shift\": true") && midi.loadMapping(tmp.filePath("shift.json"))
+              && midi.bindings().value("A.quantize").toString() == "SHIFT + Nota 33 · canal 1"
+              && midi.bindings().value("A.keylock").toString() == "Nota 33 · canal 1", "recargado con su capa SHIFT");
+        // Las plantillas con botón SHIFT traen su segunda capa
+        QStringList noShift;
+        for (const QVariant& pv : midi.presets()) {
+            const QString id = pv.toMap().value("id").toString();
+            QFile pf(QStringLiteral(JX_TEST_DATA_DIR "/../../resources/mapeos/%1.json").arg(id));
+            pf.open(QIODevice::ReadOnly);
+            const QJsonObject po = QJsonDocument::fromJson(pf.readAll()).object();
+            bool hasShift = false, hasLayer = false;
+            for (const QJsonValue& v : po.value("bindings").toArray()) {
+                hasShift |= v.toObject().value("action").toString() == "shift";
+                const QString act = v.toObject().value("action").toString();
+                hasLayer |= v.toObject().value("shift").toBool() || act.contains("clearcue") || act.endsWith(".start");
+            }
+            // Con botón SHIFT: debe estar asignado. Sin él (SHIFT por hardware): deben venir las segundas funciones.
+            if (id != "teclado-pads" && id != "party-mix" && (po.value("hasShiftButton").toBool() ? !hasShift : !hasLayer)) noShift << id;
+        }
+        CHECK(noShift.isEmpty(), "plantillas con SHIFT y segunda función%s%s", noShift.isEmpty() ? "" : " — faltan: ",
+              qPrintable(noShift.join(", ")));
         midi.clearAll();
     }
 
@@ -3831,6 +4048,195 @@ int main(int argc, char** argv) {
         lc.setOs2lEnabled(false);
         lc.setDmxEnabled(false);
         QSettings().remove("lights");
+    }
+
+    std::printf("\n[41] Hasta 99 decks\n");
+    {
+        constexpr int N = jx::Mixer::kMaxDecks;
+        jx::AudioEngine e99(N);
+        e99.prepareOffline(sr, 2);
+        std::vector<std::unique_ptr<jx::DeckController>> store;
+        QList<jx::DeckController*> all;
+        for (int i = 0; i < N; ++i) { store.push_back(std::make_unique<jx::DeckController>(&e99, i)); all << store.back().get(); }
+        for (auto* d : all) { d->setPartner(all[d->index() < 2 ? 1 - d->index() : d->index() % 2]); d->setPeers(all); }
+        CHECK(all[3]->name() == "D" && all[4]->name() == "5" && all[98]->name() == "99", "nombres: A-D y luego 5…99");
+        QSettings().setValue("mixer/decks", 120);
+        CHECK(jx::Mixer::savedDecksSetting() == 99, "como máximo 99 decks");
+        QSettings().setValue("mixer/decks", 99);
+        jx::Mixer m99(&e99, all);
+        CHECK(m99.deckCount() == 99 && m99.deckList().size() == 99 && m99.leftDeck() == 0 && m99.rightDeck() == 1, "99 decks en uso; A y B a la vista");
+        m99.selectDeck(56);
+        m99.stepDeck(1, 1);
+        CHECK(m99.leftDeck() == 56 && m99.rightDeck() == 3 && !m99.layerC() && m99.layerD(), "elegir el deck 57 a la izquierda y pasar a D a la derecha");
+        m99.stepDeck(0, -1);
+        CHECK(m99.leftDeck() == 54, "anterior del lado izquierdo (55)");
+        m99.selectDeck(98);
+        m99.stepDeck(0, 1);
+        CHECK(m99.leftDeck() == 0, "después del 99 vuelve a A");
+        CHECK(m99.sideDecks(0).size() == 50 && m99.sideDecks(1).size() == 49, "50 decks a la izquierda y 49 a la derecha");
+        jx::MidiManager m99midi(all, &m99);
+        m99midi.clearAll();
+        CHECK(m99midi.actions().size() < 400, "el MIDI ofrece acciones para A-D, no para los 99 (%lld)", static_cast<long long>(m99midi.actions().size()));
+        m99midi.learn("layerleft");
+        m99midi.injectMessage(0x90, 0x50, 127); m99midi.injectMessage(0x80, 0x50, 0);
+        m99midi.injectMessage(0x90, 0x50, 127); m99midi.injectMessage(0x80, 0x50, 0);
+        m99midi.injectMessage(0x90, 0x50, 127); m99midi.injectMessage(0x80, 0x50, 0);
+        CHECK(m99.leftDeck() == 4, "botón de capa del controlador: A → C → 5");
+        m99midi.learn("A.play");
+        m99midi.injectMessage(0x90, 0x51, 127); m99midi.injectMessage(0x80, 0x51, 0);
+        all[4]->load(tmp.filePath("t124.wav"));
+        CHECK(waitLoaded(*all[4]), "pista en el deck 5");
+        m99midi.injectMessage(0x90, 0x51, 127); m99midi.injectMessage(0x80, 0x51, 0);
+        CHECK(all[4]->playing() && !all[0]->playing(), "play del controlador en el deck 5 (el lado izquierdo)");
+        m99midi.clearAll();
+        // El motor mezcla los 99 decks en tiempo real
+        std::vector<float> o99(512 * 2);
+        m99.setCrossfader(-1.0);
+        QElapsedTimer w99; w99.start();
+        double e2 = 0;
+        const int blocks = int(2.0 * sr / 512);
+        for (int i = 0; i < blocks; ++i) {
+            e99.render(o99.data(), 512);
+            for (float v : o99) e2 += double(v) * v;
+        }
+        const double secs = w99.nsecsElapsed() / 1e9;
+        CHECK(e2 > 1.0, "se oye el deck 5 por el lado izquierdo");
+        CHECK(secs < 1.0, "2 s de audio con 99 decks en %.3f s", secs);
+        all[4]->playPause();
+        m99.setDeckCount(6);
+        CHECK(m99.deckCount() == 6 && m99.leftDeck() == 4 && m99.rightDeck() == 3, "al bajar a 6 decks se quedan el 5 y D a la vista");
+        m99.setDeckCount(4);
+        CHECK(m99.leftDeck() == 0, "con 4 decks el 5 ya no se usa: vuelve a A");
+        QSettings().setValue("mixer/decks", 2);
+    }
+
+    std::printf("\n[42] Controladores HID\n");
+    {
+        const uint8_t desc[] = {
+            0x05, 0x01, 0x09, 0x05, 0xA1, 0x01, 0x85, 0x01,
+            0x05, 0x09, 0x19, 0x01, 0x29, 0x08, 0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02,   // 8 botones
+            0x05, 0x01, 0x09, 0x30, 0x15, 0x00, 0x26, 0xFF, 0x00, 0x75, 0x08, 0x95, 0x01, 0x81, 0x02,         // X 0-255
+            0x09, 0x38, 0x15, 0x81, 0x25, 0x7F, 0x75, 0x08, 0x95, 0x01, 0x81, 0x06,                           // rueda relativa
+            0x09, 0x31, 0x15, 0x00, 0x26, 0xFF, 0x03, 0x75, 0x0A, 0x95, 0x01, 0x81, 0x02,                     // Y de 10 bits
+            0x75, 0x06, 0x95, 0x01, 0x81, 0x03,                                                               // relleno
+            0x85, 0x02, 0x09, 0x32, 0x15, 0x00, 0x26, 0xFF, 0x00, 0x75, 0x08, 0x95, 0x01, 0x81, 0x02,         // reporte 2: Z (contador)
+            0xC0};
+        const jx::HidLayout lay = jx::HidLayout::parse(desc, sizeof desc);
+        CHECK(lay.hasReportIds && lay.inputs.size() == 12, "descriptor leído: %zu controles", lay.inputs.size());
+        CHECK(lay.inputs[10].bitOffset == 24 && lay.inputs[10].bitSize == 10 && lay.inputs[10].logicalMax == 1023
+              && lay.inputs[9].relative && lay.inputs[9].logicalMin == -127 && lay.inputs[11].reportId == 2 && lay.inputs[0].usagePage == 9,
+              "posiciones, tamaños y rangos de cada control");
+        jx::HidDecoder dec(lay);
+        auto rep1 = [](uint8_t buttons, uint8_t x, int8_t wheel, int y) {
+            return QByteArray::fromRawData(nullptr, 0) + QByteArray(1, char(1)) + char(buttons) + char(x) + char(wheel)
+                   + char(y & 0xFF) + char((y >> 8) & 0x03);
+        };
+        auto feed = [&](const QByteArray& r) { return dec.feed(reinterpret_cast<const uint8_t*>(r.constData()), size_t(r.size())); };
+        CHECK(feed(rep1(0, 0, 0, 0)).empty(), "el primer reporte sólo da el estado inicial");
+        auto ev = feed(rep1(0x04, 255, -3, 512));
+        bool btn = false, xs = false, wh = false, ys = false;
+        for (const auto& e : ev) {
+            btn |= e.field == 2 && e.kind == 0 && e.pressed;
+            xs |= e.field == 8 && e.kind == 1 && e.value == 1.0;
+            wh |= e.field == 9 && e.kind == 2 && e.delta == -3;
+            ys |= e.field == 10 && e.kind == 1 && std::abs(e.value - 512.0 / 1023) < 1e-9;
+        }
+        CHECK(ev.size() == 4 && btn && xs && wh && ys, "botón 3, X al máximo, rueda −3 y Y a la mitad (%zu eventos)", ev.size());
+        CHECK(feed(rep1(0x04, 255, 0, 512)).empty(), "sin cambios, sin eventos");
+        const QByteArray z1("\x02\xFA", 2), z2("\x02\x03", 2);
+        feed(z1);
+        const auto zev = feed(z2);
+        CHECK(zev.size() == 1 && zev[0].field == 11 && zev[0].delta == 9, "un contador que da la vuelta (250 → 3 = +9)");
+
+        // De extremo a extremo: el equipo se aprende y se usa como uno MIDI
+        QSettings().remove("hid");
+        jx::Mixer hmx(&eng, {&a, &b});
+        jx::MidiManager hm(QList<jx::DeckController*>{&a, &b}, &hmx);
+        hm.clearAll();
+        jx::HidManager hidm(&hm);
+        const QString hidId = QStringLiteral("1234:abcd");
+        hidm.feedForTest(hidId, lay, rep1(0, 128, 0, 0));
+        CHECK(hidm.devices().size() == 1 && hidm.devices()[0].toMap().value("slot").toInt() == 1, "equipo HID en la ranura 1");
+        hm.learn("A.keylock");
+        hidm.feedForTest(hidId, lay, rep1(0x01, 128, 0, 0));
+        hidm.feedForTest(hidId, lay, rep1(0x00, 128, 0, 0));
+        CHECK(hm.bindings().value("A.keylock").toString() == "HID 1 · botón 0", "aprender un botón HID (%s)", qPrintable(hm.bindings().value("A.keylock").toString()));
+        const bool kl0 = a.keyLock();
+        hidm.feedForTest(hidId, lay, rep1(0x01, 128, 0, 0));
+        hidm.feedForTest(hidId, lay, rep1(0x00, 128, 0, 0));
+        CHECK(a.keyLock() != kl0, "el botón HID alterna key lock");
+        hm.learn("xfader");
+        hidm.feedForTest(hidId, lay, rep1(0, 100, 0, 0));
+        hidm.feedForTest(hidId, lay, rep1(0, 0, 0, 0));
+        CHECK(hmx.crossfader() == -1.0, "crossfader con un control HID absoluto");
+        hidm.feedForTest(hidId, lay, rep1(0, 255, 0, 0));
+        CHECK(hmx.crossfader() == 1.0, "…al otro lado");
+        hm.learn("A.jog");
+        hidm.feedForTest(hidId, lay, QByteArray("\x02\x10", 2));
+        hidm.feedForTest(hidId, lay, QByteArray("\x02\x14", 2));
+        CHECK(hm.bindings().value("A.jog").toString() == "HID 1 · giro 11", "un plato con contador se aprende como giro (%s)",
+              qPrintable(hm.bindings().value("A.jog").toString()));
+        hm.learn("A.pitch");
+        hidm.feedForTest(hidId, lay, rep1(0, 255, 5, 0));   // la rueda relativa
+        CHECK(hm.bindings().value("A.pitch").toString() == "HID 1 · giro 9", "control relativo");
+        hm.clearBinding("A.pitch");
+        CHECK(hm.saveMapping(tmp.filePath("hid.json")), "mapeo con controles HID guardado");
+        hm.clearAll();
+        CHECK(hm.loadMapping(tmp.filePath("hid.json")) && hm.bindings().value("A.keylock").toString() == "HID 1 · botón 0"
+              && hm.bindings().value("A.jog").toString() == "HID 1 · giro 11", "y recargado");
+        // La capa SHIFT también vale para HID
+        hm.learn("shift");
+        hidm.feedForTest(hidId, lay, rep1(0x80, 255, 0, 0));
+        hidm.feedForTest(hidId, lay, rep1(0x00, 255, 0, 0));
+        hm.learn("A.quantize");
+        hidm.feedForTest(hidId, lay, rep1(0x80, 255, 0, 0));
+        hidm.feedForTest(hidId, lay, rep1(0x81, 255, 0, 0));
+        hidm.feedForTest(hidId, lay, rep1(0x00, 255, 0, 0));
+        CHECK(hm.bindings().value("A.quantize").toString() == "SHIFT + HID 1 · botón 0", "SHIFT + botón HID (%s)", qPrintable(hm.bindings().value("A.quantize").toString()));
+        hm.clearAll();
+        QSettings().remove("hid");
+    }
+
+    std::printf("\n[43] Efectos CLAP\n");
+    {
+        const QVector<jx::ClapPlugin::Info> found = jx::ClapPlugin::scan({QStringLiteral(JX_TEST_CLAP_DIR)});
+        CHECK(found.size() == 1 && found[0].name == "Ganancia de prueba" && found[0].id == "org.jockermx.test-gain",
+              "efecto CLAP encontrado en la carpeta (%lld)", static_cast<long long>(found.size()));
+        if (!found.isEmpty()) {
+            if (b.playing()) b.playPause();
+            if (a.playing()) a.playPause();
+            a.load(tmp.filePath("t124.wav"));
+            waitLoaded(a);
+            a.setVolume(1); a.setGain(0); a.setFxType(0); a.setPfl(false); eng.crossfader.store(0.f);
+            a.seekFraction(0.2);
+            a.playPause();
+            renderSecs(0.2);
+            std::vector<float> dry; renderSecs(1.0, &dry);
+            CHECK(a.loadPlugin(found[0].path, found[0].id) && a.pluginName() == "Ganancia de prueba", "cargado en el deck A (%s)", qPrintable(a.pluginError()));
+            const QVariantList prm = a.pluginParams();
+            CHECK(prm.size() == 1 && prm[0].toMap().value("name").toString() == "Gain" && prm[0].toMap().value("max").toDouble() == 2.0,
+                  "sus parámetros: %s", prm.isEmpty() ? "-" : qPrintable(prm[0].toMap().value("name").toString()));
+            a.setPluginParam(0, 0.5);
+            renderSecs(0.1);
+            std::vector<float> half; renderSecs(1.0, &half);
+            CHECK(std::abs(rms(half) / rms(dry) - 0.5) < 0.05, "Gain 0.5: la mitad de nivel (%.3f → %.3f)", rms(dry), rms(half));
+            a.setPluginBypass(true);
+            renderSecs(0.1);
+            std::vector<float> byp; renderSecs(1.0, &byp);
+            CHECK(std::abs(rms(byp) / rms(dry) - 1.0) < 0.1, "en bypass suena como antes (%.3f)", rms(byp));
+            a.setPluginBypass(false);
+            a.setPluginParam(0, 0.0);
+            renderSecs(0.1);
+            std::vector<float> mute; renderSecs(0.5, &mute);
+            CHECK(rms(mute) < 0.002, "Gain 0: silencio");
+            a.unloadPlugin();
+            renderSecs(0.1);
+            std::vector<float> back; renderSecs(1.0, &back);
+            CHECK(a.pluginName().isEmpty() && std::abs(rms(back) / rms(dry) - 1.0) < 0.1, "al quitarlo vuelve el sonido");
+            CHECK(!a.loadPlugin(QStringLiteral(JX_TEST_DATA_DIR) + "/stems-referencia.json", "x") && !a.pluginError().isEmpty(),
+                  "un archivo que no es plugin da un error claro (%s)", qPrintable(a.pluginError()));
+            a.playPause();
+        }
     }
 
     const QByteArray extra = qgetenv("JX_EXTRA_AUDIO");

@@ -74,6 +74,38 @@ Popup {
             }
         }
 
+        // Controladores HID: sus controles se aprenden igual que los MIDI («HID 1 · botón 5»)
+        Rectangle {
+            Layout.fillWidth: true
+            visible: hid.available
+            Layout.preferredHeight: hidCol.implicitHeight + 16
+            radius: 10; color: Theme.bg2; border.color: Theme.border
+            ColumnLayout {
+                id: hidCol
+                anchors.fill: parent; anchors.margins: 8
+                spacing: 4
+                RowLayout {
+                    Text { text: qsTr("EQUIPOS HID"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
+                    Text { Layout.fillWidth: true; text: qsTr("Controladores que no usan MIDI. Mueve un control mientras «Aprender» espera, como con MIDI. Teclados y ratones no aparecen."); color: Theme.dim; font.pixelSize: 11; elide: Text.ElideRight }
+                }
+                Text { visible: hid.devices.length === 0; text: qsTr("Ningún equipo HID conectado."); color: Theme.dim; font.pixelSize: 12 }
+                Repeater {
+                    model: hid.devices
+                    RowLayout {
+                        spacing: 8
+                        Text { text: "HID " + modelData.slot; color: Theme.gold; font.pixelSize: 12; font.family: "monospace"; Layout.preferredWidth: 50 }
+                        Text { text: modelData.name; color: modelData.open ? Theme.green : Theme.text; font.pixelSize: 12; Layout.preferredWidth: 260; elide: Text.ElideRight }
+                        Text { Layout.fillWidth: true; font.pixelSize: 11; elide: Text.ElideRight
+                               color: modelData.error.length ? Theme.orange : Theme.faint
+                               text: modelData.error.length ? modelData.error : (modelData.open ? modelData.controls + qsTr(" controles") : qsTr("apagado")) }
+                        JxButton { Layout.preferredWidth: 70; Layout.preferredHeight: 22; fontSize: 10; accent: Theme.green
+                                   text: modelData.enabled ? qsTr("USAR: SÍ") : qsTr("USAR: NO"); active: modelData.enabled
+                                   onClicked: hid.setEnabled(modelData.id, !modelData.enabled) }
+                    }
+                }
+            }
+        }
+
         Rectangle {
             Layout.fillWidth: true
             visible: midi.suggestedPreset.length > 0 && midi.mappingName.length === 0
@@ -112,13 +144,21 @@ Popup {
             Text { text: midi.outputs > 0 ? "(" + midi.outputs + qsTr(" salida") + (midi.outputs === 1 ? ")" : qsTr("s)")) : ""; color: Theme.faint; font.pixelSize: 11 }
             Item { Layout.fillWidth: true }
         }
-        Text {
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            color: Theme.dim; font.pixelSize: 12
-            text: midi.learning.length
-                  ? qsTr("🎯  Mueve o pulsa ahora el control de tu controlador para «") + midi.learning + qsTr("»…  (Esc para cancelar)")
-                  : qsTr("Pulsa «Aprender» junto a una acción y luego mueve el botón, perilla o fader de tu controlador. Para el plato asigna «Plato (jog)» girándolo y «Toque del plato» tocándolo.")
+        RowLayout {
+            Layout.fillWidth: true; spacing: 10
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: Theme.dim; font.pixelSize: 12
+                text: midi.learning.length
+                      ? qsTr("🎯  Mueve o pulsa ahora el control de tu controlador para «") + midi.learning + qsTr("»…  (Esc para cancelar)")
+                        + (midi.learnShift || midi.shift ? qsTr("  · capa SHIFT") : "")
+                      : qsTr("Pulsa «Aprender» junto a una acción y luego mueve el botón, perilla o fader de tu controlador. Para el plato asigna «Plato (jog)» girándolo y «Toque del plato» tocándolo. Para una segunda función, asigna primero «SHIFT» y aprende la acción con SHIFT pulsado (o con la capa SHIFT encendida).")
+            }
+            JxButton { objectName: "midiLearnShift"; Layout.preferredWidth: 150; Layout.preferredHeight: 26; fontSize: 11; accent: Theme.magenta
+                       text: qsTr("CAPA SHIFT: ") + (midi.learnShift ? qsTr("SÍ") : qsTr("NO")); active: midi.learnShift || midi.shift
+                       tip: qsTr("Lo que aprendas se asigna a la segunda función del control (con SHIFT pulsado)")
+                       onClicked: midi.learnShift = !midi.learnShift }
         }
 
         ListView {
@@ -131,7 +171,7 @@ Popup {
             section.delegate: Text {
                 width: list.width; height: 30
                 verticalAlignment: Text.AlignBottom
-                text: section.toUpperCase()
+                text: qsTr(section).toUpperCase()
                 color: section === "Deck A" ? Theme.magenta : (section === "Deck B" ? Theme.cyan : Theme.gold)
                 font.pixelSize: 11; font.weight: Font.Black; font.letterSpacing: 1.5
             }
@@ -147,7 +187,7 @@ Popup {
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 6
                     spacing: 10
-                    Text { Layout.preferredWidth: 260; text: modelData.label; color: Theme.text; font.pixelSize: 13 }
+                    Text { Layout.preferredWidth: 260; text: qsTr(modelData.label); color: Theme.text; font.pixelSize: 13 }
                     Text { Layout.fillWidth: true; text: bound.length ? bound : qsTr("sin asignar"); color: bound.length ? Theme.green : Theme.faint; font.pixelSize: 12; elide: Text.ElideRight }
                     JxButton { text: isLearning ? qsTr("Esperando…") : qsTr("Aprender"); Layout.preferredWidth: 100; Layout.preferredHeight: 24; fontSize: 11
                                accent: Theme.gold; active: isLearning

@@ -324,6 +324,67 @@
    "channel": 2,
    "number": 9,
    "action": "B.pitch"
+  },
+  {
+   "type": "note",
+   "channel": 1,
+   "number": 5,
+   "action": "A.start"
+  },
+  {
+   "type": "note",
+   "channel": 2,
+   "number": 5,
+   "action": "B.start"
+  },
+  {
+   "type": "note",
+   "channel": 5,
+   "number": 28,
+   "action": "A.clearcue1"
+  },
+  {
+   "type": "note",
+   "channel": 6,
+   "number": 28,
+   "action": "B.clearcue1"
+  },
+  {
+   "type": "note",
+   "channel": 5,
+   "number": 29,
+   "action": "A.clearcue2"
+  },
+  {
+   "type": "note",
+   "channel": 6,
+   "number": 29,
+   "action": "B.clearcue2"
+  },
+  {
+   "type": "note",
+   "channel": 5,
+   "number": 30,
+   "action": "A.clearcue3"
+  },
+  {
+   "type": "note",
+   "channel": 6,
+   "number": 30,
+   "action": "B.clearcue3"
+  },
+  {
+   "type": "note",
+   "channel": 5,
+   "number": 31,
+   "action": "A.clearcue4"
+  },
+  {
+   "type": "note",
+   "channel": 6,
+   "number": 31,
+   "action": "B.clearcue4"
   }
- ]
+ ],
+ "hasShiftButton": false
 }

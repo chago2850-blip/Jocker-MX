@@ -20,6 +20,8 @@
 
 namespace jx {
 
+class ClapPlugin;
+
 // Puente entre un Deck del motor y la interfaz QML.
 class DeckController : public QObject {
     Q_OBJECT
@@ -94,6 +96,11 @@ class DeckController : public QObject {
     Q_PROPERTY(double stemsProgress READ stemsProgress NOTIFY stemsProgressChanged)
     Q_PROPERTY(QString stemsError READ stemsError NOTIFY stemsChanged)
     Q_PROPERTY(QVariantList stemOn READ stemOn NOTIFY stemsChanged)
+    // Efecto CLAP de terceros en este deck
+    Q_PROPERTY(QString pluginName READ pluginName NOTIFY pluginChanged)
+    Q_PROPERTY(QString pluginError READ pluginError NOTIFY pluginChanged)
+    Q_PROPERTY(QVariantList pluginParams READ pluginParams NOTIFY pluginChanged)   // [{id, name, min, max, value}]
+    Q_PROPERTY(bool pluginBypass READ pluginBypass WRITE setPluginBypass NOTIFY pluginChanged)
     Q_PROPERTY(QVariantList sections READ sections NOTIFY sectionsChanged)   // [{start, end, kind, name, bars}]
     Q_PROPERTY(int sectionIndex READ sectionIndex NOTIFY sectionIndexChanged)
     // Karaoke: gráficos CD+G o letra .lrc junto al archivo de audio (mismo nombre)
@@ -106,6 +113,7 @@ class DeckController : public QObject {
 
 public:
     DeckController(AudioEngine* engine, int index, QObject* parent = nullptr);
+    ~DeckController() override;
 
     void setPartner(DeckController* other) { m_partner = other; }
     void setPeers(const QList<DeckController*>& all) { m_peers = all; }   // todos los decks (para sync con 4)
@@ -123,7 +131,8 @@ public:
     void followClock(double bpm, double phase);   // fase 0..1 del beat del reloj (negativa = sólo tempo)
 
     int index() const { return m_index; }
-    QString name() const { return QString(QChar('A' + m_index)); }
+    QString name() const { return nameOf(m_index); }
+    static QString nameOf(int i) { return i < 4 ? QString(QChar('A' + i)) : QString::number(i + 1); }   // A-D, luego 5…99
     bool loaded() const { return m_track != nullptr; }
     bool loading() const { return m_loading; }
     QString title() const;
@@ -191,6 +200,14 @@ public:
     double stemsProgress() const { return m_stemsProgress; }
     QString stemsError() const { return m_stemsError; }
     QVariantList stemOn() const;
+    QString pluginName() const;
+    QString pluginError() const { return m_pluginError; }
+    QVariantList pluginParams() const;
+    bool pluginBypass() const;
+    void setPluginBypass(bool b);
+    Q_INVOKABLE bool loadPlugin(const QString& path, const QString& id);
+    Q_INVOKABLE void unloadPlugin();
+    Q_INVOKABLE void setPluginParam(int id, double value);
     Q_INVOKABLE void toggleStem(int i);
     Q_INVOKABLE void setStem(int i, bool on);
     Q_INVOKABLE void acapella();          // sólo voz (otra vez: todo)
@@ -299,6 +316,7 @@ signals:
     void levelChanged();
     void fxChanged();
     void stemsChanged();
+    void pluginChanged();
     void stemsProgressChanged();
     void sectionsChanged();
     void karaokeChanged();
@@ -364,6 +382,8 @@ private:
     void loadKaraoke(const QString& audioPath);
     void updateLyric(double seconds);
     DeckVideo m_video;
+    std::unique_ptr<ClapPlugin> m_plugin;
+    QString m_pluginError;
     std::unique_ptr<CdgPlayer> m_cdg = std::make_unique<CdgPlayer>();   // 64 KB: fuera de la pila (Windows reserva 1 MB)
     Lyrics m_lyrics;
     QStringList m_lyricsLines;
@@ -377,7 +397,7 @@ private:
     int m_stemsState = 0;
     double m_stemsProgress = 0;
     QString m_stemsError;
-    bool m_stemOn[4] = {true, true, true, true};
+    bool m_stemOn[5] = {true, true, true, true, true};   // voz, batería (sin bombo), bajo, melodía, bombo
 };
 
 } // namespace jx

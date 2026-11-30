@@ -195,6 +195,27 @@ if(JOCKER_SRT)
   endif()
 endif()
 
+# HIDAPI (BSD): controladores HID. Windows y macOS con sus backends; Linux con /dev/hidraw (src/control/hid_linux.cpp)
+add_library(jxhid STATIC src/control/HidDescriptor.cpp)
+target_include_directories(jxhid PUBLIC src/control third_party/hidapi/hidapi)
+if(WIN32)
+  target_sources(jxhid PRIVATE third_party/hidapi/windows/hid.c)
+  target_include_directories(jxhid PRIVATE third_party/hidapi/windows)
+  target_compile_definitions(jxhid PUBLIC JX_HAVE_HID)
+elseif(APPLE AND NOT IOS)
+  target_sources(jxhid PRIVATE third_party/hidapi/mac/hid.c)
+  target_include_directories(jxhid PRIVATE third_party/hidapi/mac)
+  target_link_libraries(jxhid PUBLIC "-framework IOKit" "-framework CoreFoundation")
+  target_compile_definitions(jxhid PUBLIC JX_HAVE_HID)
+elseif(UNIX AND NOT ANDROID)
+  target_sources(jxhid PRIVATE src/control/hid_linux.cpp)
+  target_compile_definitions(jxhid PUBLIC JX_HAVE_HID)
+endif()
+
+# CLAP (MIT): encabezados para cargar efectos de terceros
+add_library(jxclap INTERFACE)
+target_include_directories(jxclap INTERFACE third_party/clap/include)
+
 # --- Aplicación -------------------------------------------------------------
 qt_add_executable(jocker-mx WIN32 MACOSX_BUNDLE
   src/main.cpp
@@ -203,6 +224,7 @@ qt_add_executable(jocker-mx WIN32 MACOSX_BUNDLE
   src/engine/Deck.h src/engine/Deck.cpp
   src/engine/AudioEngine.h src/engine/AudioEngine.cpp
   src/engine/Effects.h src/engine/Effects.cpp
+  src/engine/ClapPlugin.h src/engine/ClapPlugin.cpp
   src/engine/Sampler.h src/engine/Sampler.cpp
   src/engine/Recorder.h src/engine/Recorder.cpp
   src/engine/MicChannel.h src/engine/MicChannel.cpp
@@ -271,6 +293,7 @@ qt_add_qml_module(jocker-mx
     src/stream/VideoStreamer.h src/stream/VideoStreamer.cpp
     src/app/StreamController.h src/app/StreamController.cpp
     src/control/MidiManager.h src/control/MidiManager.cpp
+    src/control/HidManager.h src/control/HidManager.cpp
     src/app/SamplerController.h src/app/SamplerController.cpp
     src/app/RecordingController.h src/app/RecordingController.cpp
     src/app/AutomixPlan.h src/app/AutomixPlan.cpp
@@ -301,6 +324,8 @@ qt_add_qml_module(jocker-mx
     qml/RequestsPanel.qml
     qml/RemotePanel.qml
     qml/LightsPanel.qml
+    qml/DeckSelector.qml
+    qml/PluginPopup.qml
     qml/AppNotices.qml
     qml/AssistantPanel.qml
     qml/DvsPanel.qml
@@ -383,7 +408,7 @@ if(MSVC)
   target_compile_definitions(jocker-mx PRIVATE _USE_MATH_DEFINES NOMINMAX)
 endif()
 target_link_libraries(jocker-mx PRIVATE
-  Qt6::Core Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Concurrent Qt6::Sql Qt6::Network rubberband miniaudio rtmidi jxplatformdec jxopus jxshine jxqr jxh264 jxfaac jxlink jxsrt)
+  Qt6::Core Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Concurrent Qt6::Sql Qt6::Network rubberband miniaudio rtmidi jxplatformdec jxopus jxshine jxqr jxh264 jxfaac jxlink jxsrt jxhid jxclap)
 
 set_target_properties(jocker-mx PROPERTIES
   OUTPUT_NAME "jocker-mx"
@@ -516,7 +541,7 @@ if(JOCKER_BUILD_TESTS)
   enable_testing()
   add_executable(jx-tests
     tests/engine_tests.cpp
-    src/engine/Deck.cpp src/engine/AudioEngine.cpp src/engine/Effects.cpp src/engine/Sampler.cpp src/engine/Recorder.cpp src/engine/MicChannel.cpp src/engine/MicInput.cpp
+    src/engine/Deck.cpp src/engine/AudioEngine.cpp src/engine/Effects.cpp src/engine/ClapPlugin.cpp src/engine/Sampler.cpp src/engine/Recorder.cpp src/engine/MicChannel.cpp src/engine/MicInput.cpp
     src/engine/Timecode.cpp src/engine/DvsInput.cpp src/app/DvsController.h src/app/DvsController.cpp
     src/app/Language.h src/app/Language.cpp
     src/analysis/Analyzer.cpp src/analysis/KeyDetector.cpp src/analysis/Structure.cpp src/analysis/PlatformDecoder.cpp
@@ -557,6 +582,7 @@ if(JOCKER_BUILD_TESTS)
     src/app/DeckController.h src/app/DeckController.cpp
     src/app/Mixer.h src/app/Mixer.cpp
     src/control/MidiManager.h src/control/MidiManager.cpp
+    src/control/HidManager.h src/control/HidManager.cpp
     src/app/SamplerController.h src/app/SamplerController.cpp
     src/app/RecordingController.h src/app/RecordingController.cpp
     src/app/AutomixPlan.h src/app/AutomixPlan.cpp
@@ -571,6 +597,12 @@ if(JOCKER_BUILD_TESTS)
     # main() de las pruebas es una sola función larga: en Windows la pila por defecto (1 MB) no alcanza
     target_link_options(jx-tests PRIVATE /STACK:8388608)
   endif()
-  target_link_libraries(jx-tests PRIVATE jxopus jxshine jxqr jxh264 jxfaac Qt6::Quick Qt6::Network Qt6::Core Qt6::Gui Qt6::Qml Qt6::Concurrent Qt6::Sql rubberband miniaudio rtmidi jxplatformdec jxlink jxsrt)
+  target_link_libraries(jx-tests PRIVATE jxopus jxshine jxqr jxh264 jxfaac Qt6::Quick Qt6::Network Qt6::Core Qt6::Gui Qt6::Qml Qt6::Concurrent Qt6::Sql rubberband miniaudio rtmidi jxplatformdec jxlink jxsrt jxhid jxclap)
+  # Efecto CLAP de prueba (se carga desde las pruebas del motor)
+  add_library(jx-test-gain MODULE tests/clap/jx_test_gain.c)
+  target_link_libraries(jx-test-gain PRIVATE jxclap)
+  set_target_properties(jx-test-gain PROPERTIES PREFIX "" SUFFIX ".clap" C_VISIBILITY_PRESET hidden)
+  add_dependencies(jx-tests jx-test-gain)
+  target_compile_definitions(jx-tests PRIVATE JX_TEST_CLAP_DIR="$<TARGET_FILE_DIR:jx-test-gain>")
   add_test(NAME motor COMMAND jx-tests)
 endif()

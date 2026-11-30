@@ -222,5 +222,6 @@
    "number": 1,
    "action": "xfader"
   }
- ]
+ ],
+ "hasShiftButton": false
 }

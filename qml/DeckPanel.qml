@@ -33,25 +33,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
-            Rectangle {
-                width: 38; height: 38; radius: 8
-                color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.18)
-                border.color: root.accent
-                Text { anchors.centerIn: parent; text: root.deck ? root.deck.name : ""; color: root.accent; font.pixelSize: 20; font.weight: Font.Black }
-                Rectangle {     // con 4 decks: el deck de la otra capa (clic = cambiar)
-                    visible: mixer.deckCount === 4
-                    anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: -5
-                    width: 16; height: 16; radius: 8
-                    readonly property var hidden: root.deck.index === 0 ? deckC : root.deck.index === 1 ? deckD : root.deck.index === 2 ? deckA : deckB
-                    color: Theme.bg2; border.color: Theme.deckColor(hidden.index)
-                    Text { anchors.centerIn: parent; text: parent.hidden.name; color: Theme.deckColor(parent.hidden.index); font.pixelSize: 9; font.weight: Font.Black }
-                    Rectangle { visible: parent.hidden.playing; width: 5; height: 5; radius: 3; color: Theme.green; anchors.top: parent.top; anchors.right: parent.right }
-                }
-                MouseArea {
-                    anchors.fill: parent; enabled: mixer.deckCount === 4; cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: { if (root.deck.index % 2 === 0) mixer.layerC = !mixer.layerC; else mixer.layerD = !mixer.layerD }
-                }
-            }
+            DeckSelector { deck: root.deck }   // con más de 2 decks: clic para elegir el deck de este lado
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
@@ -90,7 +72,7 @@ Rectangle {
             }
             Rectangle {     // tonalidad (Camelot), verde si combina con el otro deck
                 visible: root.deck.musicalKey.length > 0
-                readonly property var other: root.deck.index % 2 === 0 ? (mixer.layerD ? deckD : deckB) : (mixer.layerC ? deckC : deckA)
+                readonly property var other: mixer.decks[root.deck.index % 2 === 0 ? mixer.rightDeck : mixer.leftDeck]
                 readonly property bool compatible: other.loaded && other.keyCompatibleWith(root.deck.musicalKey)
                 width: keyTxt.implicitWidth + 16; height: 38; radius: 8
                 color: compatible ? Qt.rgba(0.33, 0.88, 0.54, 0.15) : Theme.panel2
@@ -406,20 +388,24 @@ Rectangle {
                     spacing: 6
                     opacity: root.deck.stemsState === 2 ? 1.0 : 0.55
                     Repeater {
-                        model: [ { t: qsTr("VOZ"), c: Theme.magenta }, { t: qsTr("BATERÍA"), c: Theme.orange }, { t: qsTr("BAJO"), c: Theme.cyan }, { t: qsTr("MELODÍA"), c: Theme.gold } ]
+                        // i = índice del stem en el deck (el bombo es el 4.º separado de la batería)
+                        model: [ { t: qsTr("VOZ"), c: Theme.magenta, i: 0 }, { t: qsTr("BATERÍA"), c: Theme.orange, i: 1, tip: qsTr("Caja, hi-hat y platillos (sin el bombo)") },
+                                 { t: qsTr("BOMBO"), c: Theme.red, i: 4, tip: qsTr("Sólo el bombo, separado de la batería") },
+                                 { t: qsTr("BAJO"), c: Theme.cyan, i: 2 }, { t: qsTr("MELODÍA"), c: Theme.gold, i: 3 } ]
                         JxButton {
                             Layout.fillWidth: true; Layout.preferredHeight: 28
                             text: modelData.t; fontSize: 10
                             accent: modelData.c
-                            active: root.deck.stemOn[index] === true
-                            onClicked: root.deck.toggleStem(index)
+                            tip: modelData.tip || ""
+                            active: root.deck.stemOn[modelData.i] === true
+                            onClicked: root.deck.toggleStem(modelData.i)
                         }
                     }
                     JxButton { Layout.preferredWidth: 72; Layout.preferredHeight: 28; text: qsTr("ACAPELLA"); fontSize: 9; accent: Theme.magenta
-                               active: root.deck.stemOn[0] === true && root.deck.stemOn[1] === false && root.deck.stemOn[2] === false && root.deck.stemOn[3] === false
+                               active: root.deck.stemOn[0] === true && root.deck.stemOn[1] === false && root.deck.stemOn[2] === false && root.deck.stemOn[3] === false && root.deck.stemOn[4] === false
                                onClicked: root.deck.acapella() }
                     JxButton { Layout.preferredWidth: 82; Layout.preferredHeight: 28; text: qsTr("INSTRUMENTAL"); fontSize: 9; accent: Theme.gold
-                               active: root.deck.stemOn[0] === false && root.deck.stemOn[1] === true && root.deck.stemOn[2] === true && root.deck.stemOn[3] === true
+                               active: root.deck.stemOn[0] === false && root.deck.stemOn[1] === true && root.deck.stemOn[2] === true && root.deck.stemOn[3] === true && root.deck.stemOn[4] === true
                                onClicked: root.deck.instrumental() }
                 }
                 // Estado de la separación
@@ -475,6 +461,14 @@ Rectangle {
             }
             Knob { size: 28; from: 0; to: 1; defaultValue: 0.5; bipolar: false; accent: Theme.orange
                    value: root.deck.fxWet; onMoved: function(v) { root.deck.fxWet = v } }
+            JxButton {   // efecto CLAP de terceros
+                objectName: "pluginButton"
+                Layout.preferredWidth: 34; Layout.preferredHeight: 28; fontSize: 12
+                text: "🔌"; accent: Theme.orange; active: root.deck.pluginName.length > 0 && !root.deck.pluginBypass
+                tip: root.deck.pluginName.length ? qsTr("Plugin: ") + root.deck.pluginName : qsTr("Cargar un efecto CLAP")
+                onClicked: pluginPopup.open()
+            }
         }
     }
+    PluginPopup { id: pluginPopup; deck: root.deck }
 }

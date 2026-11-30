@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Santiago Miguel y colaboradores de Jocker-MX
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Mixer.h"
+#include "engine/ClapPlugin.h"
+
+#include <QUrl>
 
 #include <QCoreApplication>
 #include <QSettings>
@@ -16,7 +19,8 @@ Mixer::Mixer(AudioEngine* engine, QList<DeckController*> decks, QObject* parent)
     m_timer.start();
     QSettings st;
     m_engine->xfCurve.store(std::clamp(st.value("mixer/xfCurve", 0).toInt(), 0, 2));
-    m_deckCount = st.value("mixer/decks", 2).toInt() == 4 && m_decks.size() >= 4 ? 4 : 2;
+    m_savedDeckCount = savedDecksSetting();
+    m_deckCount = std::min<int>(m_savedDeckCount, int(m_decks.size()));
     m_engine->externalMixer.store(st.value("mixer/external", false).toBool() && m_engine->outputChannels() >= 4);
 }
 
@@ -52,13 +56,57 @@ QStringList Mixer::curveNames() const {
             QCoreApplication::translate("jx", "Corte (scratch)")};
 }
 
+int Mixer::savedDecksSetting() {
+    return std::clamp(QSettings().value("mixer/decks", 2).toInt(), 2, kMaxDecks);
+}
+
+QVariantList Mixer::deckList() const {
+    QVariantList out;
+    for (DeckController* d : m_decks) out << QVariant::fromValue(d);
+    return out;
+}
+
 void Mixer::setDeckCount(int n) {
-    n = n >= 4 && m_decks.size() >= 4 ? 4 : 2;
-    if (n == m_deckCount) return;
-    m_deckCount = n;
+    n = std::clamp(n, 2, kMaxDecks);
+    const int use = std::min<int>(n, int(m_decks.size()));    // los que faltan se crean al reiniciar
+    if (n == m_savedDeckCount && use == m_deckCount) return;
+    m_savedDeckCount = n;
+    m_deckCount = use;
     QSettings().setValue("mixer/decks", n);
     emit changed();
     emit layersChanged();
+}
+
+QVariantList Mixer::scanPlugins(const QString& extraDir) const {
+    QStringList dirs = ClapPlugin::searchPaths();
+    if (!extraDir.isEmpty()) dirs.prepend(QUrl(extraDir).isLocalFile() ? QUrl(extraDir).toLocalFile() : extraDir);
+    QVariantList out;
+    for (const ClapPlugin::Info& i : ClapPlugin::scan(dirs))
+        out << QVariantMap{{"path", i.path}, {"id", i.id}, {"name", i.name}, {"vendor", i.vendor}};
+    return out;
+}
+
+QStringList Mixer::pluginFolders() const { return ClapPlugin::searchPaths(); }
+
+void Mixer::selectDeck(int index) {
+    if (index < 0 || index >= m_deckCount) return;
+    if (m_side[index & 1] == index) return;
+    m_side[index & 1] = index;
+    emit layersChanged();
+}
+
+QVariantList Mixer::sideDecks(int side) const {
+    QVariantList out;
+    for (int i = side & 1; i < m_deckCount; i += 2) out << QVariant::fromValue(m_decks[i]);
+    return out;
+}
+
+void Mixer::stepDeck(int side, int dir) {
+    side &= 1;
+    const int count = (m_deckCount - side + 1) / 2;    // decks de ese lado
+    if (count <= 1) return;
+    const int pos = sideDeck(side) / 2;
+    selectDeck(((pos + (dir < 0 ? -1 : 1)) % count + count) % count * 2 + side);
 }
 
 void Mixer::setExternalMixer(bool v) {

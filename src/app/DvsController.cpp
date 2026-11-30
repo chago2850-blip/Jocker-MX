@@ -23,6 +23,8 @@ DvsController::DvsController(AudioEngine* engine, DeckController* a, DeckControl
     m_use[1] = s.value("dvs/deckB", true).toBool();
     m_swap[0] = s.value("dvs/swapA", false).toBool();
     m_swap[1] = s.value("dvs/swapB", false).toBool();
+    m_absolute = s.value("dvs/absolute", false).toBool();
+    applyLookup();
     m_timer.setInterval(5);
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, &DvsController::tick);
@@ -67,6 +69,7 @@ void DvsController::save() {
     s.setValue("dvs/deckB", m_use[1]);
     s.setValue("dvs/swapA", m_swap[0]);
     s.setValue("dvs/swapB", m_swap[1]);
+    s.setValue("dvs/absolute", m_absolute);
     emit settingsChanged();
 }
 
@@ -82,10 +85,23 @@ void DvsController::setDevice(int i) {
     if (m_on) restart();
 }
 
+void DvsController::applyLookup() {
+    m_input->setLookup(m_absolute ? std::make_shared<const TimecodeLookup>(*TimecodeFormat::find(m_carrier)) : nullptr);
+}
+
+void DvsController::setAbsolute(bool v) {
+    if (v == m_absolute) return;
+    m_absolute = v;
+    applyLookup();
+    save();
+    if (m_on) restart();
+}
+
 void DvsController::setCarrier(int c) {
     c = std::clamp(c, 0, 1);
     if (c == m_carrier) return;
     m_carrier = c;
+    applyLookup();
     save();
     if (m_on) restart();
 }
@@ -151,6 +167,7 @@ void DvsController::tick() {
         m_level[i] = present ? st.level.load(std::memory_order_relaxed) : 0;
         m_signal[i] = present && st.signal.load(std::memory_order_relaxed);
         m_speed[i] = m_signal[i] ? st.speed.load(std::memory_order_relaxed) : 0;
+        m_locked[i] = m_absolute && m_signal[i] && st.positionValid.load(std::memory_order_relaxed);
         DeckController* d = m_decks[i];
         if (!d || !m_use[i] || !present || !d->loaded()) { release(i); continue; }
         // El plato manda desde que se detecta el disco: con aguja, la velocidad del disco; al levantarla, la pista se queda quieta.
@@ -161,6 +178,13 @@ void DvsController::tick() {
             m_taken[i] = true;
         }
         d->scratchMove(m_speed[i]);
+        // Modo absoluto: si la aguja cayó en otro lugar del disco (o la pista se desvió), la pista salta ahí
+        if (m_locked[i]) {
+            const double want = st.position.load(std::memory_order_relaxed);
+            const double sr = m_engine ? m_engine->sampleRate() : 48000.0;
+            const double have = d->positionFrames() / sr;
+            if (std::abs(want - have) > 0.08 && want < d->duration()) d->seekSeconds(want);
+        }
     }
     if (++m_meterDiv >= 12) { m_meterDiv = 0; emit meter(); }   // ~15 veces por segundo para la interfaz
 }

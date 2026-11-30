@@ -115,5 +115,6 @@
    "number": 6,
    "action": "B.jog"
   }
- ]
+ ],
+ "hasShiftButton": false
 }

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Santiago Miguel y colaboradores de Jocker-MX
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "DeckController.h"
+#include "engine/ClapPlugin.h"
 #include "karaoke/Midi.h"
 #include <QDir>
 #include <QFileInfo>
@@ -28,6 +29,9 @@ DeckController::DeckController(AudioEngine* engine, int index, QObject* parent)
     for (double& h : m_hot) h = -1;
     setVolume(m_volume);
     m_deck.stabilize.store(QSettings().value(QStringLiteral("deck/stabilizer"), false).toBool());
+    // El efecto CLAP que tenía este deck la última vez
+    const QStringList plug = QSettings().value(QStringLiteral("plugins/deck%1").arg(index)).toStringList();
+    if (plug.size() == 2) QTimer::singleShot(0, this, [this, plug]() { if (!m_plugin) loadPlugin(plug[0], plug[1]); });
 }
 
 DeckController* DeckController::syncTarget() const {
@@ -801,35 +805,83 @@ QStringList DeckController::fxNames() const {
     return l;
 }
 
+// ------------------------------------------------------------------ efecto CLAP
+DeckController::~DeckController() {
+    if (m_plugin) m_engine->setPlugin(m_index, nullptr);
+}
+
+QString DeckController::pluginName() const { return m_plugin ? m_plugin->name() : QString(); }
+bool DeckController::pluginBypass() const { return m_plugin && m_plugin->bypass.load(); }
+
+void DeckController::setPluginBypass(bool b) {
+    if (!m_plugin || b == pluginBypass()) return;
+    m_plugin->bypass.store(b);
+    emit pluginChanged();
+}
+
+QVariantList DeckController::pluginParams() const {
+    QVariantList out;
+    if (!m_plugin) return out;
+    for (const ClapPlugin::Param& p : m_plugin->params())
+        out << QVariantMap{{"id", int(p.id)}, {"name", p.name}, {"min", p.min}, {"max", p.max}, {"def", p.def}, {"value", p.value}};
+    return out;
+}
+
+bool DeckController::loadPlugin(const QString& path, const QString& id) {
+    QString err;
+    std::unique_ptr<ClapPlugin> p = ClapPlugin::load(path, id, m_engine->sampleRate(), AudioEngine::kMaxBlockFrames, &err);
+    if (!p) { m_pluginError = err; emit pluginChanged(); return false; }
+    m_engine->setPlugin(m_index, p.get());   // devuelve cuando el anterior ya no se usa
+    m_plugin = std::move(p);
+    m_pluginError.clear();
+    QSettings().setValue(QStringLiteral("plugins/deck%1").arg(m_index), QStringList{path, id});
+    emit pluginChanged();
+    return true;
+}
+
+void DeckController::unloadPlugin() {
+    if (!m_plugin) return;
+    m_engine->setPlugin(m_index, nullptr);
+    m_plugin.reset();
+    QSettings().remove(QStringLiteral("plugins/deck%1").arg(m_index));
+    emit pluginChanged();
+}
+
+void DeckController::setPluginParam(int id, double value) {
+    if (!m_plugin) return;
+    m_plugin->setParam(uint32_t(id), value);
+    emit pluginChanged();
+}
+
 // ------------------------------------------------------------------ stems
 QVariantList DeckController::stemOn() const {
-    return {m_stemOn[0], m_stemOn[1], m_stemOn[2], m_stemOn[3]};
+    return {m_stemOn[0], m_stemOn[1], m_stemOn[2], m_stemOn[3], m_stemOn[4]};
 }
 
 void DeckController::applyStemGains() {
-    for (int i = 0; i < 4; ++i) m_deck.stemGain[i].store(m_stemOn[i] ? 1.f : 0.f);
+    for (int i = 0; i < 5; ++i) m_deck.stemGain[i].store(m_stemOn[i] ? 1.f : 0.f);
     emit stemsChanged();
 }
 
 void DeckController::setStem(int i, bool on) {
-    if (i < 0 || i > 3) return;
+    if (i < 0 || i > 4) return;
     m_stemOn[i] = on;
     applyStemGains();
     if (m_stemsState == 0 && m_track) prepareStems();
 }
 
-void DeckController::toggleStem(int i) { if (i >= 0 && i < 4) setStem(i, !m_stemOn[i]); }
+void DeckController::toggleStem(int i) { if (i >= 0 && i < 5) setStem(i, !m_stemOn[i]); }
 
 void DeckController::acapella() {
-    const bool only = m_stemOn[0] && !m_stemOn[1] && !m_stemOn[2] && !m_stemOn[3];
-    for (int i = 0; i < 4; ++i) m_stemOn[i] = only ? true : (i == 0);
+    const bool only = m_stemOn[0] && !m_stemOn[1] && !m_stemOn[2] && !m_stemOn[3] && !m_stemOn[4];
+    for (int i = 0; i < 5; ++i) m_stemOn[i] = only ? true : (i == 0);
     applyStemGains();
     if (m_stemsState == 0 && m_track) prepareStems();
 }
 
 void DeckController::instrumental() {
-    const bool inst = !m_stemOn[0] && m_stemOn[1] && m_stemOn[2] && m_stemOn[3];
-    for (int i = 0; i < 4; ++i) m_stemOn[i] = inst ? true : (i != 0);
+    const bool inst = !m_stemOn[0] && m_stemOn[1] && m_stemOn[2] && m_stemOn[3] && m_stemOn[4];
+    for (int i = 0; i < 5; ++i) m_stemOn[i] = inst ? true : (i != 0);
     applyStemGains();
     if (m_stemsState == 0 && m_track) prepareStems();
 }

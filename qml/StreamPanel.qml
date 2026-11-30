@@ -54,7 +54,7 @@ Rectangle {
                                    onClicked: if (!root.locked) stream.service = index }
                     }
                 }
-                JxField { Layout.fillWidth: true; label: qsTr("SERVIDOR (URL RTMP)"); text: stream.server; placeholder: "rtmp://servidor/app"
+                JxField { Layout.fillWidth: true; label: qsTr("SERVIDOR (URL RTMP O SRT)"); text: stream.server; placeholder: "rtmp://servidor/app"
                           enabledField: !root.locked; onEdited: function(v) { stream.server = v } }
                 JxField { Layout.fillWidth: true; label: qsTr("CLAVE DE TRANSMISIÓN"); text: stream.streamKey; password: true
                           placeholder: "xxxx-xxxx-xxxx-xxxx"; enabledField: !root.locked; onEdited: function(v) { stream.streamKey = v } }

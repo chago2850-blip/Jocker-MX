@@ -32,6 +32,9 @@ The interface is available in **Spanish and English**: it follows your system la
 - **Cue points (POI)**: **16 hot cues per track** on two pad pages, each with its own name and color, plus **saved loops** per track.
 - **Import from Rekordbox, Traktor and Serato**: tracks, beatgrids, cues, named/colored hot cues, loops, play counts, ratings and playlists (Rekordbox XML, Traktor `collection.nml`, Serato `_Serato_` crates), without duplicating or overwriting your own edits.
 - **Smart folders and advanced search**: saved searches with `genre:`, `artist:`, `year:`, `plays:`, `rating:`, `added:30d`, `played:7d`, `notplayed:3m` and `-word`.
+- **Fluid BeatGrid and BPM Stabilizer** for variable-tempo tracks (live drums, old records): a beat map for sync, loops and quantize, and a stabilizer that plays them at a steady tempo.
+- **Sandbox**: rehearse your next mix in the headphones while the crowd keeps hearing the current one (`Ctrl+B`).
+- **Ableton Link, OS2L and DMX over Art-Net** (**💡 Link & lights** tab), and **SRT** live video streaming besides RTMP.
 - **Remote control from a phone**: scan a QR code (PIN-protected) to drive the decks, crossfader, Automix, recording and sampler from any browser on the same Wi-Fi.
 - **Update notices and crash reports**: a daily check for new versions (can be turned off) and local crash reports you can copy or file as a GitHub issue.
 

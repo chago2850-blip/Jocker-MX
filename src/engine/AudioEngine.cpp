@@ -35,8 +35,12 @@ AudioEngine::AudioEngine(int numDecks) {
         m_decks.push_back(std::make_unique<Deck>(i));
         m_channels.push_back(std::make_unique<ChannelParams>());
         m_fx.push_back(std::make_unique<EffectUnit>());
+        m_ghosts.push_back(std::make_unique<Deck>(i));
+        m_ghostParams.push_back(std::make_unique<ChannelParams>());
     }
     m_dsp.resize(numDecks);
+    m_ghostDsp.resize(numDecks);
+    m_sbxBuf.assign(kMaxBlock * 2, 0.f);
     m_deckBuf.assign(numDecks, std::vector<float>(kMaxBlock * 2, 0.f));
     m_master.assign(kMaxBlock * 2, 0.f);
     m_cue.assign(kMaxBlock * 2, 0.f);
@@ -121,6 +125,7 @@ bool AudioEngine::start(const QString& device, int periodFrames) {
     m_deviceName = QString::fromUtf8(m_dev->playback.name);
     m_backend = QString::fromUtf8(ma_get_backend_name(m_ctx->backend));
     for (auto& d : m_decks) d->prepare(m_sr, kMaxBlock);
+    for (auto& d : m_ghosts) d->prepare(m_sr, kMaxBlock);
     for (auto& f : m_fx) f->prepare(m_sr);
     m_sampler.prepare(m_sr);
     m_mic.prepare(m_sr);
@@ -139,6 +144,7 @@ void AudioEngine::prepareOffline(double sampleRate, int outChannels) {
     m_outCh = std::max(1, outChannels);
     m_null = true;
     for (auto& d : m_decks) d->prepare(m_sr, kMaxBlock);
+    for (auto& d : m_ghosts) d->prepare(m_sr, kMaxBlock);
     for (auto& f : m_fx) f->prepare(m_sr);
     m_sampler.prepare(m_sr);
     m_mic.prepare(m_sr);
@@ -195,6 +201,99 @@ void AudioEngine::crossfaderGains(float xf, int curve, float* left, float* right
     }
 }
 
+void AudioEngine::enterSandbox(const std::vector<const Track*>& tracks) {
+    for (int d = 0; d < numDecks() && d < int(tracks.size()); ++d) m_ghosts[d]->setTrack(tracks[size_t(d)]);
+    m_sbxRequest.store(1, std::memory_order_release);
+}
+
+void AudioEngine::exitSandbox() { m_sbxRequest.store(2, std::memory_order_release); }
+
+void AudioEngine::applySandboxRequest() {
+    const int req = m_sbxRequest.exchange(0, std::memory_order_acq_rel);
+    if (req == 1 && !m_sbx) {
+        for (int d = 0; d < numDecks(); ++d) {
+            m_ghosts[d]->adoptState(*m_decks[d]);
+            const ChannelParams& p = *m_channels[d];
+            ChannelParams& g = *m_ghostParams[d];
+            g.gainDb.store(p.gainDb.load(std::memory_order_relaxed), std::memory_order_relaxed);
+            g.eqLowDb.store(p.eqLowDb.load(std::memory_order_relaxed), std::memory_order_relaxed);
+            g.eqMidDb.store(p.eqMidDb.load(std::memory_order_relaxed), std::memory_order_relaxed);
+            g.eqHighDb.store(p.eqHighDb.load(std::memory_order_relaxed), std::memory_order_relaxed);
+            g.filter.store(p.filter.load(std::memory_order_relaxed), std::memory_order_relaxed);
+            g.fader.store(p.fader.load(std::memory_order_relaxed), std::memory_order_relaxed);
+            g.xfSide.store(p.xfSide.load(std::memory_order_relaxed), std::memory_order_relaxed);
+            m_ghostDsp[d] = m_dsp[d];   // mismos filtros con su estado: sin chasquidos
+        }
+        m_ghostXf = crossfader.load(std::memory_order_relaxed);
+        m_ghostXfCurve = xfCurve.load(std::memory_order_relaxed);
+        m_sbx = true;
+        sandbox.store(true, std::memory_order_release);
+    } else if (req == 2 && m_sbx) {
+        for (int d = 0; d < numDecks(); ++d) {
+            m_decks[d]->adoptState(*m_ghosts[d]);
+            m_dsp[d] = m_ghostDsp[d];
+        }
+        m_sbx = false;
+        sandbox.store(false, std::memory_order_release);
+    }
+}
+
+void AudioEngine::mixChannel(Deck& deck, ChannelParams& p, ChannelDsp& dsp, EffectUnit* fx, int d, float* buf, int n,
+                             float xA, float xB, float* bus, float* cue, bool publishPeak) {
+    updateDsp(dsp, p);
+
+    // Posición musical del deck para sincronizar los efectos
+    double beatPos = 0, beatSamples = 0;
+    if (const Track* tr = deck.track(); tr && tr->bpm > 0) {
+        const double bl = tr->sampleRate * 60.0 / tr->bpm;
+        const double rate = std::max(0.05, deck.baseRate());
+        beatPos = (deck.position.load(std::memory_order_relaxed) - tr->firstBeat) / bl;
+        beatSamples = bl / rate;
+    }
+
+    const float targetGain = std::pow(10.f, p.gainDb.load(std::memory_order_relaxed) / 20.f);
+    const float fader = p.fader.load(std::memory_order_relaxed);
+    int side = p.xfSide.load(std::memory_order_relaxed);
+    if (side < 0) side = numDecks() >= 2 ? (d % 2 == 0 ? 0 : 2) : 1;
+    const float xg = side == 0 ? xA : side == 2 ? xB : 1.f;
+    const float targetFader = fader * fader * xg;   // curva cuadrática del fader
+    const bool pfl = cue && p.pfl.load(std::memory_order_relaxed);
+    const float fi = p.filter.load(std::memory_order_relaxed);
+    const bool filtOn = fi < -0.02f || fi > 0.02f;
+
+    float peak = 0.f;
+    const float gStep = (targetGain - dsp.curGain) / n;
+    const float fStep = (targetFader - dsp.curFader) / n;
+    // 1) Gain + EQ + filtro (en sitio)
+    for (int i = 0; i < n; ++i) {
+        dsp.curGain += gStep;
+        for (int c = 0; c < 2; ++c) {
+            float s = buf[2 * i + c] * dsp.curGain;
+            s = dsp.low.process(s, c);
+            s = dsp.mid.process(s, c);
+            s = dsp.high.process(s, c);
+            if (filtOn) s = dsp.filt.process(s, c);
+            buf[2 * i + c] = s;
+        }
+    }
+    // 2) Efectos sincronizados al beat (pre-fader)
+    if (fx) fx->process(buf, n, beatPos, beatSamples);
+    // 3) Audífonos, fader y suma al bus
+    for (int i = 0; i < n; ++i) {
+        dsp.curFader += fStep;
+        for (int c = 0; c < 2; ++c) {
+            const float s = buf[2 * i + c];
+            if (pfl) cue[2 * i + c] += s;
+            const float post = s * dsp.curFader;
+            bus[2 * i + c] += post;
+            peak = std::max(peak, std::abs(post));
+        }
+    }
+    dsp.curGain = targetGain;
+    dsp.curFader = targetFader;
+    if (publishPeak) p.peak.store(peak, std::memory_order_relaxed);
+}
+
 void AudioEngine::render(float* out, int n) {
     const int outCh = m_outCh;
     std::fill(m_master.begin(), m_master.begin() + n * 2, 0.f);
@@ -203,63 +302,23 @@ void AudioEngine::render(float* out, int n) {
     float xA = 1.f, xB = 1.f;
     crossfaderGains(crossfader.load(std::memory_order_relaxed), xfCurve.load(std::memory_order_relaxed), &xA, &xB);
 
+    applySandboxRequest();
+    float* const mixBus = m_sbx ? m_sbxBuf.data() : m_master.data();   // en Sandbox, tu mezcla va sólo a audífonos
+    if (m_sbx) std::fill(m_sbxBuf.begin(), m_sbxBuf.begin() + n * 2, 0.f);
     for (int d = 0; d < numDecks(); ++d) {
         float* buf = m_deckBuf[d].data();
         m_decks[d]->process(buf, n);
-        ChannelParams& p = *m_channels[d];
-        ChannelDsp& dsp = m_dsp[d];
-        updateDsp(dsp, p);
-
-        // Posición musical del deck para sincronizar los efectos
-        double beatPos = 0, beatSamples = 0;
-        if (const Track* tr = m_decks[d]->track(); tr && tr->bpm > 0) {
-            const double bl = tr->sampleRate * 60.0 / tr->bpm;
-            const double rate = std::max(0.05, m_decks[d]->baseRate());
-            beatPos = (m_decks[d]->position.load(std::memory_order_relaxed) - tr->firstBeat) / bl;
-            beatSamples = bl / rate;
+        mixChannel(*m_decks[d], *m_channels[d], m_dsp[d], m_fx[d].get(), d, buf, n, xA, xB, mixBus, m_cue.data(), true);
+    }
+    if (m_sbx) {
+        // El público sigue oyendo la mezcla congelada: decks fantasma con gain/EQ/filtro/volumen/crossfader de la entrada
+        float gA = 1.f, gB = 1.f;
+        crossfaderGains(m_ghostXf, m_ghostXfCurve, &gA, &gB);
+        for (int d = 0; d < numDecks(); ++d) {
+            float* buf = m_deckBuf[d].data();   // ya mezclado arriba: se reutiliza
+            m_ghosts[d]->process(buf, n);
+            mixChannel(*m_ghosts[d], *m_ghostParams[d], m_ghostDsp[d], nullptr, d, buf, n, gA, gB, m_master.data(), nullptr, false);
         }
-
-        const float targetGain = std::pow(10.f, p.gainDb.load(std::memory_order_relaxed) / 20.f);
-        const float fader = p.fader.load(std::memory_order_relaxed);
-        int side = p.xfSide.load(std::memory_order_relaxed);
-        if (side < 0) side = numDecks() >= 2 ? (d % 2 == 0 ? 0 : 2) : 1;
-        const float xg = side == 0 ? xA : side == 2 ? xB : 1.f;
-        const float targetFader = fader * fader * xg;   // curva cuadrática del fader
-        const bool pfl = p.pfl.load(std::memory_order_relaxed);
-        const float fi = p.filter.load(std::memory_order_relaxed);
-        const bool filtOn = fi < -0.02f || fi > 0.02f;
-
-        float peak = 0.f;
-        const float gStep = (targetGain - dsp.curGain) / n;
-        const float fStep = (targetFader - dsp.curFader) / n;
-        // 1) Gain + EQ + filtro (en sitio)
-        for (int i = 0; i < n; ++i) {
-            dsp.curGain += gStep;
-            for (int c = 0; c < 2; ++c) {
-                float s = buf[2 * i + c] * dsp.curGain;
-                s = dsp.low.process(s, c);
-                s = dsp.mid.process(s, c);
-                s = dsp.high.process(s, c);
-                if (filtOn) s = dsp.filt.process(s, c);
-                buf[2 * i + c] = s;
-            }
-        }
-        // 2) Efectos sincronizados al beat (pre-fader)
-        m_fx[d]->process(buf, n, beatPos, beatSamples);
-        // 3) Audífonos, fader y suma al master
-        for (int i = 0; i < n; ++i) {
-            dsp.curFader += fStep;
-            for (int c = 0; c < 2; ++c) {
-                const float s = buf[2 * i + c];
-                if (pfl) m_cue[2 * i + c] += s;
-                const float post = s * dsp.curFader;
-                m_master[2 * i + c] += post;
-                peak = std::max(peak, std::abs(post));
-            }
-        }
-        dsp.curGain = targetGain;
-        dsp.curFader = targetFader;
-        p.peak.store(peak, std::memory_order_relaxed);
     }
 
     // Sampler directo al master (y a audífonos si está en PFL)
@@ -333,8 +392,9 @@ void AudioEngine::render(float* out, int n) {
     for (int i = 0; i < n; ++i) {
         float* o = out + static_cast<size_t>(i) * outCh;
         const float l = m_master[2 * i], r = m_master[2 * i + 1];
-        const float hl = (m_cue[2 * i] * (1.f - cm) + l * cm) * hv;
-        const float hr = (m_cue[2 * i + 1] * (1.f - cm) + r * cm) * hv;
+        const float ml = m_sbx ? m_sbxBuf[2 * i] * mv : l, mr = m_sbx ? m_sbxBuf[2 * i + 1] * mv : r;   // Sandbox: tu ensayo
+        const float hl = (m_cue[2 * i] * (1.f - cm) + ml * cm) * hv;
+        const float hr = (m_cue[2 * i + 1] * (1.f - cm) + mr * cm) * hv;
         if (outCh == 1) {
             o[0] = 0.5f * (l + r);
         } else if (split) {

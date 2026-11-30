@@ -122,6 +122,12 @@ Each track has **16 hot cues**; **9-16** switches the pad page. Right-click a ho
 ### Fixing the beatgrid
 Next to each deck's BPM: **½** and **×2** (if it was detected at half or double), **TAP** (tap along a few times), **◂ / ▸** (move the grid 10 ms) and **⌖** (place a beat exactly at the current position). Once fixed, the beatgrid is saved and not analyzed again.
 
+### Variable tempo: Fluid BeatGrid and BPM Stabilizer
+Songs with live drums, old records or tracks that speed up don't have a fixed tempo. Jocker-MX detects this during analysis and builds a **beat map** that follows every hit (*Fluid BeatGrid*); constant-tempo tracks are unchanged.
+- When a track has a map, **≈** appears next to the beatgrid tools: on uses the map; off goes back to the fixed grid. If you fix the grid by hand, your correction wins.
+- With the map, **SYNC**, loops, beat jumps and quantize land on the real hits, and sync lock keeps correcting the phase while the tempo moves.
+- **STAB** (*BPM Stabilizer*) plays the track at its average BPM, speeding up slow stretches and slowing down fast ones, so you can mix it like a fixed-tempo track. In the touch UI: tap **≈** for the stabilizer and hold it to switch between map and fixed grid.
+
 ## 5. Sampler
 Open the **🥁 Sampler** tab (bottom, next to Library). There are 8 pads with built-in sounds (horn, siren, laser, kick, claps, riser, impact and rewind; made for Jocker-MX and royalty-free).
 - **Click** (or keys `Z X C V B N M ,`) to fire a pad. The bar below shows its progress.
@@ -216,7 +222,8 @@ You need an **Icecast 2** or **SHOUTcast** server (your own or from an internet 
 
 ## 5.7 Live video (YouTube, Facebook, Twitch)
 - **📹 Live video** tab (touch UI: **More → 📹 Live video**).
-- **Platform**: YouTube, Facebook or Twitch fill in the server address; with *Other (RTMP)* type your server's (Kick, Restream, nginx-rtmp, Owncast…).
+- **Platform**: YouTube, Facebook or Twitch fill in the server address; with *Other (RTMP or SRT)* type your server's (Kick, Restream, nginx-rtmp, Owncast…).
+- **SRT** (low latency, copes better with a shaky network): type `srt://computer:port` (for example to OBS, vMix, an SRT server or a hardware decoder) and the key is sent as the *streamid* (or put it in the address: `?streamid=…`; `?latency=200` sets the latency in ms). This build sends SRT without encryption, so don't use `passphrase`.
 - **Stream key**: copy it from the platform (the panel says where). It is stored on this computer.
   - YouTube: YouTube Studio → Create → Go live.
   - Facebook: Live video → Use stream key (uses `rtmps://`, encrypted).
@@ -271,6 +278,21 @@ It helps you choose the next song from your own library, with no Internet.
 
 ## 5.10 bis Remote control from a phone
 **📱 Remote control** tab (touch UI: **More → 📱 Remote control**). Turn it on and scan the code with a phone or tablet on the **same Wi-Fi**: a page opens with both decks (play, cue, sync, 4 hot cues, loop, beat jumps, volume and tempo), crossfader, master, Automix (on/off, mix now, skip), recording and the 8 sampler pads. Nothing to install. The code includes a 4-digit **PIN**; without it nobody can control anything (**🔄 NEW PIN** changes it; after 5 wrong PINs that address waits a minute). Port 8092.
+
+## 5.10 ter Sandbox: rehearse without being heard
+**SANDBOX** button in the top bar (or `Ctrl+B`, or a MIDI action). When you enter, the crowd keeps hearing the mix as it was: the decks keep playing with that moment's volumes, EQ, filters and crossfader. In your headphones you can move anything, jump, load another track and try the transition.
+- In the headphones you hear your rehearsal (with *Cue/Master* towards master) or each channel's PFL, as usual.
+- When you leave, each deck goes back to the track, position and controls the crowd is hearing, without a glitch.
+- Effects don't reach the crowd's mix while you're in Sandbox; the master volume can still be moved.
+
+## 5.10 quater Link & lights (Ableton Link, OS2L and DMX)
+**💡 Link & lights** tab (touch UI: **More → 💡 Link & lights**).
+- **Ableton Link**: shares tempo and bar with Ableton Live, other DJ apps, phone apps and drum machines on the same network, wirelessly.
+  - *Jocker-MX leads*: the loudest deck sets the session's tempo and bar.
+  - *Follow Link*: decks with **LOCK** follow the session's tempo and phase (another app sets the tempo; you can also type it).
+  - The top bar shows **🔗 LINK** with the tempo and how many apps are connected.
+- **OS2L**: sends every beat with its BPM and strength to your lighting software (Daslight/Sunlite, ONYX, Lightjockey…). Turn on OS2L there and copy its IP and port here.
+- **DMX over Art-Net**: drives RGB lights directly through an Art-Net node (or a console that receives Art-Net). Set the node's IP (or `255.255.255.255` for the whole network), the universe, the first light's address, how many lights and whether they use 3 channels (R G B) or 4 (dimmer R G B). Modes: **pulse** (flash on every beat), **chase** (one light per beat), **colors** (changes every bar) and **static**, with master brightness and **blackout**.
 
 ## 5.11 Touch interface (phone, tablet and TV box)
 On Android the **touch interface** opens directly. On a computer you can try it with the **📱 TOUCH** button in the top bar; to go back, **⋯ More → 🖥 Desktop**. The choice is remembered.
@@ -351,6 +373,7 @@ Press **F1** (or `?`) to see this list in the app. With 4 decks, deck shortcuts 
 | `Ctrl+Enter` | Automix: mix on the next bar |
 | `Ctrl+K` | Karaoke: next singer |
 | `Ctrl+T` | Open/close the microphone |
+| `Ctrl+B` | Enter / leave Sandbox |
 | `Ctrl+L` | Switch language (Spanish / English) |
 | `F1` | Shortcut help |
 
@@ -368,4 +391,4 @@ Press **F1** (or `?`) to see this list in the app. With 4 decks, deck shortcuts 
 Once a day Jocker-MX checks GitHub for a newer version (it only asks for the version number). If there is one, a notice offers **Download**, **Later** or **Skip this one**; click the version number at the top left to check now or turn notices off. If the app crashes, a report with the call stack and last messages is saved in the data folder (`fallos/`) and shown next time so you can **copy** it or **report it on GitHub**; nothing is sent unless you do. Each session is logged to `registro/jocker-mx.log`.
 
 ## 10. After 1.0
-Testing the beta templates on every real controller and adding more (SHIFT layers, HID controllers such as Traktor and Rane), absolute-mode DVS, more effects, saving stems to disk and automatic lyric transcription. See the [work plan](../04-PLAN-DE-TRABAJO.md) (in Spanish).
+Testing the beta templates on every real controller and adding more (SHIFT layers, HID controllers such as Traktor and Rane), absolute-mode DVS, more decks, effect plugins (CLAP/LV2/VST3), saving stems to disk and automatic lyric transcription. See the [work plan](../04-PLAN-DE-TRABAJO.md) (in Spanish).

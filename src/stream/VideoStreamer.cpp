@@ -8,6 +8,8 @@
 #include "Mp4.h"
 #include "MediaEncoders.h"
 #include "Rtmp.h"
+#include "MpegTs.h"
+#include "SrtSender.h"
 #include "miniaudio.h"
 
 #include <QElapsedTimer>
@@ -45,7 +47,16 @@ bool VideoStreamer::start(const Config& cfg, double engineRate, QString* error) 
     m_cfg.width = std::clamp(cfg.width, 160, 1920) & ~1;
     m_cfg.height = std::clamp(cfg.height, 120, 1080) & ~1;
     m_cfg.fps = std::clamp(cfg.fps, 10, 60);
-    if (m_cfg.network) {
+    if (m_cfg.network && SrtUrl::isSrt(m_cfg.server)) {
+        QString err;
+        const SrtUrl su = SrtUrl::parse(m_cfg.server, m_cfg.key, &err);
+        if (su.host.isEmpty()) { if (error) *error = err; return false; }
+        if (!SrtSender::available()) { if (error) *error = QCoreApplication::translate("jx", "Esta versión no tiene SRT"); return false; }
+        if (!su.passphrase.isEmpty()) {
+            if (error) *error = QCoreApplication::translate("jx", "Esta versión envía SRT sin cifrado: quita «passphrase» de la dirección");
+            return false;
+        }
+    } else if (m_cfg.network) {
         QString err;
         const RtmpUrl u = RtmpUrl::parse(m_cfg.server, m_cfg.key, &err);
         if (u.host.isEmpty()) { if (error) *error = err; return false; }
@@ -174,7 +185,9 @@ void VideoStreamer::run() {
     }
     int64_t fileAudioSamples = 0;
 
-    const RtmpUrl url = m_cfg.network ? RtmpUrl::parse(m_cfg.server, m_cfg.key, nullptr) : RtmpUrl{};
+    const bool useSrt = m_cfg.network && SrtUrl::isSrt(m_cfg.server);
+    const RtmpUrl url = m_cfg.network && !useSrt ? RtmpUrl::parse(m_cfg.server, m_cfg.key, nullptr) : RtmpUrl{};
+    const SrtUrl surl = useSrt ? SrtUrl::parse(m_cfg.server, m_cfg.key, nullptr) : SrtUrl{};
     std::vector<float> in, out;
     const qint64 maxBacklog = qint64(m_cfg.videoKbps + m_cfg.audioKbps) * 1000 / 8 * 2;   // ~2 s de datos
     bool firstConnect = true;
@@ -183,7 +196,24 @@ void VideoStreamer::run() {
         // ---- Conectar
         std::unique_ptr<QTcpSocket> sock;
         std::unique_ptr<RtmpSession> rtmp;
-        if (m_cfg.network) {
+        std::unique_ptr<SrtSender> srt;
+        TsMuxer tsmux;
+        tsmux.setAudioConfig(aacRate, 2);
+        if (useSrt) {
+            setState(firstConnect ? Connecting : Retrying);
+            srt = std::make_unique<SrtSender>();
+            if (srt->connect(surl, 10000, &err)) err.clear();
+            if (!err.isEmpty()) {
+                setError(err);
+                const bool fatal = err.contains(QLatin1String("passphrase")) || err.contains(QLatin1String("rechazó"));
+                setState(fatal ? Error : Retrying);
+                if (fatal) break;
+                firstConnect = false;
+                for (int i = 0; i < m_cfg.retrySeconds * 10 && !m_stop.load(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                m_reconnects.fetch_add(1);
+                continue;
+            }
+        } else if (m_cfg.network) {
             setState(firstConnect ? Connecting : Retrying);
 #ifndef QT_NO_SSL
             if (url.tls) {
@@ -238,7 +268,8 @@ void VideoStreamer::run() {
         qint64 lastFpsMs = t0, framesAtLast = m_framesSent.load();
         firstConnect = false;
 
-        while (!m_stop.load()) {
+        bool netFail = false;
+        while (!m_stop.load() && !netFail) {
             bool worked = false;
             // Audio
             const size_t n = pullAudio(in);
@@ -257,6 +288,12 @@ void VideoStreamer::run() {
                 for (const QByteArray& f : audio.encode(src, int(frames))) {
                     const QByteArray payload = flv::aacFrame(f);
                     if (rtmp) { rtmp->sendAudio(uint32_t(audioSamples * 1000 / aacRate), payload); m_bytes.fetch_add(payload.size()); }
+                    if (srt) {
+                        const QByteArray pk = tsmux.audio(audioSamples * 1000 / aacRate, f);
+                        QString serr;
+                        if (!srt->send(pk, &serr)) { setError(serr); netFail = true; }
+                        m_bytes.fetch_add(pk.size());
+                    }
                     if (file.isOpen()) file.write(8, uint32_t(fileAudioSamples * 1000 / aacRate), payload);
                     if (mp4file.isOpen()) mp4file.addAudio(fileAudioSamples, f, audio.frameSamples());
                     audioSamples += audio.frameSamples();
@@ -275,7 +312,7 @@ void VideoStreamer::run() {
             if (have && pf.ms >= t0 && slot > lastSlot) {
                 worked = true;
                 lastSlot = slot;
-                if (rtmp && rtmp->pendingBytes() > maxBacklog) {
+                if ((rtmp && rtmp->pendingBytes() > maxBacklog) || (srt && srt->pendingBytes() > maxBacklog)) {
                     m_dropped.fetch_add(1);                   // la red no da abasto: se salta el cuadro
                     if (!waitKey) { waitKey = true; video.forceKeyframe(); }
                 } else {
@@ -298,6 +335,12 @@ void VideoStreamer::run() {
                             }
                             const QByteArray payload = flv::avcFrame(fr.nalus, fr.key);
                             if (rtmp) { rtmp->sendVideo(ts, payload); m_bytes.fetch_add(payload.size()); }
+                            if (srt) {
+                                const QByteArray pk = tsmux.video(ts, fr.nalus, fr.key, video.sps(), video.pps());
+                                QString serr;
+                                if (!srt->send(pk, &serr)) { setError(serr); netFail = true; }
+                                m_bytes.fetch_add(pk.size());
+                            }
                             if (file.isOpen() && fileT0 >= 0) {
                                 const uint32_t fts = uint32_t((slot + fileSlotOffset) * 1000 / m_cfg.fps);
                                 if (fr.key && video.sps() != fileSps) { file.write(9, fts, flv::avcSequenceHeader(video.sps(), video.pps())); fileSps = video.sps(); }
@@ -318,6 +361,10 @@ void VideoStreamer::run() {
                 lastFpsMs = now;
             }
             // Red
+            if (srt) {
+                QString perr;
+                if (!srt->alive(&perr)) { setError(perr); break; }
+            }
             if (rtmp) {
                 rtmp->flush();
                 if (rtmp->pendingBytes() > 0) sock->waitForBytesWritten(0);
@@ -330,6 +377,7 @@ void VideoStreamer::run() {
             sock->waitForBytesWritten(1000);
         }
         if (sock) sock->abort();
+        if (srt) srt->close();
         m_liveSinceMs = 0;
         if (!m_cfg.network || m_stop.load()) break;
         setState(Retrying);                               // se cayó: reintentar

@@ -36,6 +36,7 @@ public:
 
     std::atomic<float>  stemGain[4] = {1.f, 1.f, 1.f, 1.f};   // voz, batería, bajo, otros
 
+    std::atomic<bool>   stabilize{false};    // BPM Stabilizer: con Fluid BeatGrid, la pista suena a tempo constante
     std::atomic<bool>   loopActive{false};
     std::atomic<bool>   reverse{false};      // reproduce hacia atrás
     std::atomic<bool>   slip{false};         // slip: la pista sigue corriendo "por debajo" durante scratch/loop/reversa
@@ -56,6 +57,10 @@ public:
     void process(float* out, int n);
 
     double baseRate() const { return 1.0 + pitch.load(std::memory_order_relaxed); }
+
+    // Sandbox (hilo de audio): copia la reproducción de otro deck (pista, posición, tempo, loop) sin cortes.
+    // Si la pista de este deck no es la del otro, sólo copia los controles.
+    void adoptState(const Deck& o);
 
 private:
     void processResample(const Track* t, float* out, int n, double targetRate);

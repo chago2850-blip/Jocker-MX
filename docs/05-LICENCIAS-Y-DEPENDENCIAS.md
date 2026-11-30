@@ -46,7 +46,9 @@ Jocker-MX se distribuye bajo **GNU General Public License v3.0 o posterior** (`G
 | TagLib | LGPL-2.1 / MPL-1.1 | Sí | |
 | RtMidi / hidapi | MIT / BSD | Sí | |
 | miniaudio (incluido en `third_party/`) | Dominio público / MIT-0 | Sí | E/S de audio y decodificación MP3/WAV/FLAC desde la versión 0.1 |
-| Ableton Link | GPL-2.0+ (o comercial) | Sí | |
+| Ableton Link 4.1.1 (incluido en `third_party/link`, sólo cabeceras) | GPL-2.0-or-later (o comercial) | Sí | Tempo compartido por la red local |
+| Asio 1.38.2 independiente (incluido en `third_party/link/modules/asio-standalone`) | BSL-1.0 | Sí | Red de Ableton Link |
+| libsrt 1.5.7 de Haivision (incluido en `third_party/srt`, sin cifrado) | MPL-2.0 | Sí | Transmisión de video por SRT |
 | libshout | LGPL-2.0+ | Sí | |
 | projectM | LGPL-2.1 | Sí | Revisar licencia de cada paquete de presets |
 | Oboe | Apache-2.0 | Sí (con GPL-3.0) | |

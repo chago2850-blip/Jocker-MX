@@ -45,6 +45,7 @@ public:
                 RecordingController* recorder = nullptr, QObject* parent = nullptr);
     ~MidiManager() override;
     void setAutomix(class AutomixController* a) { m_automix = a; }
+    void setSandbox(class SandboxController* s) { m_sandbox = s; }
 
     QStringList devices() const { return m_deviceNames; }
     QVariantList actions() const;
@@ -103,6 +104,7 @@ private:
     SamplerController* m_sampler;
     RecordingController* m_recorder;
     AutomixController* m_automix = nullptr;
+    SandboxController* m_sandbox = nullptr;
     std::vector<std::unique_ptr<Input>> m_inputs;
     QStringList m_deviceNames;
     QHash<int, QString> m_map;            // clave del mensaje → acción

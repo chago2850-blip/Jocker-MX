@@ -57,6 +57,9 @@ class DeckController : public QObject {
     Q_PROPERTY(QVariantList savedLoops READ savedLoops NOTIFY cuesChanged)           // POI: [{name, start, end, beats}]
     Q_PROPERTY(int hotCuePage READ hotCuePage WRITE setHotCuePage NOTIFY cuesChanged) // 0 = pads 1-8, 1 = pads 9-16
     Q_PROPERTY(bool loopActive READ loopActive NOTIFY loopChanged)
+    Q_PROPERTY(bool hasFluidGrid READ hasFluidGrid NOTIFY trackChanged)        // la pista tiene mapa de beats variable
+    Q_PROPERTY(bool fluidGrid READ fluidGrid WRITE setFluidGrid NOTIFY trackChanged)   // usarlo (o la rejilla fija)
+    Q_PROPERTY(bool stabilizer READ stabilizer WRITE setStabilizer NOTIFY tempoChanged) // BPM Stabilizer
     Q_PROPERTY(bool reverse READ reverse WRITE setReverse NOTIFY performChanged)
     Q_PROPERTY(bool slip READ slip WRITE setSlip NOTIFY performChanged)
     Q_PROPERTY(bool slipping READ slipping NOTIFY positionChanged)
@@ -110,6 +113,14 @@ public:
     int xfAssign() const;               // 0 izquierda, 1 fuera del crossfader, 2 derecha
     void setXfAssign(int side);
     const Track* track() const { return m_track.get(); }
+    std::shared_ptr<Track> trackPtr() const { return m_track; }
+    std::shared_ptr<StemData> stemsPtr() const { return m_stems; }
+    // Pone una pista ya analizada (p. ej. al salir del Sandbox) con su estado guardado; stems opcionales.
+    void installTrack(std::shared_ptr<Track> t, std::shared_ptr<StemData> stems = nullptr);
+    // Reloj externo (Ableton Link): mientras está activo, el sync bloqueado sigue a followClock() y no al otro deck.
+    void setExternalClock(bool on);
+    bool externalClock() const { return m_externalClock; }
+    void followClock(double bpm, double phase);   // fase 0..1 del beat del reloj (negativa = sólo tempo)
 
     int index() const { return m_index; }
     QString name() const { return QString(QChar('A' + m_index)); }
@@ -215,6 +226,12 @@ public:
     Q_INVOKABLE void pause();              // pausar sin volver al cue
     Q_INVOKABLE void matchTempo();         // sólo tempo, sin mover la fase
     bool reachedEnd() const { return m_deck.reachedEnd.load(); }
+    bool hasFluidGrid() const { return m_track && m_track->beats.size() >= 4; }
+    bool fluidGrid() const { return m_track && m_track->hasFluidGrid(); }
+    void setFluidGrid(bool on);
+    bool stabilizer() const { return m_deck.stabilize.load(); }
+    void setStabilizer(bool on);
+    double localBpm() const;               // BPM que suena ahora (con Fluid BeatGrid puede variar)
     Q_INVOKABLE void hotCue(int i);         // fija o salta
     Q_INVOKABLE void clearHotCue(int i);
     Q_INVOKABLE void setHotCueName(int i, const QString& name);
@@ -321,6 +338,9 @@ private:
 
     double m_pitch = 0.0, m_range = 0.08;
     bool m_syncLock = false;
+    bool m_autoNudge = false;
+    bool m_externalClock = false;
+    QElapsedTimer m_clockJump;
     double m_cue = 0.0;
     double m_hot[kHotCueCount];
     QStringList m_hotNames = QStringList(kHotCueCount, QString()), m_hotColors = QStringList(kHotCueCount, QString());

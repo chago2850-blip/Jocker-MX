@@ -6,7 +6,7 @@ import JockerMX
 // «Más»: video, transmisión en vivo, grabación, MIDI, pantalla del público y modo de interfaz.
 Item {
     id: root
-    property int sub: 0          // 0 menú, 1 video, 2 en vivo, 3 radio local, 4 video en vivo, 5 micrófono, 6 Pide-MX, 7 asistente, 8 control remoto
+    property int sub: 0          // 0 menú, 1 video, 2 en vivo, 3 radio local, 4 video en vivo, 5 micrófono, 6 Pide-MX, 7 asistente, 8 control remoto, 9 Link y luces
     signal openMidi()
 
     function back() { if (sub !== 0) { sub = 0; return true } return false }
@@ -41,6 +41,8 @@ Item {
                        accent: Theme.magenta; active: requests.running; onClicked: root.sub = 6 }
                 Tile { text: qsTr("📱  Control remoto"); sub: remote.running ? qsTr("PIN ") + remote.pin : qsTr("desde otro celular, con QR")
                        accent: Theme.cyan; active: remote.running; onClicked: root.sub = 8 }
+                Tile { text: qsTr("💡  Link y luces"); sub: abletonLink.enabled || lights.os2lEnabled || lights.dmxEnabled ? qsTr("encendido") : qsTr("Ableton Link · OS2L · DMX")
+                       accent: Theme.magenta; active: abletonLink.enabled || lights.os2lEnabled || lights.dmxEnabled; onClicked: root.sub = 9 }
                 Tile { text: qsTr("🤖  Asistente"); sub: assistant.autoFill ? qsTr("Automix sin fin") : qsTr("qué tocar después · letras")
                        accent: Theme.gold; active: assistant.autoFill; onClicked: root.sub = 7 }
                 Tile { text: recorder.recording ? qsTr("⏹  Detener") : qsTr("⏺  Grabar")
@@ -66,5 +68,6 @@ Item {
         RequestsPanel {}
         AssistantPanel {}
         RemotePanel {}
+        LightsPanel {}
     }
 }

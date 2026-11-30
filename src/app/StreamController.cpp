@@ -62,7 +62,7 @@ StreamController::~StreamController() {
 }
 
 QStringList StreamController::serviceNames() const {
-    return {QStringLiteral("YouTube"), QStringLiteral("Facebook"), QStringLiteral("Twitch"), QCoreApplication::translate("jx", "Otro (RTMP)")};
+    return {QStringLiteral("YouTube"), QStringLiteral("Facebook"), QStringLiteral("Twitch"), QCoreApplication::translate("jx", "Otro (RTMP o SRT)")};
 }
 QStringList StreamController::qualityNames() const { return {QStringLiteral("480p"), QStringLiteral("720p"), QStringLiteral("1080p")}; }
 
@@ -80,7 +80,8 @@ QString StreamController::keyHelp() const {
     case 0: return QCoreApplication::translate("jx", "YouTube Studio → Crear → Transmitir en vivo → «Clave de transmisión».");
     case 1: return QCoreApplication::translate("jx", "Facebook → Video en vivo → «Usar clave de transmisión» (rtmps).");
     case 2: return QCoreApplication::translate("jx", "Twitch → Panel del creador → Configuración → Transmisión → «Clave de transmisión principal».");
-    default: return QCoreApplication::translate("jx", "Dirección RTMP de tu servidor (Kick, Restream, nginx, OBS…) y su clave.");
+    default: return QCoreApplication::translate("jx", "Dirección RTMP de tu servidor (Kick, Restream, nginx, OBS…) y su clave. "
+                                                      "También SRT, de baja latencia: srt://equipo:9000 (la clave va como streamid; sin cifrado).");
     }
 }
 

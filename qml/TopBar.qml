@@ -38,6 +38,27 @@ Rectangle {
         }
         Item { Layout.fillWidth: true }
 
+        Rectangle {     // Ableton Link
+            visible: abletonLink.enabled
+            Layout.preferredHeight: 28; Layout.preferredWidth: lkTxt.implicitWidth + 20
+            radius: 6
+            color: abletonLink.peers > 0 ? Qt.rgba(0.36, 0.78, 1, 0.16) : "transparent"
+            border.color: Theme.cyan
+            Text {
+                id: lkTxt; anchors.centerIn: parent
+                text: qsTr("🔗 LINK · ") + abletonLink.tempo.toFixed(1) + " · " + (abletonLink.mode === 0 ? qsTr("MANDO") : qsTr("SIGO"))
+                      + (abletonLink.peers > 0 ? " · " + abletonLink.peers : "")
+                color: Theme.cyan; font.pixelSize: 11; font.weight: Font.Black
+            }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: linkMenu.popup() }
+            JxMenu {
+                id: linkMenu
+                JxMenuItem { text: qsTr("Apps conectadas: ") + abletonLink.peers; enabled: false }
+                JxMenuItem { text: (abletonLink.mode === 0 ? "● " : "○ ") + qsTr("Jocker-MX marca el tempo"); onTriggered: abletonLink.mode = 0 }
+                JxMenuItem { text: (abletonLink.mode === 1 ? "● " : "○ ") + qsTr("Seguir a Link (decks con LOCK)"); onTriggered: abletonLink.mode = 1 }
+                JxMenuItem { text: qsTr("Apagar Link"); onTriggered: abletonLink.enabled = false }
+            }
+        }
         Rectangle {     // Radio local
             visible: radio.running
             Layout.preferredHeight: 28; Layout.preferredWidth: rTxt.implicitWidth + 20
@@ -118,6 +139,29 @@ Rectangle {
                 font.pixelSize: 11; font.weight: Font.Bold
             }
             MouseArea { id: amMa; anchors.fill: parent; hoverEnabled: true; onClicked: automix.toggle() }
+        }
+        Rectangle {     // Sandbox: ensayar en audífonos sin que lo oiga el público
+            Layout.preferredHeight: 28; Layout.preferredWidth: sbTxt.implicitWidth + 34
+            radius: 6
+            color: sandbox.active ? Qt.rgba(0.36, 0.78, 1, 0.16) : (sbMa.containsMouse ? Theme.panel2 : "transparent")
+            border.color: sandbox.active ? Theme.cyan : Theme.border
+            Rectangle {
+                id: sbDot
+                width: 10; height: 10; radius: 3
+                anchors.left: parent.left; anchors.leftMargin: 9; anchors.verticalCenter: parent.verticalCenter
+                color: Theme.cyan; opacity: sandbox.active ? 1 : 0.35
+            }
+            Text {
+                id: sbTxt
+                anchors.left: sbDot.right; anchors.leftMargin: 7; anchors.verticalCenter: parent.verticalCenter
+                text: sandbox.active ? qsTr("SANDBOX · sólo audífonos ") + Theme.formatTime(sandbox.seconds).slice(0, 5) : qsTr("SANDBOX")
+                color: sandbox.active ? Theme.cyan : Theme.dim
+                font.pixelSize: 11; font.weight: Font.Bold
+            }
+            MouseArea { id: sbMa; anchors.fill: parent; hoverEnabled: true; onClicked: sandbox.toggle() }
+            ToolTip.visible: sbMa.containsMouse
+            ToolTip.delay: 600
+            ToolTip.text: qsTr("Ensaya la próxima mezcla en audífonos: el público sigue oyendo la de ahora. Al salir, todo vuelve a como suena.")
         }
         Rectangle {     // Grabación
             Layout.preferredHeight: 28; Layout.preferredWidth: recTxt.implicitWidth + 34

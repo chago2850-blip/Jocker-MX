@@ -22,6 +22,9 @@
 #include "app/UpdateChecker.h"
 #include "app/RemoteController.h"
 #include "app/CrashLog.h"
+#include "app/SandboxController.h"
+#include "app/LinkController.h"
+#include "app/LightsController.h"
 #include "library/Importers.h"
 #include "control/MidiManager.h"
 #include "engine/AudioEngine.h"
@@ -72,7 +75,7 @@ int main(int argc, char* argv[]) {
     QCommandLineOption optShot("screenshot", "Guardar captura de la ventana y salir", "png");
     QCommandLineOption optWait("wait", "Milisegundos antes de la captura", "ms", "2500");
     QCommandLineOption optLib("library", "Carpeta de música para el navegador", "carpeta");
-    QCommandLineOption optPanel("panel", "Abrir un panel al iniciar (midi, sampler, automix, programacion, karaoke, video, camara, envivo, radio, videovivo, mic, pide, asistente, remoto, dvs, atajos, audio)", "nombre");
+    QCommandLineOption optPanel("panel", "Abrir un panel al iniciar (midi, sampler, automix, programacion, karaoke, video, camara, envivo, radio, videovivo, mic, pide, asistente, remoto, luces, dvs, atajos, audio)", "nombre");
     QCommandLineOption optQueue("queue", "Agregar un archivo a la cola de Automix (se puede repetir)", "archivo");
     QCommandLineOption optAutomix("automix", "Encender el Automix al iniciar");
     QCommandLineOption optBroadcast("broadcast", "Salir en vivo al iniciar (con la configuración guardada)");
@@ -138,6 +141,10 @@ int main(int argc, char* argv[]) {
     jx::CameraController camera;
     jx::MicController mic(&engine);
     jx::DvsController dvs(&engine, &deckA, &deckB);
+    jx::SandboxController sandbox(&engine, {&deckA, &deckB, &deckC, &deckD}, &mixer);
+    midi.setSandbox(&sandbox);
+    jx::LinkController abletonLink(&engine, {&deckA, &deckB, &deckC, &deckD});
+    jx::LightsController lights({&deckA, &deckB, &deckC, &deckD});
     jx::RemoteController remote({&deckA, &deckB, &deckC, &deckD}, &mixer, &automix, &sampler, &recorder);
     jx::UpdateChecker updates(QStringLiteral(JOCKER_VERSION));
     jx::CrashLog crashes;
@@ -201,6 +208,9 @@ int main(int argc, char* argv[]) {
     qml.rootContext()->setContextProperty(QStringLiteral("remote"), &remote);
     qml.rootContext()->setContextProperty(QStringLiteral("updates"), &updates);
     qml.rootContext()->setContextProperty(QStringLiteral("crashes"), &crashes);
+    qml.rootContext()->setContextProperty(QStringLiteral("sandbox"), &sandbox);
+    qml.rootContext()->setContextProperty(QStringLiteral("abletonLink"), &abletonLink);
+    qml.rootContext()->setContextProperty(QStringLiteral("lights"), &lights);
     qml.rootContext()->setContextProperty(QStringLiteral("startupAudience"), cli.isSet(optAudience));
     qml.rootContext()->setContextProperty(QStringLiteral("startupPanel"), cli.value(optPanel));
     qml.rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(JOCKER_VERSION));

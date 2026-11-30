@@ -27,6 +27,7 @@ DeckController::DeckController(AudioEngine* engine, int index, QObject* parent)
     connect(&m_video, &DeckVideo::hasVideoChanged, this, &DeckController::videoChanged);
     for (double& h : m_hot) h = -1;
     setVolume(m_volume);
+    m_deck.stabilize.store(QSettings().value(QStringLiteral("deck/stabilizer"), false).toBool());
 }
 
 DeckController* DeckController::syncTarget() const {
@@ -71,15 +72,14 @@ double DeckController::progress() const {
 }
 double DeckController::beatPhase() const {
     if (!m_track || m_track->bpm <= 0) return 0.0;
-    const double bl = m_track->beatLength();
-    double ph = std::fmod((m_deck.position.load() - m_track->firstBeat) / bl, 1.0);
+    double ph = std::fmod(m_track->beatAt(m_deck.position.load()), 1.0);
     if (ph < 0) ph += 1.0;
     return ph;
 }
 
 int DeckController::beatIndex() const {
     if (!m_track || m_track->bpm <= 0) return 0;
-    return static_cast<int>(std::floor((m_deck.position.load() - m_track->firstBeat) / m_track->beatLength()));
+    return static_cast<int>(std::floor(m_track->beatAt(m_deck.position.load())));
 }
 
 QVariantList DeckController::hotCues() const {
@@ -117,55 +117,7 @@ void DeckController::load(const QString& pathOrUrl) {
             emit errorChanged();
             return;
         }
-        // Mantener viva la pista anterior (y sus stems) un momento: el hilo de audio podría estar leyéndola.
-        std::shared_ptr<Track> old = m_track;
-        std::shared_ptr<StemData> oldStems = m_stems;
-        if (m_stemJob) m_stemJob->cancel = true;
-        m_stemJob.reset();
-        m_stems.reset();
-        m_stemsState = 0;
-        m_stemsProgress = 0;
-        m_stemsError.clear();
-        m_track = t;
-        m_deck.setTrack(m_track.get());
-        if (old || oldStems) QTimer::singleShot(2000, this, [old, oldStems]() {});
-
-        // Restaurar estado guardado en la biblioteca (beatgrid editado, cues, hot cues)
-        // (la biblioteca guarda posiciones en segundos; el motor trabaja en cuadros)
-        const double sr = m_track->sampleRate;
-        const TrackState st = LibraryDb::state(m_track->path);
-        if (st.gridLocked && st.bpm > 0) {
-            m_track->bpm = st.bpm;
-            m_track->firstBeat = std::max(0.0, st.firstBeat) * sr;
-        } else {
-            TrackTags tg;
-            tg.title = m_track->title;
-            tg.artist = m_track->artist;
-            LibraryDb::saveAnalysis(m_track->path, m_track->bpm, m_track->firstBeat / sr, m_track->durationSec(), tg,
-                                    m_track->musicalKey);
-        }
-        m_cue = st.cue >= 0 ? st.cue * sr : m_track->firstBeat;
-        for (int i = 0; i < kHotCueCount; ++i) {
-            const double h = st.hotCues.value(i, -1.0);
-            m_hot[i] = h >= 0 ? h * sr : -1.0;
-        }
-        m_hotNames = st.hotNames;
-        m_hotColors = st.hotColors;
-        m_savedLoops = st.loops;
-        m_historyLogged = false;
-        m_deck.requestSeek(m_cue);
-        m_loopBeats = 4;
-        emit trackChanged();
-        emit cuesChanged();
-        emit loopChanged();
-        emit tempoChanged();
-        if (m_deck.keyShift.load() != 0) { m_deck.keyShift.store(0); emit keyLockChanged(); }   // cada pista empieza en su tono
-        loadKaraoke(m_track->path);
-        m_video.open(m_track->path);
-        emit trackLoaded(m_track->path, m_track->bpm, m_track->musicalKey);
-        updateSections();
-        emit stemsChanged();
-        if (stemsAvailable() && QSettings().value("stems/auto", true).toBool()) prepareStems();
+        installTrack(t);
     });
     watcher->setFuture(QtConcurrent::run([path, sr, errPtr]() -> std::shared_ptr<Track> {
         QString err;
@@ -173,6 +125,61 @@ void DeckController::load(const QString& pathOrUrl) {
         if (!t) { *errPtr = err; return nullptr; }
         return std::shared_ptr<Track>(t.release());
     }));
+}
+
+void DeckController::installTrack(std::shared_ptr<Track> t, std::shared_ptr<StemData> stems) {
+    // Mantener viva la pista anterior (y sus stems) un momento: el hilo de audio podría estar leyéndola.
+    if (t == m_track) return;
+    if (m_autoNudge) { m_deck.nudge.store(0.0); m_autoNudge = false; }
+    std::shared_ptr<Track> old = m_track;
+    std::shared_ptr<StemData> oldStems = m_stems;
+    if (m_stemJob) m_stemJob->cancel = true;
+    m_stemJob.reset();
+    m_stems = stems;   // Sandbox: al volver, la pista trae sus stems ya separados
+    m_stemsState = stems ? 2 : 0;
+    m_stemsProgress = stems ? 1 : 0;
+    m_stemsError.clear();
+    m_track = t;
+    m_deck.setTrack(m_track.get());
+    if (old || oldStems) QTimer::singleShot(2000, this, [old, oldStems]() {});
+
+    // Restaurar estado guardado en la biblioteca (beatgrid editado, cues, hot cues)
+    // (la biblioteca guarda posiciones en segundos; el motor trabaja en cuadros)
+    const double sr = m_track->sampleRate;
+    const TrackState st = LibraryDb::state(m_track->path);
+    if (st.gridLocked && st.bpm > 0) {
+        m_track->fluidGrid.store(false);   // la rejilla que editaste (o importaste) manda
+        m_track->bpm = st.bpm;
+        m_track->firstBeat = std::max(0.0, st.firstBeat) * sr;
+    } else {
+        TrackTags tg;
+        tg.title = m_track->title;
+        tg.artist = m_track->artist;
+        LibraryDb::saveAnalysis(m_track->path, m_track->bpm, m_track->firstBeat / sr, m_track->durationSec(), tg,
+                                m_track->musicalKey);
+    }
+    m_cue = st.cue >= 0 ? st.cue * sr : m_track->firstBeat;
+    for (int i = 0; i < kHotCueCount; ++i) {
+        const double h = st.hotCues.value(i, -1.0);
+        m_hot[i] = h >= 0 ? h * sr : -1.0;
+    }
+    m_hotNames = st.hotNames;
+    m_hotColors = st.hotColors;
+    m_savedLoops = st.loops;
+    m_historyLogged = false;
+    m_deck.requestSeek(m_cue);
+    m_loopBeats = 4;
+    emit trackChanged();
+    emit cuesChanged();
+    emit loopChanged();
+    emit tempoChanged();
+    if (m_deck.keyShift.load() != 0) { m_deck.keyShift.store(0); emit keyLockChanged(); }   // cada pista empieza en su tono
+    loadKaraoke(m_track->path);
+    m_video.open(m_track->path);
+    emit trackLoaded(m_track->path, m_track->bpm, m_track->musicalKey);
+    updateSections();
+    emit stemsChanged();
+    if (!stems && stemsAvailable() && QSettings().value("stems/auto", true).toBool()) prepareStems();
 }
 
 void DeckController::eject() {
@@ -224,6 +231,7 @@ void DeckController::saveHotCues() {
 void DeckController::setGrid(double bpm, double firstBeat) {
     if (!m_track || bpm <= 0) return;
     // La pista es inmutable para el hilo de audio salvo bpm/firstBeat, que sólo lee la UI.
+    m_track->fluidGrid.store(false);   // editar la rejilla vuelve al tempo fijo
     m_track->bpm = bpm;
     m_track->firstBeat = std::max(0.0, firstBeat);
     LibraryDb::saveGrid(m_track->path, m_track->bpm, m_track->firstBeat / m_track->sampleRate);
@@ -268,9 +276,7 @@ void DeckController::stop() {
 
 double DeckController::quantized(double frame) const {
     if (!m_quantize || !m_track || m_track->bpm <= 0) return frame;
-    const double bl = m_track->beatLength();
-    const double n = std::round((frame - m_track->firstBeat) / bl);
-    return std::max(0.0, m_track->firstBeat + n * bl);
+    return std::max(0.0, m_track->frameOfBeat(std::round(m_track->beatAt(frame))));
 }
 
 void DeckController::cueDown() {
@@ -395,11 +401,32 @@ void DeckController::pause() {
     emit playingChanged();
 }
 
+void DeckController::setFluidGrid(bool on) {
+    if (!hasFluidGrid() || on == fluidGrid()) return;
+    m_track->fluidGrid.store(on);
+    emit trackChanged();
+    updateSections();
+}
+
+void DeckController::setStabilizer(bool on) {
+    if (on == m_deck.stabilize.load()) return;
+    m_deck.stabilize.store(on);
+    QSettings().setValue("deck/stabilizer", on);
+    emit tempoChanged();
+}
+
+double DeckController::localBpm() const {
+    if (!m_track || m_track->bpm <= 0) return 0.0;
+    if (!m_track->hasFluidGrid() || m_deck.stabilize.load()) return bpm();
+    const double bl = m_track->localBeatLength(m_deck.position.load());
+    return bl > 0 ? m_track->sampleRate * 60.0 / bl * m_deck.baseRate() : bpm();
+}
+
 void DeckController::matchTempo() {
     DeckController* const p = syncTarget();
     if (!m_track || !p || !p->m_track || m_track->bpm <= 0 || p->m_track->bpm <= 0)
         return;
-    double ratio = p->bpm() / m_track->bpm;
+    double ratio = p->localBpm() / (localBpm() / m_deck.baseRate());
     while (ratio > 1.5) ratio /= 2.0;
     while (ratio < 0.67) ratio *= 2.0;
     const double absPitch = ratio - 1.0;
@@ -548,6 +575,7 @@ void DeckController::setKeyLock(bool on) {
 void DeckController::setSyncLock(bool on) {
     if (on == m_syncLock) return;
     m_syncLock = on;
+    if (!on && m_autoNudge) { m_deck.nudge.store(0.0); m_autoNudge = false; }
     if (on) sync();
     emit syncLockChanged();
 }
@@ -563,7 +591,7 @@ void DeckController::sync() {
         double d = p->beatPhase() - beatPhase();
         if (d > 0.5) d -= 1.0;
         if (d < -0.5) d += 1.0;
-        const double newPos = m_deck.position.load() + d * m_track->beatLength();
+        const double newPos = m_deck.position.load() + d * m_track->localBeatLength(m_deck.position.load());
         if (newPos >= 0) m_deck.requestSeek(newPos);
     }
 }
@@ -583,7 +611,7 @@ void DeckController::setLoop(double start, double beats) {
     const double bl = m_track->bpm > 0 ? m_track->beatLength() : m_track->sampleRate * 0.5;
     m_loopBeats = beats;
     m_deck.loopStart.store(start);
-    m_deck.loopEnd.store(start + beats * bl);
+    m_deck.loopEnd.store(m_track->hasFluidGrid() ? m_track->frameOfBeat(m_track->beatAt(start) + beats) : start + beats * bl);
     m_deck.loopActive.store(true);
     emit loopChanged();
 }
@@ -593,8 +621,7 @@ void DeckController::autoLoop(double beats) {
     if (m_deck.loopActive.load() && std::abs(m_loopBeats - beats) < 1e-6) { loopExit(); return; }
     double start = m_deck.position.load();
     if (m_quantize && m_track->bpm > 0) {
-        const double bl = m_track->beatLength();
-        start = m_track->firstBeat + std::floor((start - m_track->firstBeat) / bl + 0.02) * bl;
+        start = m_track->frameOfBeat(std::floor(m_track->beatAt(start) + 0.02));
         if (start < 0) start = 0;
     }
     setLoop(start, beats);
@@ -706,7 +733,8 @@ void DeckController::sliceRelease() {
 void DeckController::beatJump(double beats) {
     if (!m_track) return;
     const double bl = m_track->bpm > 0 ? m_track->beatLength() : m_track->sampleRate * 0.5;
-    const double np = m_deck.position.load() + beats * bl;
+    const double pos = m_deck.position.load();
+    const double np = m_track->hasFluidGrid() ? m_track->frameOfBeat(m_track->beatAt(pos) + beats) : pos + beats * bl;
     m_deck.requestSeek(std::clamp(np, 0.0, static_cast<double>(m_track->frames)));
 }
 
@@ -878,15 +906,57 @@ void DeckController::tick() {
     const double nl = std::max(pk, m_level * 0.86);
     if (std::abs(nl - m_level) > 1e-4) { m_level = nl; emit levelChanged(); }
 
-    DeckController* const p = m_syncLock ? syncTarget() : nullptr;
+    DeckController* const p = m_syncLock && !m_externalClock ? syncTarget() : nullptr;
     if (m_syncLock && p && p->m_track && m_track && m_track->bpm > 0 &&
         (!p->m_syncLock || m_index > p->m_index)) {
-        double ratio = p->bpm() / m_track->bpm;
+        double ratio = p->localBpm() / (localBpm() / m_deck.baseRate());
         while (ratio > 1.5) ratio /= 2.0;
         while (ratio < 0.67) ratio *= 2.0;
         const double want = std::clamp((ratio - 1.0) / m_range, -1.0, 1.0);
         if (std::abs(want - m_pitch) > 1e-9) { m_pitch = want; applyPitch(); }
+        // Con tempo variable (Fluid BeatGrid) la fase se va corriendo: corregirla con empujones suaves
+        if ((fluidGrid() || p->fluidGrid()) && playing() && p->playing() && !m_deck.scratchActive.load()) {
+            double d = p->beatPhase() - beatPhase();
+            if (d > 0.5) d -= 1.0;
+            if (d < -0.5) d += 1.0;
+            const double nudgeWant = std::abs(d) > 0.01 ? std::clamp(d * 0.6, -0.03, 0.03) : 0.0;
+            m_deck.nudge.store(nudgeWant);
+            m_autoNudge = nudgeWant != 0.0;
+        } else if (m_autoNudge) { m_deck.nudge.store(0.0); m_autoNudge = false; }
     }
+}
+
+void DeckController::setExternalClock(bool on) {
+    if (on == m_externalClock) return;
+    m_externalClock = on;
+    if (!on && m_autoNudge) { m_deck.nudge.store(0.0); m_autoNudge = false; }
+}
+
+void DeckController::followClock(double bpm, double phase) {
+    if (!m_externalClock || !m_syncLock || !m_track || m_track->bpm <= 0 || bpm <= 0) return;
+    double ratio = bpm / (localBpm() / m_deck.baseRate());
+    while (ratio > 1.5) ratio /= 2.0;
+    while (ratio < 0.67) ratio *= 2.0;
+    const double want = std::clamp((ratio - 1.0) / m_range, -1.0, 1.0);
+    if (std::abs(want - m_pitch) > 1e-9) { m_pitch = want; applyPitch(); }
+    if (!playing() || m_deck.scratchActive.load() || phase < 0) {
+        if (m_autoNudge) { m_deck.nudge.store(0.0); m_autoNudge = false; }
+        return;
+    }
+    double d = phase - beatPhase();
+    if (d > 0.5) d -= 1.0;
+    if (d < -0.5) d += 1.0;
+    if (std::abs(d) > 0.12 && (!m_clockJump.isValid() || m_clockJump.elapsed() > 1500)) {
+        // Muy fuera de fase (acabas de activar el sync): saltar, como el botón SYNC
+        const double pos = m_deck.position.load();
+        const double np = pos + d * m_track->localBeatLength(pos);
+        if (np >= 0) m_deck.requestSeek(np);
+        m_clockJump.start();
+        return;
+    }
+    const double nudgeWant = std::abs(d) > 0.005 ? std::clamp(d * 0.6, -0.03, 0.03) : 0.0;
+    m_deck.nudge.store(nudgeWant);
+    m_autoNudge = nudgeWant != 0.0;
 }
 
 } // namespace jx

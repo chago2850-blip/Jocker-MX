@@ -126,6 +126,14 @@ Rectangle {
                 JxButton { width: 30; height: 18; text: "◂"; fontSize: 10; onClicked: root.deck.gridShift(-10) }
                 JxButton { width: 30; height: 18; text: "⌖"; fontSize: 10; onClicked: root.deck.gridSetBeatHere() }
                 JxButton { width: 30; height: 18; text: "▸"; fontSize: 10; onClicked: root.deck.gridShift(10) }
+                JxButton { width: 30; height: 18; text: "≈"; fontSize: 11; accent: Theme.cyan
+                           visible: root.deck.hasFluidGrid; active: root.deck.fluidGrid
+                           tip: qsTr("Fluid BeatGrid: la rejilla sigue el tempo variable de la pista")
+                           onClicked: root.deck.fluidGrid = !root.deck.fluidGrid }
+                JxButton { width: 30; height: 18; text: qsTr("EST"); fontSize: 8; accent: Theme.cyan
+                           visible: root.deck.hasFluidGrid; active: root.deck.stabilizer; enabledLook: root.deck.fluidGrid
+                           tip: qsTr("BPM Stabilizer: reproduce a tempo constante una pista de tempo variable")
+                           onClicked: root.deck.stabilizer = !root.deck.stabilizer }
             }
         }
 

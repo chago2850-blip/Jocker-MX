@@ -2,3 +2,7 @@ openh264 2.5.0 (https://github.com/cisco/openh264, commit 8c7008aeb6335e7d36ab0d
   BSD-2-Clause. Sólo codificador (codec/api, common, encoder, processing), sin ensamblador.
 FAAC 2.2 (https://github.com/knik0/faac, commit 6acbe23ac9318d8f731ef38e0a56365f70af4797)
   LGPL-2.1-or-later. Sólo libfaac, sin quantize_sse.c; config.h propio.
+Ableton Link 4.1.1 (https://github.com/Ableton/link, etiqueta Link-4.1.1, commit 5ba907ae027a8c2ec8824463e37296dcefc5e9be)
+  GPL-2.0-or-later. Sólo include/ y cmake_include/ (sin pruebas ni ejemplos).
+  Asio 1.38.2 independiente (https://github.com/chriskohlhoff/asio, commit 8806a6803cde7054c3049d3666d3ec36786568c5)
+  en third_party/link/modules/asio-standalone. BSL-1.0. Sólo include/.

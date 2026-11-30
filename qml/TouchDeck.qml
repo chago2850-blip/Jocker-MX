@@ -59,6 +59,14 @@ Rectangle {
                     color: Theme.dim; font.pixelSize: 12; font.family: "monospace"
                 }
             }
+            TouchButton {   // tempo variable: tocar = BPM Stabilizer, mantener = rejilla fija / fluida
+                visible: root.deck.hasFluidGrid
+                Layout.preferredWidth: 46; Layout.preferredHeight: 38
+                text: "≈"; sub: root.deck.stabilizer ? qsTr("EST") : (root.deck.fluidGrid ? qsTr("FLUIDA") : qsTr("FIJA"))
+                fontSize: 15; accent: Theme.cyan; active: root.deck.fluidGrid && root.deck.stabilizer
+                onClicked: root.deck.stabilizer = !root.deck.stabilizer
+                onLongPressed: root.deck.fluidGrid = !root.deck.fluidGrid
+            }
         }
 
         // ---- Forma de onda (arrastrar = scratch) y vista general (tocar = ir ahí)

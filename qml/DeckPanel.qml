@@ -291,19 +291,46 @@ Rectangle {
             Repeater {
                 model: 8
                 JxButton {
+                    id: pad
                     Layout.fillWidth: true
                     Layout.preferredHeight: 30
                     readonly property bool slicer: root.deck.padMode === 1
-                    readonly property bool isSet: root.deck.hotCues.length > index && root.deck.hotCues[index] >= 0
-                    text: (index + 1)
-                    accent: slicer ? Theme.orange : Theme.hotColors[index]
+                    readonly property int slot: root.deck.hotCuePage * 8 + index
+                    readonly property bool isSet: root.deck.hotCues.length > slot && root.deck.hotCues[slot] >= 0
+                    readonly property string cueName: root.deck.hotCueNames[slot] || ""
+                    readonly property string cueColor: root.deck.hotCueColors[slot] || ""
+                    text: slicer ? (index + 1) : (isSet && cueName.length ? cueName : (slot + 1))
+                    fontSize: !slicer && isSet && cueName.length > 4 ? 9 : 12
+                    elideText: true
+                    accent: slicer ? Theme.orange : (cueColor.length ? cueColor : Theme.hotColors[slot % 8])
                     active: slicer ? (root.deck.activeSlice === index || (root.deck.activeSlice < 0 && root.deck.playing && root.deck.currentSlice === index)) : isSet
                     onPressed: if (slicer) root.deck.slicePress(index)
                     onReleased: if (slicer) root.deck.sliceRelease()
-                    onClicked: if (!slicer) root.deck.hotCue(index)
-                    onRightClicked: if (!slicer) root.deck.clearHotCue(index)
+                    onClicked: if (!slicer) root.deck.hotCue(slot)
+                    onRightClicked: if (!slicer && isSet) { cueMenu.slot = slot; cueMenu.popup() }
                 }
             }
+            JxButton {   // página de pads: 1-8 / 9-16
+                Layout.preferredWidth: 38; Layout.preferredHeight: 30; fontSize: 9; bold: false
+                visible: root.deck.padMode !== 1
+                text: root.deck.hotCuePage === 0 ? "9-16" : "1-8"
+                onClicked: root.deck.hotCuePage = root.deck.hotCuePage === 0 ? 1 : 0
+            }
+            JxMenu {
+                id: cueMenu
+                property int slot: 0
+                JxMenuItem { text: qsTr("✏  Nombre…"); onTriggered: cueNamePrompt.ask(qsTr("Nombre del hot cue ") + (cueMenu.slot + 1), root.deck.hotCueNames[cueMenu.slot] || "", qsTr("Guardar")) }
+                JxMenu {
+                    title: qsTr("🎨  Color")
+                    Repeater {
+                        model: ["#ff4646", "#ffa028", "#fae63c", "#50e678", "#3cc8ff", "#5a6eff", "#be5aff", "#ff5ac8", ""]
+                        JxMenuItem { text: modelData.length ? "⬤  " + modelData : qsTr("Color de fábrica")
+                                     onTriggered: root.deck.setHotCueColor(cueMenu.slot, modelData) }
+                    }
+                }
+                JxMenuItem { text: qsTr("🗑  Borrar"); onTriggered: root.deck.clearHotCue(cueMenu.slot) }
+            }
+            JxPrompt { id: cueNamePrompt; onAccepted: function(t) { root.deck.setHotCueName(cueMenu.slot, t) } }
         }
 
         // ---------- Loops y salto de beats
@@ -323,6 +350,37 @@ Rectangle {
             }
             JxButton { Layout.preferredWidth: 34; Layout.preferredHeight: 28; text: "÷2"; bold: false; onClicked: root.deck.loopHalve() }
             JxButton { Layout.preferredWidth: 34; Layout.preferredHeight: 28; text: "×2"; bold: false; onClicked: root.deck.loopDouble() }
+            JxButton {   // guardar el loop activo (POI)
+                Layout.preferredWidth: 30; Layout.preferredHeight: 28; text: "💾"; bold: false; fontSize: 11
+                enabledLook: root.deck.loopActive
+                onClicked: if (root.deck.loopActive) root.deck.saveCurrentLoop("")
+            }
+            JxButton {   // loops guardados de la pista
+                Layout.preferredWidth: 34; Layout.preferredHeight: 28; bold: false; fontSize: 10
+                text: root.deck.savedLoops.length + " ▾"
+                enabledLook: root.deck.savedLoops.length > 0
+                onClicked: if (root.deck.savedLoops.length > 0) loopMenu.popup()
+            }
+            JxMenu {
+                id: loopMenu
+                property int target: 0
+                Repeater {
+                    model: root.deck.savedLoops
+                    JxMenuItem { text: "🔁  " + modelData.name + (modelData.beats > 0 ? "  ·  " + modelData.beats + qsTr(" beats") : "")
+                                 onTriggered: root.deck.recallLoop(index) }
+                }
+                JxMenu {
+                    title: qsTr("✏  Renombrar")
+                    Repeater { model: root.deck.savedLoops
+                               JxMenuItem { text: modelData.name; onTriggered: { loopMenu.target = index; loopNamePrompt.ask(qsTr("Nombre del loop"), modelData.name, qsTr("Guardar")) } } }
+                }
+                JxMenu {
+                    title: qsTr("🗑  Borrar")
+                    Repeater { model: root.deck.savedLoops
+                               JxMenuItem { text: modelData.name; onTriggered: root.deck.deleteLoop(index) } }
+                }
+            }
+            JxPrompt { id: loopNamePrompt; onAccepted: function(t) { root.deck.renameLoop(loopMenu.target, t) } }
             JxButton { Layout.preferredWidth: 30; Layout.preferredHeight: 28; text: "◀"; bold: false; onClicked: root.deck.beatJump(-4) }
             JxButton { Layout.preferredWidth: 30; Layout.preferredHeight: 28; text: "▶"; bold: false; onClicked: root.deck.beatJump(4) }
         }

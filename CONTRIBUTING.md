@@ -8,6 +8,6 @@
 3. **Clean room:** no copies código, gráficos, sonidos, skins ni textos de VirtualDJ u otro software propietario. Describe comportamientos, no los copies.
 4. Dependencias nuevas: verifica que su licencia aparezca como compatible en [05-LICENCIAS-Y-DEPENDENCIAS](docs/05-LICENCIAS-Y-DEPENDENCIAS.md).
 5. Código del hilo de audio: sin reservas de memoria, sin *locks*, sin E/S.
-6. Mapeos de controladores: carpeta `controllers/<marca>/<modelo>/` con `controller.json`, `controller.js` y una foto/diagrama propio.
+6. Mapeos de controladores: un archivo JSON en `resources/mapeos/<modelo>.json` (agrégalo también a `RESOURCES` en `CMakeLists.txt`). Puedes exportarlo desde la app con **MIDI → Exportar** después de usar **Aprender**.
 
 Idioma del proyecto: español (documentación también en inglés).

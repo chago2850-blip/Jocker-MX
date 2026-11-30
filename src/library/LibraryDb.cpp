@@ -5,6 +5,9 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QMutex>
 #include <QRegularExpression>
 #include <QSet>
@@ -36,6 +39,7 @@ const char* kSchema[] = {
     "CREATE TABLE IF NOT EXISTS playlist_items (id INTEGER PRIMARY KEY, playlist_id INTEGER NOT NULL,"
     " pos INTEGER NOT NULL, path TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS idx_pli ON playlist_items(playlist_id, pos)",
+    "CREATE TABLE IF NOT EXISTS smart_folders (id INTEGER PRIMARY KEY, name TEXT NOT NULL, rule TEXT NOT NULL, created INTEGER)",
 };
 
 QString hotToText(const QVector<double>& h) {
@@ -44,11 +48,35 @@ QString hotToText(const QVector<double>& h) {
     return l.join(',');
 }
 QVector<double> textToHot(const QString& s) {
-    QVector<double> h(8, -1.0);
+    QVector<double> h(kHotCueCount, -1.0);
     const QStringList l = s.split(',', Qt::SkipEmptyParts);
-    for (int i = 0; i < l.size() && i < 8; ++i) h[i] = l[i].toDouble();
+    for (int i = 0; i < l.size() && i < kHotCueCount; ++i) h[i] = l[i].toDouble();
     return h;
 }
+
+// POI extra (nombres y colores de los hot cues, loops guardados) en JSON dentro de tracks.poi
+QJsonObject readPoi(QSqlDatabase& d, const QString& path) {
+    QSqlQuery q(d);
+    q.prepare("SELECT poi FROM tracks WHERE path = ?");
+    q.addBindValue(path);
+    if (q.exec() && q.next()) return QJsonDocument::fromJson(q.value(0).toString().toUtf8()).object();
+    return {};
+}
+void writePoi(QSqlDatabase& d, const QString& path, const QJsonObject& o) {
+    QSqlQuery q(d);
+    q.prepare("UPDATE tracks SET poi = ? WHERE path = ?");
+    q.addBindValue(QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact)));
+    q.addBindValue(path);
+    q.exec();
+}
+QStringList toList(const QJsonValue& v) {
+    QStringList out(kHotCueCount, QString());
+    const QJsonArray a = v.toArray();
+    for (int i = 0; i < a.size() && i < kHotCueCount; ++i) out[i] = a[i].toString();
+    return out;
+}
+
+QString likeEscape(QString s) { return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"); }
 qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
 
 // Minúsculas y sin acentos: "Canción Ñandú" → "cancion nandu"
@@ -59,6 +87,72 @@ QString fold(const QString& in) {
     for (const QChar c : d)
         if (c.category() != QChar::Mark_NonSpacing) out.append(c.toLower());
     return out;
+}
+
+// Términos de búsqueda (también las reglas de las carpetas inteligentes). Cada palabra es un filtro (Y):
+//   texto            título/artista/álbum/género/archivo (sin acentos)   -texto  lo excluye
+//   bpm:120-128      bpm:124 (124-124.99)        key:8A   (tonalidad Camelot)
+//   genre:house  artist:x  album:x  title:x  format:mp3 (contiene; «_» = espacio)
+//   year:1990-1999   plays:5 (5 o más)   plays:0 (nunca tocadas)   rating:4 (4 estrellas o más)
+//   added:30d (agregadas en los últimos 30 días)   played:7d (tocadas en 7 días)   notplayed:90d
+void addFilterTerms(const QString& filter, QStringList& where, QVariantList& binds) {
+    static const QRegularExpression rangeRe(QStringLiteral("^(\\d+(?:\\.\\d+)?)(?:-(\\d+(?:\\.\\d+)?))?$"));
+    static const QRegularExpression daysRe(QStringLiteral("^(\\d+)([dwmy]?)$"));
+    auto range = [&](const QString& col, const QString& v, double width) {
+        const auto m = rangeRe.match(v);
+        if (!m.hasMatch()) return false;
+        const double a = m.captured(1).toDouble();
+        const double b = m.captured(2).isEmpty() ? a + width : m.captured(2).toDouble();
+        where << col + " BETWEEN ? AND ?";
+        binds << a << b;
+        return true;
+    };
+    auto days = [&](const QString& v) -> qint64 {
+        const auto m = daysRe.match(v);
+        if (!m.hasMatch()) return -1;
+        const qint64 n = m.captured(1).toLongLong();
+        const QString u = m.captured(2);
+        return n * (u == "w" ? 7 : u == "m" ? 30 : u == "y" ? 365 : 1) * 86400;
+    };
+    for (QString w : filter.split(' ', Qt::SkipEmptyParts)) {
+        bool negate = false;
+        if (w.size() > 1 && w.startsWith('-')) { negate = true; w = w.mid(1); }
+        const int colon = w.indexOf(':');
+        const QString k = colon > 0 ? w.left(colon).toLower() : QString();
+        QString v = colon > 0 ? w.mid(colon + 1) : w;
+        v.replace('_', ' ');
+        const int before = where.size();
+        bool handled = true;
+        if (k == "bpm") handled = range("(CASE WHEN t.bpm > 0 THEN t.bpm ELSE t.tag_bpm END)", v, 0.999);
+        else if (k == "key") { where << "t.musical_key LIKE ?"; binds << v + "%"; }
+        else if (k == "genre" || k == "artist" || k == "album" || k == "title" || k == "format") {
+            const QString col = k == "genre" ? "t.genre" : k == "artist" ? "t.artist" : k == "album" ? "t.album" : k == "title" ? "t.title" : "t.format";
+            where << "IFNULL(" + col + ",'') LIKE ?";
+            binds << "%" + v + "%";
+        } else if (k == "year") handled = range("CAST(t.year AS INTEGER)", v, 0);
+        else if (k == "plays") {
+            bool ok = false;
+            const int n = v.toInt(&ok);
+            if (!ok) handled = range("t.play_count", v, 0);
+            else if (n == 0) where << "t.play_count = 0";
+            else { where << "t.play_count >= ?"; binds << n; }
+        } else if (k == "rating") {
+            where << "t.rating >= ?";
+            binds << v.toInt();
+        } else if (k == "added" || k == "played" || k == "notplayed") {
+            const qint64 secs = days(v);
+            if (secs < 0) handled = false;
+            else if (k == "added") { where << "t.added >= ?"; binds << now() - secs; }
+            else if (k == "played") { where << "t.last_played >= ?"; binds << now() - secs; }
+            else { where << "t.last_played < ?"; binds << now() - secs; }
+        } else handled = false;
+        if (!handled) {
+            while (where.size() > before) { where.removeLast(); }
+            where << "(t.search LIKE ? OR t.path LIKE ?)";
+            binds << "%" + fold(w) + "%" << "%" + w + "%";
+        }
+        if (negate && where.size() > before) where.last() = "NOT (" + where.last() + ")";
+    }
 }
 } // namespace
 
@@ -85,6 +179,7 @@ bool LibraryDb::open(const QString& p) {
         }
     }
     q.exec("ALTER TABLE tracks ADD COLUMN search TEXT");   // migración 0.2 (falla sin daño si ya existe)
+    q.exec("ALTER TABLE tracks ADD COLUMN poi TEXT");      // migración 1.1: nombres/colores de hot cues y loops guardados
     return true;
 }
 
@@ -177,22 +272,9 @@ QList<TrackRow> LibraryDb::query(View view, const QString& folderPrefix, const Q
         where << "t.path LIKE ? ESCAPE '\\'";
         binds << pre + "%";
     }
-    static const QRegularExpression bpmRe(QStringLiteral("^bpm:(\\d+(?:\\.\\d+)?)(?:-(\\d+(?:\\.\\d+)?))?$"));
-    for (const QString& w : filter.split(' ', Qt::SkipEmptyParts)) {
-        const auto m = bpmRe.match(w.toLower());
-        if (m.hasMatch()) {
-            const double a = m.captured(1).toDouble();
-            const double b = m.captured(2).isEmpty() ? a + 0.999 : m.captured(2).toDouble();
-            where << "(CASE WHEN t.bpm > 0 THEN t.bpm ELSE t.tag_bpm END) BETWEEN ? AND ?";
-            binds << a << b;
-        } else if (w.startsWith("key:", Qt::CaseInsensitive)) {
-            where << "t.musical_key LIKE ?";
-            binds << w.mid(4) + "%";
-        } else {
-            where << "(t.search LIKE ? OR t.path LIKE ?)";
-            binds << "%" + fold(w) + "%" << "%" + w + "%";
-        }
-    }
+    QString effective = filter;
+    if (view == View::Smart) effective = smartRule(playlistId) + QLatin1Char(' ') + filter;
+    addFilterTerms(effective, where, binds);
 
     QString sql = "SELECT t.id, t.path, t.title, t.artist, t.album, t.genre, t.musical_key, t.year, t.format,"
                   " t.duration, CASE WHEN t.bpm > 0 THEN t.bpm ELSE t.tag_bpm END, t.play_count, t.last_played, t.added";
@@ -222,6 +304,7 @@ QList<TrackRow> LibraryDb::query(View view, const QString& folderPrefix, const Q
         order = "t.added DESC, t.id DESC";
         break;
     case View::All:
+    case View::Smart:
         sql += ", 0 FROM tracks t";
         break;
     case View::Playlist:
@@ -307,6 +390,15 @@ TrackState LibraryDb::state(const QString& path) {
         s.cue = q.value(2).toDouble();
         s.hotCues = textToHot(q.value(3).toString());
         s.gridLocked = q.value(4).toInt() != 0;
+        QSqlDatabase d = db();
+        const QJsonObject poi = readPoi(d, path);
+        s.hotNames = toList(poi.value("names"));
+        s.hotColors = toList(poi.value("colors"));
+        for (const QJsonValue& v : poi.value("loops").toArray()) {
+            const QJsonObject o = v.toObject();
+            SavedLoop l{o.value("start").toDouble(), o.value("end").toDouble(), o.value("name").toString()};
+            if (l.end > l.start) s.loops << l;
+        }
     }
     return s;
 }
@@ -351,6 +443,86 @@ void LibraryDb::saveHotCues(const QString& path, const QVector<double>& hot) {
     q.addBindValue(hotToText(hot));   // segundos
     q.addBindValue(path);
     q.exec();
+}
+
+void LibraryDb::saveHotCueInfo(const QString& path, const QStringList& names, const QStringList& colors) {
+    QSqlDatabase d = db();
+    ensureTrack(d, path);
+    QJsonObject poi = readPoi(d, path);
+    poi["names"] = QJsonArray::fromStringList(names);
+    poi["colors"] = QJsonArray::fromStringList(colors);
+    writePoi(d, path, poi);
+}
+
+void LibraryDb::saveLoops(const QString& path, const QList<SavedLoop>& loops) {
+    QSqlDatabase d = db();
+    ensureTrack(d, path);
+    QJsonObject poi = readPoi(d, path);
+    QJsonArray arr;
+    for (const SavedLoop& l : loops) arr.append(QJsonObject{{"start", l.start}, {"end", l.end}, {"name", l.name}});
+    poi["loops"] = arr;
+    writePoi(d, path, poi);
+}
+
+QString LibraryDb::fileNameMatch(const QString& fileName) {
+    if (fileName.isEmpty()) return {};
+    QSqlQuery q(db());
+    q.prepare("SELECT path FROM tracks WHERE (path LIKE ? ESCAPE '\\' OR path LIKE ? ESCAPE '\\') ORDER BY id LIMIT 5");
+    q.addBindValue("%/" + likeEscape(fileName));
+    q.addBindValue("%\\\\" + likeEscape(fileName));   // rutas de Windows con «\»
+    if (q.exec())
+        while (q.next()) {
+            const QString p = q.value(0).toString();
+            if (QFileInfo::exists(p)) return p;
+        }
+    return {};
+}
+
+// ------------------------------------------------------------------ carpetas inteligentes
+QList<SmartFolder> LibraryDb::smartFolders() {
+    QList<SmartFolder> out;
+    QSqlQuery q(db());
+    q.exec("SELECT id, name, rule FROM smart_folders ORDER BY name COLLATE NOCASE");
+    while (q.next()) out << SmartFolder{q.value(0).toLongLong(), q.value(1).toString(), q.value(2).toString()};
+    return out;
+}
+
+qint64 LibraryDb::saveSmartFolder(qint64 id, const QString& name, const QString& rule) {
+    QSqlQuery q(db());
+    const QString n = name.trimmed().isEmpty() ? QStringLiteral("Carpeta inteligente") : name.trimmed();
+    if (id > 0) {
+        q.prepare("UPDATE smart_folders SET name = ?, rule = ? WHERE id = ?");
+        q.addBindValue(n);
+        q.addBindValue(rule.trimmed());
+        q.addBindValue(id);
+        return q.exec() && q.numRowsAffected() > 0 ? id : 0;
+    }
+    q.prepare("INSERT INTO smart_folders(name, rule, created) VALUES(?, ?, ?)");
+    q.addBindValue(n);
+    q.addBindValue(rule.trimmed());
+    q.addBindValue(now());
+    return q.exec() ? q.lastInsertId().toLongLong() : 0;
+}
+
+void LibraryDb::deleteSmartFolder(qint64 id) {
+    QSqlQuery q(db());
+    q.prepare("DELETE FROM smart_folders WHERE id = ?");
+    q.addBindValue(id);
+    q.exec();
+}
+
+QString LibraryDb::smartRule(qint64 id) {
+    QSqlQuery q(db());
+    q.prepare("SELECT rule FROM smart_folders WHERE id = ?");
+    q.addBindValue(id);
+    return q.exec() && q.next() ? q.value(0).toString() : QString();
+}
+
+qint64 LibraryDb::playlistByName(const QString& name) {
+    QSqlQuery q(db());
+    q.prepare("SELECT id FROM playlists WHERE name = ? LIMIT 1");
+    q.addBindValue(name);
+    return q.exec() && q.next() ? q.value(0).toLongLong() : 0;
 }
 
 void LibraryDb::saveGrid(const QString& path, double bpm, double firstBeat) {

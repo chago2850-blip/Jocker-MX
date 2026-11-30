@@ -128,4 +128,5 @@ ApplicationWindow {
     Component { id: touchUi; TouchUi { onOpenMidi: midiDialog.open() } }
 
     KaraokeScreen {}   // pantalla del público (karaoke / video)
+    AppNotices {}      // versión nueva y reporte de fallos
 }

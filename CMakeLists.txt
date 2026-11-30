@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(JockerMX VERSION 1.0.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
-set(JOCKER_VERSION_STRING "1.0.0")
+set(JOCKER_VERSION_STRING "1.1.0-dev")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -175,6 +175,9 @@ qt_add_executable(jocker-mx WIN32 MACOSX_BUNDLE
   src/analysis/PlatformDecoder.h src/analysis/PlatformDecoder.cpp
   src/library/TagReader.h src/library/TagReader.cpp
   src/library/LibraryDb.h src/library/LibraryDb.cpp
+  src/library/Importers.h src/library/Importers.cpp
+  src/remote/RemoteServer.h src/remote/RemoteServer.cpp
+  src/app/CrashLog.h src/app/CrashLog.cpp
   src/stems/StemModel.h src/stems/StemModel.cpp
   src/stems/StemSeparator.h src/stems/StemSeparator.cpp
   src/stems/StemsService.h src/stems/StemsService.cpp
@@ -233,6 +236,8 @@ qt_add_qml_module(jocker-mx
     src/app/AutomixController.h src/app/AutomixController.cpp
     src/app/EventScheduler.h src/app/EventScheduler.cpp
     src/app/KaraokeController.h src/app/KaraokeController.cpp
+    src/app/UpdateChecker.h src/app/UpdateChecker.cpp
+    src/app/RemoteController.h src/app/RemoteController.cpp
   QML_FILES
     qml/Main.qml
     qml/Theme.qml
@@ -250,6 +255,8 @@ qt_add_qml_module(jocker-mx
     qml/TouchKaraoke.qml
     qml/RadioPanel.qml
     qml/RequestsPanel.qml
+    qml/RemotePanel.qml
+    qml/AppNotices.qml
     qml/AssistantPanel.qml
     qml/DvsPanel.qml
     qml/StreamPanel.qml
@@ -358,7 +365,7 @@ if(ANDROID)
     QT_ANDROID_PACKAGE_NAME "org.jockermx.app"
     QT_ANDROID_APP_NAME "Jocker-MX"
     QT_ANDROID_VERSION_NAME "${JOCKER_VERSION_STRING}"
-    QT_ANDROID_VERSION_CODE 8
+    QT_ANDROID_VERSION_CODE 9
     QT_ANDROID_TARGET_SDK_VERSION 34
     QT_ANDROID_MIN_SDK_VERSION 28
     QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/android")
@@ -491,7 +498,11 @@ if(JOCKER_BUILD_TESTS)
     src/stream/MediaEncoders.h src/stream/MediaEncoders.cpp
     src/stream/VideoStreamer.h src/stream/VideoStreamer.cpp
     src/app/StreamController.h src/app/StreamController.cpp
-    src/library/TagReader.cpp src/library/LibraryDb.cpp
+    src/library/TagReader.cpp src/library/LibraryDb.cpp src/library/Importers.h src/library/Importers.cpp
+    src/remote/RemoteServer.h src/remote/RemoteServer.cpp
+    src/app/RemoteController.h src/app/RemoteController.cpp
+    src/app/UpdateChecker.h src/app/UpdateChecker.cpp
+    src/app/CrashLog.h src/app/CrashLog.cpp
     src/stems/StemModel.cpp src/stems/StemSeparator.cpp src/stems/StemsService.h src/stems/StemsService.cpp
     src/app/DeckController.h src/app/DeckController.cpp
     src/app/Mixer.h src/app/Mixer.cpp

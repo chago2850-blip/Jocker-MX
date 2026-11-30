@@ -6,7 +6,7 @@ import JockerMX
 // «Más»: video, transmisión en vivo, grabación, MIDI, pantalla del público y modo de interfaz.
 Item {
     id: root
-    property int sub: 0          // 0 menú, 1 video, 2 en vivo, 3 radio local, 4 video en vivo, 5 micrófono, 6 Pide-MX, 7 asistente
+    property int sub: 0          // 0 menú, 1 video, 2 en vivo, 3 radio local, 4 video en vivo, 5 micrófono, 6 Pide-MX, 7 asistente, 8 control remoto
     signal openMidi()
 
     function back() { if (sub !== 0) { sub = 0; return true } return false }
@@ -39,6 +39,8 @@ Item {
                        accent: Theme.green; active: radio.running; onClicked: root.sub = 3 }
                 Tile { text: qsTr("🙋  Pide-MX"); sub: requests.running ? requests.pendingCount + qsTr(" esperando") : qsTr("el público pide con QR")
                        accent: Theme.magenta; active: requests.running; onClicked: root.sub = 6 }
+                Tile { text: qsTr("📱  Control remoto"); sub: remote.running ? qsTr("PIN ") + remote.pin : qsTr("desde otro celular, con QR")
+                       accent: Theme.cyan; active: remote.running; onClicked: root.sub = 8 }
                 Tile { text: qsTr("🤖  Asistente"); sub: assistant.autoFill ? qsTr("Automix sin fin") : qsTr("qué tocar después · letras")
                        accent: Theme.gold; active: assistant.autoFill; onClicked: root.sub = 7 }
                 Tile { text: recorder.recording ? qsTr("⏹  Detener") : qsTr("⏺  Grabar")
@@ -50,7 +52,10 @@ Item {
                 Tile { text: i18n.current === "en" ? "🌐  Español" : "🌐  English"; sub: i18n.current === "en" ? "cambiar idioma" : "change language"
                        onClicked: i18n.cycle() }
                 Tile { text: qsTr("🖥  Escritorio"); sub: qsTr("interfaz completa"); onClicked: uiPrefs.touch = false }
-                Tile { text: qsTr("Jocker-MX"); sub: appVersion + qsTr(" · GPL 3"); enabledLook: false }
+                Tile { text: updates.available ? qsTr("⬆  Jocker-MX ") + updates.latestVersion : qsTr("Jocker-MX")
+                       sub: updates.available ? qsTr("versión nueva: toca para descargar") : (updates.checking ? qsTr("buscando…") : appVersion + qsTr(" · buscar actualizaciones"))
+                       accent: Theme.green; active: updates.available
+                       onClicked: updates.available ? updates.openDownload() : updates.check() }
             }
         }
         VideoPanel {}
@@ -60,5 +65,6 @@ Item {
         MicPanel {}
         RequestsPanel {}
         AssistantPanel {}
+        RemotePanel {}
     }
 }

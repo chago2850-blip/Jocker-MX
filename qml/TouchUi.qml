@@ -11,7 +11,7 @@ Item {
     id: t
     signal openMidi()
     property int page: startupPanel === "biblioteca" ? 1 : startupPanel === "automix" ? 2 : startupPanel === "sampler" ? 3
-                     : startupPanel === "karaoke" ? 4 : (startupPanel === "video" || startupPanel === "camara" || startupPanel === "envivo" || startupPanel === "radio" || startupPanel === "videovivo" || startupPanel === "mic" || startupPanel === "mas") ? 5 : 0
+                     : startupPanel === "karaoke" ? 4 : (startupPanel === "video" || startupPanel === "camara" || startupPanel === "envivo" || startupPanel === "radio" || startupPanel === "videovivo" || startupPanel === "mic" || startupPanel === "remoto" || startupPanel === "mas") ? 5 : 0
     readonly property bool landscape: width >= height
     focus: true
 
@@ -21,6 +21,7 @@ Item {
         else if (startupPanel === "radio") more.sub = 3
         else if (startupPanel === "videovivo") more.sub = 4
         else if (startupPanel === "mic") more.sub = 5
+        else if (startupPanel === "remoto") more.sub = 8
         navRep.itemAt(t.page).forceActiveFocus()
     }
 

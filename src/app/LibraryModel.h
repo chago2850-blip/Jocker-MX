@@ -19,7 +19,7 @@ class LibraryModel : public QAbstractListModel {
     QML_UNCREATABLE("Lo crea la aplicación")
     Q_PROPERTY(QString folder READ folder WRITE setFolder NOTIFY folderChanged)
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
-    Q_PROPERTY(int view READ view WRITE setView NOTIFY viewChanged)   // 0 todas, 1 historial, 2 más tocadas, 3 recientes
+    Q_PROPERTY(int view READ view WRITE setView NOTIFY viewChanged)   // 0 todas, 1 historial, 2 más tocadas, 3 recientes, 4 lista, 5 carpeta inteligente
     Q_PROPERTY(QString sortKey READ sortKey NOTIFY sortChanged)
     Q_PROPERTY(bool ascending READ ascending NOTIFY sortChanged)
     Q_PROPERTY(int totalCount READ totalCount NOTIFY countsChanged)
@@ -31,6 +31,10 @@ class LibraryModel : public QAbstractListModel {
     Q_PROPERTY(int analysisTotal READ analysisTotal NOTIFY analysisChanged)
     Q_PROPERTY(qint64 playlistId READ playlistId WRITE setPlaylistId NOTIFY viewChanged)   // vista 4
     Q_PROPERTY(QVariantList playlists READ playlists NOTIFY playlistsChanged)              // [{id, name, count}]
+    Q_PROPERTY(qint64 smartFolderId READ smartFolderId WRITE setSmartFolderId NOTIFY viewChanged)   // vista 5
+    Q_PROPERTY(QVariantList smartFolders READ smartFolders NOTIFY playlistsChanged)        // [{id, name, rule}]
+    Q_PROPERTY(bool importing READ importing NOTIFY importChanged)
+    Q_PROPERTY(QString importMessage READ importMessage NOTIFY importChanged)
 
 public:
     enum Roles {
@@ -62,6 +66,19 @@ public:
     qint64 playlistId() const { return m_playlistId; }
     void setPlaylistId(qint64 id);
     QVariantList playlists() const { return m_playlists; }
+    qint64 smartFolderId() const { return m_smartId; }
+    void setSmartFolderId(qint64 id);
+    QVariantList smartFolders() const { return m_smartFolders; }
+    bool importing() const { return m_importing; }
+    QString importMessage() const { return m_importMessage; }
+
+    // Carpetas inteligentes
+    Q_INVOKABLE qint64 saveSmartFolder(qint64 id, const QString& name, const QString& rule);
+    Q_INVOKABLE void deleteSmartFolder(qint64 id);
+    Q_INVOKABLE QString smartRule(qint64 id) const { return LibraryDb::smartRule(id); }
+    // Importar de Rekordbox (.xml), Traktor (.nml) o Serato (carpeta _Serato_), en segundo plano
+    Q_INVOKABLE void importFrom(const QString& pathOrUrl, bool overwrite = false);
+    Q_INVOKABLE QStringList importSources() const;
 
     Q_INVOKABLE QStringList visiblePaths() const;            // pistas visibles, en orden
     Q_INVOKABLE qint64 createPlaylist(const QString& name, const QStringList& paths = {});
@@ -93,6 +110,8 @@ signals:
     void scanProgress();
     void analysisChanged();
     void playlistsChanged();
+    void importChanged();
+    void importFinished(bool ok, const QString& message);
 
 private:
     QString m_folder, m_filter;
@@ -112,7 +131,10 @@ private:
     std::atomic<bool> m_cancelAnalysis{false};
     qint64 m_playlistId = 0;
     mutable QHash<QString, bool> m_karaokeCache;   // ¿tiene .cdg/.lrc al lado? (sólo filas visibles)
-    QVariantList m_playlists;
+    QVariantList m_playlists, m_smartFolders;
+    qint64 m_smartId = 0;
+    bool m_importing = false;
+    QString m_importMessage;
     void reloadPlaylists();
 };
 

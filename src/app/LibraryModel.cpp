@@ -6,6 +6,7 @@
 #include "analysis/Analyzer.h"
 #include "analysis/KeyDetector.h"
 #include "library/TagReader.h"
+#include "library/Importers.h"
 
 #include <QDirIterator>
 #include <algorithm>
@@ -142,7 +143,66 @@ void LibraryModel::reloadPlaylists() {
     m_playlists.clear();
     for (const PlaylistInfo& p : LibraryDb::playlists())
         m_playlists << QVariantMap{{"id", p.id}, {"name", p.name}, {"count", p.count}};
+    m_smartFolders.clear();
+    for (const SmartFolder& f : LibraryDb::smartFolders())
+        m_smartFolders << QVariantMap{{"id", f.id}, {"name", f.name}, {"rule", f.rule}};
     emit playlistsChanged();
+}
+
+void LibraryModel::setSmartFolderId(qint64 id) {
+    if (id == m_smartId && m_view == 5) return;
+    m_smartId = id;
+    if (m_view == 4 && m_sortKey == QLatin1String("pos")) {
+        QSettings s;
+        m_sortKey = s.value("library/sort", "artist").toString();
+        m_asc = s.value("library/asc", true).toBool();
+        emit sortChanged();
+    }
+    m_view = 5;
+    emit viewChanged();
+    refresh();
+}
+
+qint64 LibraryModel::saveSmartFolder(qint64 id, const QString& name, const QString& rule) {
+    const qint64 out = LibraryDb::saveSmartFolder(id, name, rule);
+    reloadPlaylists();
+    if (out && m_view == 5 && m_smartId == out) refresh();
+    return out;
+}
+
+void LibraryModel::deleteSmartFolder(qint64 id) {
+    LibraryDb::deleteSmartFolder(id);
+    if (m_view == 5 && m_smartId == id) setView(0);
+    reloadPlaylists();
+}
+
+QStringList LibraryModel::importSources() const { return defaultImportSources(); }
+
+void LibraryModel::importFrom(const QString& pathOrUrl, bool overwrite) {
+    if (m_importing || pathOrUrl.isEmpty()) return;
+    m_importing = true;
+    m_importMessage = tr("Importando…");
+    emit importChanged();
+    auto* watcher = new QFutureWatcher<QPair<bool, QString>>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher]() {
+        const auto res = watcher->result();
+        watcher->deleteLater();
+        m_importing = false;
+        m_importMessage = res.second;
+        emit importChanged();
+        reloadPlaylists();
+        refresh();
+        emit importFinished(res.first, res.second);
+    });
+    watcher->setFuture(QtConcurrent::run([pathOrUrl, overwrite]() -> QPair<bool, QString> {
+        const ImportResult r = importAny(pathOrUrl);
+        if (!r.error.isEmpty() && r.tracks.isEmpty()) return {false, r.error};
+        ImportOptions opt;
+        opt.overwriteCues = overwrite;
+        opt.overwriteGrid = overwrite;
+        const ImportStats st = applyImport(r, opt);
+        return {true, QStringLiteral("%1: %2").arg(r.source, st.summary())};
+    }));
 }
 
 QStringList LibraryModel::visiblePaths() const {
@@ -220,7 +280,8 @@ void LibraryModel::refresh() {
     // En una lista se respeta su orden; ordenar por columna sólo cambia la vista.
     const QString sort = view == LibraryDb::View::Playlist && m_sortKey == QLatin1String("pos") ? QString() : m_sortKey;
     m_rows = LibraryDb::query(view, prefix, m_filter, view == LibraryDb::View::Playlist ? sort : m_sortKey,
-                              view == LibraryDb::View::Playlist && sort.isEmpty() ? true : m_asc, 20000, m_playlistId);
+                              view == LibraryDb::View::Playlist && sort.isEmpty() ? true : m_asc, 20000,
+                              view == LibraryDb::View::Smart ? m_smartId : m_playlistId);
     endResetModel();
     m_total = prefix.isEmpty() ? 0 : LibraryDb::count(prefix);
     emit countsChanged();

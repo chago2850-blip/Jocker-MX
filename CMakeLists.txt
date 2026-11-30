@@ -190,6 +190,8 @@ if(JOCKER_SRT)
   target_compile_definitions(jxsrt INTERFACE JX_HAVE_SRT)
   if(WIN32)
     target_link_libraries(jxsrt INTERFACE ws2_32)
+    # logging_api.h incluye «win/syslog_defs.h» en Windows
+    target_include_directories(jxsrt INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/srt/common)
   endif()
 endif()
 

@@ -106,7 +106,10 @@ jobs:
         env: { JX_STEMS_MODEL: "${{ github.workspace }}/models/jx-stems-4.bin" }
         run: ./build/jx-tests
       - name: AppImage y .tar.gz
-        run: tools/linux-appimage.sh build "$(grep -oP 'JOCKER_VERSION_STRING "\K[^"]+' CMakeLists.txt)"
+        run: |
+          # Sólo se usa SQLite: los demás controladores piden bibliotecas que no hay (Mimer, ODBC, MySQL, PostgreSQL)
+          find "$QT_ROOT_DIR/plugins/sqldrivers" -name 'libqsql*.so' ! -name 'libqsqlite.so' -delete
+          tools/linux-appimage.sh build "$(grep -oP 'JOCKER_VERSION_STRING "\K[^"]+' CMakeLists.txt)"
       - name: Probar que abre (X11 y Wayland)
         run: |
           A=$(ls jocker-mx-*-x86_64.AppImage)

@@ -57,8 +57,13 @@ int main(int argc, char* argv[]) {
 #if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
     // En sesiones Wayland (GNOME, Zorin, Ubuntu…) el cliente Wayland de Qt 6.4 se cae al crear la interfaz
     // (QWaylandInputDevice::textInput). Se usa X11 por XWayland y, si no hay, Wayland. QT_QPA_PLATFORM lo cambia.
-    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM") && qgetenv("XDG_SESSION_TYPE") == "wayland")
+    const bool wayland = qgetenv("XDG_SESSION_TYPE") == "wayland" || !qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY");
+    if (wayland && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM"))
         qputenv("QT_QPA_PLATFORM", "xcb;wayland");
+    // El cierre viene del método de entrada de texto de Wayland: con otro módulo (compose, que respeta las teclas
+    // muertas para acentos) ya no se toca. Si el sistema ya define uno (ibus, fcitx…) se respeta.
+    if (wayland && qEnvironmentVariableIsEmpty("QT_IM_MODULE"))
+        qputenv("QT_IM_MODULE", "compose");
 #endif
     QGuiApplication app(argc, argv);
     QGuiApplication::setOrganizationName(QStringLiteral("Jocker-MX"));

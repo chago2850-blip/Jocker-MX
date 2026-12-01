@@ -389,7 +389,7 @@ Press **F1** (or `?`) to see this list in the app. With 4 decks, deck shortcuts 
 - **DVS has no signal**: check the turntable is on the right input, raise the sound card's gain and, if the track plays backwards, use **Swap left/right**.
 - **A track won't load**: MP3, WAV, FLAC, OGG, AAC/M4A and AIFF are supported. Copy-protected files (DRM) can't be opened. On Android, for now, only MP3, WAV, FLAC and OGG.
 - **Phones can't open Pide-MX or the radio**: they must be on the same Wi-Fi as the computer (not mobile data) and the firewall must allow the port (8090 and 8000).
-- **Linux: the app doesn't open on Wayland** (versions 1.0 and 1.1.0): update to 1.1.1, or start it with `QT_QPA_PLATFORM=xcb jocker-mx`.
+- **Linux: the app doesn't open on Wayland** (versions 1.0 to 1.1.1): update to 1.1.2, or start it with `QT_IM_MODULE=compose jocker-mx`.
 - **macOS says it can't open the app**: try opening it once, then go to *System Settings → Privacy & Security* and click **Open Anyway** (this happens with builds not notarized by Apple).
 
 ## 9.1 Updates and crash reports

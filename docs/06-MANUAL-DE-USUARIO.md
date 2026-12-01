@@ -433,7 +433,7 @@ El cambio es inmediato y se recuerda. Algunos datos que ya estaban en pantalla (
 - **El DVS no tiene señal**: revisa que el tocadiscos esté en la entrada correcta, sube la ganancia de la tarjeta y, si la pista va al revés, usa **Invertir izquierda/derecha**.
 - **Los celulares no abren Pide-MX, la radio o el control remoto**: deben estar en la misma Wi-Fi que la computadora (no en datos móviles) y el cortafuegos debe permitir el puerto (8090, 8000 y 8092).
 - **Una pista no carga**: se leen MP3, WAV, FLAC, OGG, AAC/M4A y AIFF. Los archivos con protección de copia (DRM, p. ej. compras antiguas de iTunes o descargas de Apple Music/Spotify) no se pueden abrir. En Linux, AAC/M4A requiere las bibliotecas de FFmpeg (se instalan con el paquete). En Android, por ahora, sólo MP3, WAV, FLAC y OGG.
-- **Linux: la app no abre en Wayland** (versiones 1.0 a 1.1.1): actualiza a la 1.1.2, o ábrela con `QT_IM_MODULE=compose jocker-mx`.
+- **Linux: la app no abre o se queda colgada sin ventana** (versiones 1.0 a 1.1.2): actualiza a la 1.1.3.
 - **macOS dice que no puede abrir la app**: intenta abrirla una vez, luego ve a *Ajustes del Sistema → Privacidad y seguridad* y pulsa **Abrir de todos modos** (pasa con las compilaciones que no están notarizadas por Apple; las oficiales lo estarán en cuanto el proyecto configure sus certificados).
 
 ## 9 bis. Actualizaciones y reportes de fallos

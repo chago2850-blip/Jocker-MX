@@ -95,11 +95,15 @@ void CameraController::refreshDevices() {
     if (m_fake) names << QCoreApplication::translate("jx", "Cámara de prueba");
 #ifdef JX_HAVE_VIDEO
     if (!m_fake) {
+        // Primero se piden las cámaras (eso arranca Qt Multimedia) y después se escucha el cambio, en diferido: con
+        // GStreamer (Linux, Qt 6.4) el aviso llega mientras Qt Multimedia arranca, y atenderlo ahí mismo dejaba la
+        // app colgada sin abrir ventana (vuelve a pedir el mismo candado).
+        d->inputs = QMediaDevices::videoInputs();
         if (!d->mediaDevices) {
             d->mediaDevices = std::make_unique<QMediaDevices>();
-            connect(d->mediaDevices.get(), &QMediaDevices::videoInputsChanged, this, &CameraController::refreshDevices);
+            connect(d->mediaDevices.get(), &QMediaDevices::videoInputsChanged, this, &CameraController::refreshDevices,
+                    Qt::QueuedConnection);
         }
-        d->inputs = QMediaDevices::videoInputs();
         for (const QCameraDevice& c : d->inputs) names << c.description();
     }
 #endif

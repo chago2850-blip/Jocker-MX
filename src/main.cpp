@@ -54,7 +54,8 @@
 #endif
 
 int main(int argc, char* argv[]) {
-#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID) && QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
+    // Sólo con el Qt 6.4 del sistema (.deb/.rpm); el AppImage trae Qt 6.8 y usa Wayland directo.
     // En sesiones Wayland (GNOME, Zorin, Ubuntu…) el cliente Wayland de Qt 6.4 se cae al crear la interfaz
     // (QWaylandInputDevice::textInput). Se usa X11 por XWayland y, si no hay, Wayland. QT_QPA_PLATFORM lo cambia.
     const bool wayland = qgetenv("XDG_SESSION_TYPE") == "wayland" || !qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY");

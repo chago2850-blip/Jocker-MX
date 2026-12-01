@@ -99,7 +99,8 @@ Descarga el instalador de tu sistema en [Releases](https://github.com/chago2850-
 |---|---|
 | macOS 12+ (Apple Silicon e Intel) | `.dmg` — arrastra la app a Aplicaciones. Si macOS no la deja abrir (compilación sin notarizar): ábrela una vez y ve a *Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos* |
 | Windows 10/11 | instalador `.exe` o `.zip` portátil |
-| Ubuntu 24.04+ / Debian 13+ | `.deb` → `sudo apt install ./jocker-mx_*.deb` |
+| **Cualquier Linux** (Ubuntu 22.04+, Zorin, Mint, Pop!_OS, Fedora…) | `.AppImage` (recomendado; trae su propio Qt) → `chmod +x jocker-mx-*.AppImage` y ábrelo. También hay un `.tar.gz` portátil: descomprime y abre `Jocker-MX/AppRun` |
+| Ubuntu 24.04 / Debian 13 | `.deb` → `sudo apt install ./jocker-mx_*.deb` |
 | Fedora 40+ | `.rpm` → `sudo dnf install ./jocker-mx-*.rpm` |
 | Android 9+ (ARM64) | `.apk` (alfa; pensada para tableta en horizontal) — permite instalar «apps desconocidas» |
 

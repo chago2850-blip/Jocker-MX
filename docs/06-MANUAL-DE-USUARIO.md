@@ -6,7 +6,7 @@
 Descarga el archivo de tu sistema en [Releases](https://github.com/chago2850-blip/Jocker-MX/releases):
 - **Windows 10/11**: instalador `.exe` (o `.zip` portátil). Si Windows muestra «Windows protegió su PC», pulsa **Más información → Ejecutar de todas formas** (pasa mientras el instalador no tenga firma digital).
 - **macOS 12+**: `.dmg`; arrastra Jocker-MX a Aplicaciones. Si macOS no la deja abrir, ve a *Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos*.
-- **Linux**: `.deb` (Ubuntu/Debian: `sudo apt install ./jocker-mx_*.deb`) o `.rpm` (Fedora: `sudo dnf install ./jocker-mx-*.rpm`).
+- **Linux**: `.AppImage` para cualquier distribución (recomendado: dale permiso de ejecución con clic derecho → *Propiedades* → *Permitir ejecutar*, o `chmod +x jocker-mx-*.AppImage`, y ábrelo), `.tar.gz` portátil (abre `Jocker-MX/AppRun`), `.deb` (Ubuntu/Debian: `sudo apt install ./jocker-mx_*.deb`) o `.rpm` (Fedora: `sudo dnf install ./jocker-mx-*.rpm`).
 - **Android 9+**: `.apk` (permite instalar apps de orígenes desconocidos).
 
 ## 1. Primer arranque

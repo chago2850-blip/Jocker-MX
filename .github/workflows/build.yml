@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Compila, prueba y empaqueta Jocker-MX para Linux (.deb/.rpm), Windows (instalador .exe + .zip) y macOS (.dmg).
+# Compila, prueba y empaqueta Jocker-MX para Linux (.deb/.rpm/AppImage), Windows (instalador .exe + .zip) y macOS (.dmg).
 name: Compilación e instaladores
 
 on:
@@ -76,6 +76,52 @@ jobs:
           path: |
             build/*.deb
             build/*.rpm
+
+  appimage:
+    name: Linux (AppImage, cualquier distribución)
+    needs: modelo
+    # Ubuntu 22.04 (glibc 2.35) para que funcione en distribuciones más antiguas y más nuevas; Qt 6.8 va incluido
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: stems-model, path: models }
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+          modules: qtmultimedia
+          cache: true
+      - name: Dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build g++-12 libgl1-mesa-dev libegl1-mesa-dev libasound2-dev libpulse-dev \
+            libxkbcommon-dev libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-render-util0 libxcb-xinerama0 libxcb-shape0 libxcb-randr0 libxcb-xfixes0 libxcb-sync1 \
+            libxcb-xkb1 libwayland-client0 libwayland-cursor0 libwayland-egl1 libfuse2 file xvfb weston
+      - name: Compilar
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-12 -DCMAKE_C_COMPILER=gcc-12
+          cmake --build build
+      - name: Pruebas
+        env: { JX_STEMS_MODEL: "${{ github.workspace }}/models/jx-stems-4.bin" }
+        run: ./build/jx-tests
+      - name: AppImage y .tar.gz
+        run: tools/linux-appimage.sh build "$(grep -oP 'JOCKER_VERSION_STRING "\K[^"]+' CMakeLists.txt)"
+      - name: Probar que abre (X11 y Wayland)
+        run: |
+          A=$(ls jocker-mx-*-x86_64.AppImage)
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          xvfb-run -a env XDG_SESSION_TYPE=x11 timeout 60 "./$A" --screenshot "$PWD/x11.png"
+          export XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"
+          weston --backend=headless-backend.so --socket=wl-ci & sleep 3
+          env -u DISPLAY WAYLAND_DISPLAY=wl-ci XDG_SESSION_TYPE=wayland timeout 60 "./$A" --screenshot "$PWD/wayland.png"
+          ls -la x11.png wayland.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jocker-mx-appimage
+          path: |
+            jocker-mx-*-x86_64.AppImage
+            jocker-mx-*-linux-x86_64.tar.gz
 
   windows:
     name: Windows (instalador)
@@ -244,7 +290,7 @@ jobs:
     name: Publicar versión
     # Se publica al subir una etiqueta v* o cuando el mensaje del commit incluye [publicar]
     if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publicar]'))
-    needs: [linux, windows, macos, android]
+    needs: [linux, appimage, windows, macos, android]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -287,6 +333,7 @@ jobs:
           |---|---|---|
           | **macOS 12+** (Apple Silicon e Intel) | \`jocker-mx-…-Darwin.dmg\` | Abre el .dmg y arrastra Jocker-MX a Aplicaciones. Si macOS no la deja abrir: ábrela una vez y ve a *Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos* |
           | **Windows 10/11** (64 bits) | \`jocker-mx-…-Windows.exe\` (instalador) o \`.zip\` (portátil) | Si SmartScreen avisa, pulsa *Más información → Ejecutar de todas formas* |
+          | **Cualquier Linux** (Ubuntu 22.04+, Zorin, Mint, Fedora…) | \`jocker-mx-…-x86_64.AppImage\` | Dale permiso de ejecución (clic derecho → Propiedades → Permitir ejecutar, o \`chmod +x\`) y ábrelo |
           | **Ubuntu 24.04+ / Debian 13+** | \`jocker-mx_…_amd64.deb\` | \`sudo apt install ./jocker-mx_*_amd64.deb\` |
           | **Fedora 40+** | \`jocker-mx-…x86_64.rpm\` | \`sudo dnf install ./jocker-mx-*.rpm\` |
           | **Android 9+** (ARM64) | \`jocker-mx-…-android-arm64.apk\` | Permite instalar apps de orígenes desconocidos |

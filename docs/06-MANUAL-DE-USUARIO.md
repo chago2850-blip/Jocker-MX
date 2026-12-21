@@ -417,6 +417,7 @@ Pulsa **F1** (o `?`) para ver esta lista dentro de la app. Con 4 decks, los ataj
 | `Ctrl+T` | Abrir/cerrar el micrófono |
 | `Ctrl+B` | Entrar / salir del Sandbox |
 | `Ctrl+L` | Cambiar el idioma (español / inglés) |
+| `Ctrl +` / `Ctrl −` / `Ctrl 0` | Agrandar / achicar / restablecer la interfaz (en Mac, `⌘`). La interfaz ya se ajusta sola al tamaño de la ventana |
 | `F1` | Ayuda de atajos |
 
 ## 8 bis. Idioma

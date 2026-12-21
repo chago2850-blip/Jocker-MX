@@ -6,10 +6,12 @@ import JockerMX
 
 ApplicationWindow {
     id: win
-    width: 1480
-    height: 1000
-    minimumWidth: uiPrefs.touch ? 320 : 1180
-    minimumHeight: uiPrefs.touch ? 320 : 860
+    // Tamaño inicial: el de diseño, pero nunca más grande que el área útil de la pantalla (sin barra de menús ni Dock);
+    // la interfaz de escritorio se ajusta sola al tamaño de la ventana (ver DesktopUi.uiScale).
+    width: Math.min(1560, Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1560)
+    height: Math.min(1000, Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight - 30 : 1000)
+    minimumWidth: uiPrefs.touch ? 320 : 800
+    minimumHeight: uiPrefs.touch ? 320 : 520
     visibility: uiPrefs.android ? Window.FullScreen : Window.AutomaticVisibility
     visible: true
     title: qsTr("Jocker-MX")
@@ -65,6 +67,10 @@ ApplicationWindow {
     Shortcut { sequence: "Shift+S"; onActivated: win.leftDeck.padMode = win.leftDeck.padMode === 1 ? 0 : 1 }
     Shortcut { sequence: "Shift+K"; onActivated: win.rightDeck.padMode = win.rightDeck.padMode === 1 ? 0 : 1 }
     Shortcut { sequence: "Ctrl+L"; onActivated: i18n.cycle() }
+    // Tamaño de la interfaz (además del ajuste automático a la pantalla)
+    Shortcut { sequences: [StandardKey.ZoomIn, "Ctrl+="]; onActivated: uiPrefs.zoomIn() }
+    Shortcut { sequence: StandardKey.ZoomOut; onActivated: uiPrefs.zoomOut() }
+    Shortcut { sequence: "Ctrl+0"; onActivated: uiPrefs.zoomReset() }
     Shortcut { sequences: ["F1", "?"]; onActivated: shortcutHelp.visible ? shortcutHelp.close() : shortcutHelp.open() }
 
     // Ayuda de atajos (F1)
@@ -83,7 +89,7 @@ ApplicationWindow {
             ["← / →", qsTr("Mover el crossfader")], ["Shift+← / Shift+→", qsTr("4 decks: cambiar A ↔ C / B ↔ D")],
             ["Z X C V B N M ,", qsTr("Pads 1-8 del sampler")], ["Ctrl+R", qsTr("Grabar la mezcla")],
             ["Ctrl+M", qsTr("Automix")], ["Ctrl+Intro", qsTr("Automix: mezclar ya")], ["Ctrl+K", qsTr("Karaoke: siguiente cantante")],
-            ["Ctrl+T", qsTr("Micrófono")], ["Ctrl+B", qsTr("Sandbox: ensayar en audífonos")], ["Ctrl+L", qsTr("Cambiar idioma (español / inglés)")], ["F1", qsTr("Esta ayuda")]
+            ["Ctrl+T", qsTr("Micrófono")], ["Ctrl+B", qsTr("Sandbox: ensayar en audífonos")], ["Ctrl+L", qsTr("Cambiar idioma (español / inglés)")], ["Ctrl+ / Ctrl- / Ctrl+0", qsTr("Agrandar / achicar / restablecer la interfaz")], ["F1", qsTr("Esta ayuda")]
         ]
         ColumnLayout {
             width: parent.width; spacing: 10

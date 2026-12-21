@@ -18,19 +18,33 @@ Item {
         return out.slice(0, 6)
     }
 
-    // En pantallas pequeñas (teléfonos) la interfaz completa se desplaza verticalmente
+    // Ajuste automático a la pantalla: la interfaz se diseñó para designWidth × designHeight. En ventanas más chicas
+    // (laptops de 13", Mac con Retina a resolución "por omisión", ventanas a media pantalla) se reduce toda por igual
+    // para que se vea completa; si la ventana es más grande, los paneles se estiran a escala 1. El zoom del usuario
+    // (Ctrl + / Ctrl - / Ctrl 0) se aplica encima. Por debajo de minScale ya no se reduce más y se desplaza.
+    readonly property real designWidth: 1560
+    readonly property real designHeight: 1000
+    readonly property real minScale: 0.55
+    readonly property real fitScale: Math.min(1, width / designWidth, height / designHeight)
+    readonly property real uiScale: Math.max(minScale, fitScale) * uiPrefs.zoom
+
     Flickable {
         id: scroller
         anchors.fill: parent
-        contentWidth: width
-        contentHeight: Math.max(height, 980)
-        interactive: contentHeight > height + 1
+        contentWidth: Math.max(width, desktop.designWidth * desktop.uiScale)
+        contentHeight: Math.max(height, desktop.designHeight * desktop.uiScale)
+        interactive: contentWidth > width + 1 || contentHeight > height + 1
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+        ScrollBar.vertical: ScrollBar { policy: scroller.contentHeight > scroller.height + 1 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
+        ScrollBar.horizontal: ScrollBar { policy: scroller.contentWidth > scroller.width + 1 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
 
     ColumnLayout {
-        width: scroller.width
-        height: scroller.contentHeight
+        // Se dibuja a tamaño de diseño y se escala; así llena exactamente el área visible
+        width: scroller.contentWidth / desktop.uiScale
+        height: scroller.contentHeight / desktop.uiScale
+        scale: desktop.uiScale
+        transformOrigin: Item.TopLeft
         spacing: 0
 
         TopBar { Layout.fillWidth: true; onOpenMidi: desktop.openMidi() }
@@ -105,8 +119,10 @@ Item {
         }
 
         // Pestañas inferiores: biblioteca / sampler / automix
-        Row {
+        Flow {   // si no caben en una fila, las pestañas pasan a una segunda en vez de salirse de la pantalla
+            Layout.fillWidth: true
             Layout.leftMargin: 14
+            Layout.rightMargin: 14
             spacing: 6
             Repeater {
                 model: [qsTr("🎵  Biblioteca"), qsTr("🥁  Sampler"), qsTr("🔁  Automix"), qsTr("🎤  Karaoke"), qsTr("🎬  Video"), qsTr("📡  En vivo"), qsTr("📻  Radio"), qsTr("🙋  Pide-MX"), qsTr("📹  Video en vivo"), qsTr("🎤  Micrófono"), qsTr("🤖  Asistente"), qsTr("📱  Control remoto"), qsTr("💡  Link y luces")]

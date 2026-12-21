@@ -175,10 +175,21 @@ Rectangle {
         anchors.margins: 10
         spacing: 10
 
-        // ---------- Barra lateral
-        ColumnLayout {
+        // ---------- Barra lateral (se desplaza si la ventana es baja, para que «Carpeta…» siempre quede a la mano)
+        Flickable {
+            id: sideScroll
             Layout.preferredWidth: 170
             Layout.fillHeight: true
+            contentWidth: width
+            contentHeight: sideCol.height
+            interactive: contentHeight > height + 1
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+            ScrollBar.vertical: ScrollBar { policy: sideScroll.interactive ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
+        ColumnLayout {
+            id: sideCol
+            width: sideScroll.width - (sideScroll.interactive ? 8 : 0)
+            height: Math.max(sideScroll.height, implicitHeight)
             spacing: 4
             Text { text: qsTr("BIBLIOTECA"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.5; Layout.bottomMargin: 4 }
             Repeater {
@@ -205,6 +216,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: 28
+                Layout.preferredHeight: Math.max(28, Math.min(contentHeight, 160))
                 clip: true
                 spacing: 2
                 model: library.playlists
@@ -291,6 +303,7 @@ Rectangle {
                 accent: Theme.cyan; active: library.analyzing; fontSize: 11
                 onClicked: library.analyzing ? library.cancelAnalysis() : library.analyzeAll()
             }
+        }
         }
 
         Rectangle { Layout.fillHeight: true; width: 1; color: Theme.border }

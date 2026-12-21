@@ -379,6 +379,7 @@ Press **F1** (or `?`) to see this list in the app. With 4 decks, deck shortcuts 
 | `Ctrl+T` | Open/close the microphone |
 | `Ctrl+B` | Enter / leave Sandbox |
 | `Ctrl+L` | Switch language (Spanish / English) |
+| `Ctrl +` / `Ctrl −` / `Ctrl 0` | Enlarge / shrink / reset the interface (`⌘` on Mac). The interface already fits the window automatically |
 | `F1` | Shortcut help |
 
 ## 9. Troubleshooting

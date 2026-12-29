@@ -5,15 +5,12 @@ import JockerMX
 
 // Mezclador táctil: EQ y filtro por deck, volúmenes y crossfader.
 // horizontal = franja central entre los decks (pantalla apaisada); si no, banda entre deck A (arriba) y B (abajo).
-Rectangle {
+JxPanel {
     id: root
     property bool horizontal: true
-    radius: 12
-    color: Theme.panel
-    border.color: Theme.border
     // Tamaño de las perillas según el espacio: en la franja central caben dos columnas de EQ, dos faders y los VU.
     readonly property int knob: horizontal ? Math.max(24, Math.min(40, (height - 110) / 4.4, (width - 12 - 80 - 12 - 20) / 2))
-                                           : Math.max(24, Math.min(40, (width - 40) / 8 - 4))
+                                           : Math.max(24, Math.min(40, (width - 112) / 8))
 
     component EqColumn: Column {
         id: eq
@@ -101,6 +98,7 @@ Rectangle {
         }
         RowLayout {
             Layout.fillWidth: true
+            Layout.topMargin: 10
             spacing: 10
             TouchFader {
                 Layout.fillWidth: true; Layout.preferredHeight: 36

@@ -7,11 +7,8 @@ import JockerMX
 import "nav.js" as Nav
 
 // Biblioteca táctil: búsqueda, vistas, listas y filas grandes con «A», «B» y «+ Automix».
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
     signal loaded()      // se cargó una pista (la interfaz vuelve a los decks)
 
     function fmt(s) { return s > 0 ? Math.floor(s / 60) + ":" + ("0" + Math.floor(s % 60)).slice(-2) : "" }
@@ -32,7 +29,7 @@ Rectangle {
         anchors.centerIn: Overlay.overlay
         width: Math.min(root.width - 20, 460)
         padding: 12
-        background: Rectangle { color: Theme.panel; radius: 14; border.color: Theme.gold }
+        background: Rectangle { color: Theme.panel; radius: Theme.panelRadius; border.color: Theme.gold }
         onOpened: firstAction.forceActiveFocus()
         ColumnLayout {
             width: parent.width
@@ -92,7 +89,7 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 6
             Rectangle {
-                Layout.fillWidth: true; Layout.preferredHeight: 44; radius: 10
+                Layout.fillWidth: true; Layout.preferredHeight: 44; radius: Theme.controlRadius
                 color: Theme.bg2; border.color: search.activeFocus ? Theme.gold : Theme.border
                 TextInput {
                     id: search
@@ -103,7 +100,7 @@ Rectangle {
                     onTextChanged: library.filter = text
                     Keys.onPressed: function(e) { if (e.key === Qt.Key_Down) { Nav.move(search, "down"); e.accepted = true } }
                 }
-                Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "🔍"; font.pixelSize: 16 }
+                Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "🔍"; color: Theme.dim; font.pixelSize: 16 }
                 Text { x: 40; anchors.verticalCenter: parent.verticalCenter; visible: !search.text.length && !search.activeFocus
                        text: qsTr("Buscar canción, artista, BPM…"); color: Theme.faint; font.pixelSize: 15 }
             }
@@ -161,7 +158,7 @@ Rectangle {
                 readonly property bool onB: deckB.filePath === path
                 width: list.width - 10
                 height: 56
-                radius: 10
+                radius: Theme.controlRadius
                 color: rowMa.pressed ? Theme.raised : (index % 2 ? Theme.bg2 : Qt.rgba(1, 1, 1, 0.03))
                 border.color: onA ? Theme.deckColor(0) : (onB ? Theme.deckColor(1) : "transparent")
                 MouseArea { id: rowMa; anchors.fill: parent; onClicked: root.loadFree(row.path)

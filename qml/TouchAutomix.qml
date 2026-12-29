@@ -5,11 +5,8 @@ import QtQuick.Layouts
 import JockerMX
 
 // Automix táctil: encendido grande, qué suena y qué sigue, mezclar ya, estilo y duración, y la cola.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
     readonly property bool wide: width > 640
 
     function fmt(s) { return s > 0 ? Math.floor(s / 60) + ":" + ("0" + Math.floor(s % 60)).slice(-2) : "" }
@@ -103,7 +100,7 @@ Rectangle {
                     required property real duration
                     width: q.width - 10
                     height: 52
-                    radius: 10
+                    radius: Theme.controlRadius
                     color: index % 2 ? Theme.bg2 : Qt.rgba(1, 1, 1, 0.03)
                     RowLayout {
                         anchors.fill: parent

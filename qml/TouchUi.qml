@@ -45,7 +45,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom; anchors.bottomMargin: 72
         width: exitTxt.implicitWidth + 32; height: 40; radius: 20
-        color: "#e6201733"; border.color: Theme.gold
+        color: "#e6303234"; border.color: Theme.gold
         Text { id: exitTxt; anchors.centerIn: parent; text: qsTr("Pulsa «Atrás» otra vez para salir"); color: Theme.text; font.pixelSize: 14 }
     }
 
@@ -57,7 +57,7 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 44
-            color: "#0f0a1c"
+            color: "#1c1d1f"
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 10; anchors.rightMargin: 10
@@ -76,7 +76,7 @@ Item {
                     signal tapped()
                     visible: on
                     Layout.preferredHeight: 26; Layout.preferredWidth: pl.implicitWidth + 18
-                    radius: 13
+                    radius: Theme.panelRadius
                     color: Qt.rgba(tint.r, tint.g, tint.b, 0.18); border.color: tint
                     Text { id: pl; anchors.centerIn: parent; text: parent.label; color: parent.tint; font.pixelSize: 11; font.weight: Font.Black }
                     MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: parent.tapped() }
@@ -85,7 +85,7 @@ Item {
                     Layout.preferredHeight: 30; Layout.preferredWidth: 44; radius: 15
                     color: mic.on ? Qt.rgba(1, 0.25, 0.35, mic.talking ? 0.45 : 0.22) : Theme.panel2
                     border.color: mic.on ? Theme.red : Theme.border
-                    Text { anchors.centerIn: parent; text: "🎤"; font.pixelSize: 16; opacity: mic.on ? 1 : 0.6 }
+                    Text { anchors.centerIn: parent; text: "🎤"; color: mic.on ? Theme.red : Theme.text; font.pixelSize: 16; opacity: mic.on ? 1 : 0.6 }
                     MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: mic.toggle(); onPressAndHold: { t.page = 5; more.sub = 5 } }
                 }
                 Pill { label: automix.mixing ? qsTr("AUTO · mezclando") : qsTr("AUTO"); on: automix.enabled; tint: Theme.green; onTapped: t.page = 2 }
@@ -93,8 +93,9 @@ Item {
                 Pill { label: "📻 " + radio.listeners; on: radio.running; tint: Theme.green; onTapped: { t.page = 5; more.sub = 3 } }
                 Pill { label: broadcast.state === 2 ? qsTr("EN VIVO") : qsTr("RECONECTANDO"); on: broadcast.onAir; tint: broadcast.state === 2 ? Theme.red : Theme.gold
                        onTapped: { t.page = 5; more.sub = 2 } }
-                VuMeter { Layout.preferredWidth: 46; Layout.preferredHeight: 8; level: Math.max(deckA.level, deckB.level); visible: t.width > 360 }
-                Text { id: clock; color: Theme.dim; font.pixelSize: 13; font.family: "monospace"
+                Item { Layout.preferredWidth: 60; Layout.preferredHeight: 8; visible: t.width > 360
+                       VuMeter { anchors.centerIn: parent; width: 6; height: 60; rotation: 90; level: Math.max(deckA.level, deckB.level) } }
+                Text { id: clock; color: Theme.dim; font.pixelSize: 13; font.weight: Font.DemiBold
                        Timer { interval: 10000; running: true; repeat: true; triggeredOnStart: true
                                onTriggered: clock.text = Qt.formatTime(new Date(), "hh:mm") } }
             }
@@ -122,7 +123,7 @@ Item {
                         Layout.fillHeight: t.landscape
                         Layout.fillWidth: !t.landscape
                         Layout.preferredWidth: t.landscape ? Math.min(250, Math.max(190, t.width * 0.22)) : -1
-                        Layout.preferredHeight: t.landscape ? -1 : 150
+                        Layout.preferredHeight: t.landscape ? -1 : 162
                     }
                     TouchDeck { deck: deckB; index: 1; Layout.fillWidth: true; Layout.fillHeight: true; onOpenLibrary: t.page = 1 }
                 }
@@ -138,7 +139,7 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 58
-            color: "#0f0a1c"
+            color: "#1c1d1f"
             Row {
                 id: navRow
                 anchors.fill: parent

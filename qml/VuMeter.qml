@@ -2,30 +2,37 @@
 import QtQuick
 import JockerMX
 
-// Medidor de nivel segmentado (vertical).
+// Medidor de nivel vertical con LED. Dos degradados fijos y un recorte: el nivel sólo cambia una altura.
 Item {
     id: root
     property real level: 0          // amplitud lineal 0..1+
-    property int segments: 18
     implicitWidth: 8
     implicitHeight: 120
     readonly property real db: level > 0.00001 ? 20 * Math.log(level) / Math.LN10 : -90
     readonly property real fill: Math.max(0, Math.min(1, (db + 48) / 48))
 
-    Column {
-        anchors.fill: parent
-        spacing: 2
-        Repeater {
-            model: root.segments
-            Rectangle {
-                readonly property int idx: root.segments - 1 - index
-                readonly property bool lit: (idx + 0.5) / root.segments < root.fill
-                width: root.width
-                height: (root.height - (root.segments - 1) * 2) / root.segments
-                radius: 1
-                color: idx >= root.segments - 2 ? Theme.red : (idx >= root.segments - 5 ? Theme.gold : Theme.green)
-                opacity: lit ? 1.0 : 0.12
-            }
+    component Leds: Rectangle {
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.red }
+            GradientStop { position: 0.11; color: Theme.red }
+            GradientStop { position: 0.112; color: Theme.gold }
+            GradientStop { position: 0.28; color: Theme.gold }
+            GradientStop { position: 0.282; color: Theme.green }
+            GradientStop { position: 1; color: "#3da868" }
         }
+    }
+    Rectangle { anchors.fill: parent; anchors.margins: -2; radius: 2; color: "#0d0e0f"; border.color: "#08090a" }
+    Leds { anchors.fill: parent; opacity: 0.14 }
+    Item {
+        anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+        height: Math.round(root.height * root.fill / 4) * 4      // de LED en LED
+        clip: true
+        Leds { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: root.height }
+    }
+    Image {
+        anchors.fill: parent
+        source: "qrc:/JockerMX/resources/ui/meter-gaps.png"
+        fillMode: Image.Tile; verticalAlignment: Image.AlignBottom
+        smooth: false
     }
 }

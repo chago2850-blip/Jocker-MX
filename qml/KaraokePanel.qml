@@ -5,11 +5,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // Karaoke: vista previa (CD+G o letra), tono del cantante, pantalla del público y rotación de cantantes.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
 
     // Deck que se muestra: el del turno actual; si no, el que suena con karaoke; si no, A.
     readonly property var shownDeck: {
@@ -55,7 +52,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: 120
-                radius: 8
+                radius: Theme.controlRadius
                 deck: root.shownDeck
                 scale: 0.8
             }
@@ -116,13 +113,13 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 44
-                radius: 8
+                radius: Theme.controlRadius
                 color: karaoke.singers.length ? Qt.rgba(1, 0.18, 0.55, 0.14) : Theme.panel2
                 border.color: karaoke.singers.length ? Theme.magenta : Theme.border
                 Row {
                     anchors.centerIn: parent
                     spacing: 10
-                    Text { text: "🎤"; font.pixelSize: 20; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: "🎤"; color: karaoke.singers.length ? Theme.magenta : Theme.dim; font.pixelSize: 20; anchors.verticalCenter: parent.verticalCenter }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: karaoke.singers.length ? qsTr("SIGUIENTE CANTANTE: ") + karaoke.singers[0].name.toUpperCase() : qsTr("AGREGA CANTANTES A LA ROTACIÓN")
@@ -178,7 +175,7 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 8
+                radius: Theme.controlRadius
                 color: drop.containsDrag ? Qt.rgba(1, 0.18, 0.55, 0.08) : Theme.bg2
                 border.color: drop.containsDrag ? Theme.magenta : Theme.border
                 DropArea {
@@ -204,7 +201,7 @@ Rectangle {
                         required property var modelData
                         width: singerList.width - 10
                         height: 32
-                        radius: 6
+                        radius: Theme.controlRadius
                         color: index === 0 ? Qt.rgba(1, 0.18, 0.55, 0.10) : (index % 2 ? "transparent" : Qt.rgba(1, 1, 1, 0.025))
                         RowLayout {
                             anchors.fill: parent

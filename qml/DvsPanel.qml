@@ -24,7 +24,7 @@ Item {
         Layout.fillWidth: true
         Layout.preferredWidth: 1
         Layout.fillHeight: true
-        radius: 10; color: Theme.bg2; border.color: tt.signal && tt.use ? tt.accent : Theme.border
+        radius: Theme.controlRadius; color: Theme.bg2; border.color: tt.signal && tt.use ? tt.accent : Theme.border
         ColumnLayout {
             anchors.fill: parent; anchors.margins: 12; spacing: 8
             RowLayout {
@@ -42,7 +42,7 @@ Item {
                     id: disc
                     anchors.centerIn: parent
                     width: Math.min(parent.width, parent.height) - 8; height: width; radius: width / 2
-                    color: "#0c0a12"; border.color: tt.signal ? tt.accent : Theme.border; border.width: 3
+                    color: "#0c0d0e"; border.color: tt.signal ? tt.accent : Theme.border; border.width: 3
                     Repeater {
                         model: 4
                         Rectangle { anchors.centerIn: parent; width: disc.width * (0.85 - index * 0.13); height: width; radius: width / 2
@@ -89,33 +89,39 @@ Item {
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             TouchButton {
-                Layout.preferredWidth: 300; Layout.preferredHeight: 50
+                Layout.preferredWidth: 230; Layout.preferredHeight: 50; Layout.alignment: Qt.AlignTop
                 text: dvs.on ? qsTr("💿  DVS ENCENDIDO") : qsTr("💿  ENCENDER DVS")
                 sub: dvs.on ? (dvs.deviceName || qsTr("tocadiscos de prueba")) + " · " + dvs.channels + qsTr(" canales") : qsTr("vinilos o CD de control")
                 fontSize: 15; accent: Theme.cyan; active: dvs.on
                 onClicked: dvs.toggle()
             }
             ColumnLayout {
-                Layout.fillWidth: true; spacing: 4
+                Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.minimumWidth: 0; Layout.alignment: Qt.AlignTop; spacing: 4
                 Text { text: qsTr("ENTRADA DE AUDIO"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
-                Flow {
-                    Layout.fillWidth: true; spacing: 5
-                    JxButton { height: 24; width: 120; fontSize: 10; text: qsTr("LA DEL SISTEMA"); active: dvs.device < 0; onClicked: dvs.device = -1 }
-                    Repeater {
-                        model: dvs.devices
-                        JxButton { height: 24; width: Math.min(260, text.length * 6.5 + 24); clip: true; fontSize: 10; text: modelData
-                                   active: dvs.device === index; onClicked: dvs.device = index }
+                Flickable {   // con muchas entradas la lista se desplaza en vez de empujar los platos
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(devFlow.implicitHeight, 82)
+                    contentHeight: devFlow.implicitHeight
+                    clip: true; boundsBehavior: Flickable.StopAtBounds
+                    Flow {
+                        id: devFlow; width: parent.width; spacing: 5
+                        JxButton { height: 24; width: 120; fontSize: 10; text: qsTr("LA DEL SISTEMA"); active: dvs.device < 0; onClicked: dvs.device = -1 }
+                        Repeater {
+                            model: dvs.devices
+                            JxButton { height: 24; width: Math.min(260, text.length * 6.5 + 24); elideText: true; fontSize: 10; text: modelData
+                                       active: dvs.device === index; onClicked: dvs.device = index }
+                        }
                     }
                 }
             }
             ColumnLayout {
-                spacing: 4
+                Layout.alignment: Qt.AlignTop; spacing: 4
                 Text { text: qsTr("DISCO DE CONTROL"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
                 RowLayout {
                     spacing: 5
                     Repeater {
                         model: dvs.carrierNames
-                        JxButton { Layout.preferredWidth: 120; Layout.preferredHeight: 24; fontSize: 10; text: modelData
+                        JxButton { Layout.preferredWidth: 100; Layout.preferredHeight: 24; fontSize: 10; text: modelData
                                    active: dvs.carrier === index; accent: Theme.gold; onClicked: dvs.carrier = index }
                     }
                     JxButton { objectName: "dvsAbsolute"; Layout.preferredWidth: 150; Layout.preferredHeight: 24; fontSize: 10; accent: Theme.green

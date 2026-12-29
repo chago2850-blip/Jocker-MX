@@ -20,14 +20,29 @@ Rectangle {
 
     implicitWidth: 72
     implicitHeight: 48
-    radius: 10
+    radius: Theme.controlRadius
     activeFocusOnTab: true
     opacity: enabledLook ? 1 : 0.4
-    color: (ma.pressed || keyDown) ? Qt.rgba(accent.r, accent.g, accent.b, 0.45)
-         : active ? Qt.rgba(accent.r, accent.g, accent.b, 0.20) : Theme.panel2
-    border.color: activeFocus ? "#ffffff" : (active ? accent : Theme.border)
+    readonly property bool down: ma.pressed || keyDown
+    readonly property color glow: Qt.rgba(accent.r, accent.g, accent.b, down ? 0.60 : 0.42)
+    border.color: activeFocus ? "#ffffff" : Theme.edge
     border.width: activeFocus ? 2.5 : 1
-    Behavior on color { ColorAnimation { duration: 80 } }
+    gradient: Gradient {
+        GradientStop { position: 0; color: b.active || b.down ? Qt.tint("#3b3d40", b.glow) : "#46494c" }
+        GradientStop { position: 1; color: b.active || b.down ? Qt.tint("#2a2b2d", b.glow) : "#333537" }
+    }
+    Rectangle {   // filo de luz del bisel
+        visible: !b.activeFocus
+        x: b.radius; y: 1; width: b.width - 2 * b.radius; height: 1
+        color: b.down ? "#40000000" : (b.active ? Qt.rgba(b.accent.r, b.accent.g, b.accent.b, 0.55) : Theme.glint)
+    }
+    Rectangle {   // piloto encendido
+        visible: b.active
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom; anchors.bottomMargin: 3
+        width: Math.max(14, b.width * 0.36); height: 2; radius: 1
+        color: Qt.lighter(b.accent, 1.15)
+    }
 
     Column {
         anchors.centerIn: parent
@@ -37,7 +52,7 @@ Rectangle {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: b.text
-            color: b.active ? b.accent : Theme.text
+            color: b.active ? "#ffffff" : "#e4e5e6"
             font.pixelSize: b.fontSize
             font.weight: Font.Bold
             elide: Text.ElideRight

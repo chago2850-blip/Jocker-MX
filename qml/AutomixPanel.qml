@@ -5,11 +5,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // Automix: cola de reproducción + mezcla automática sincronizada entre los decks A y B.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
 
     function fmtDur(s) {
         if (!s || s <= 0) return "—"
@@ -96,7 +93,7 @@ Rectangle {
                 visible: root.leftView === 0
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 8
+                radius: Theme.controlRadius
                 color: drop.containsDrag ? Qt.rgba(0.96, 0.73, 0.26, 0.08) : Theme.bg2
                 border.color: drop.containsDrag ? Theme.gold : Theme.border
 
@@ -149,7 +146,7 @@ Rectangle {
                         required property real duration
                         width: ListView.view.width - 10
                         height: 30
-                        radius: 6
+                        radius: Theme.controlRadius
                         color: qma.containsMouse ? Theme.panel2 : (index % 2 ? "transparent" : Qt.rgba(1, 1, 1, 0.025))
                         MouseArea { id: qma; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                         RowLayout {
@@ -187,7 +184,7 @@ Rectangle {
                 visible: root.leftView === 1
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 8
+                radius: Theme.controlRadius
                 color: Theme.bg2
                 border.color: Theme.border
                 ListView {
@@ -213,7 +210,7 @@ Rectangle {
                         required property var modelData
                         width: evList.width - 10
                         height: 34
-                        radius: 6
+                        radius: Theme.controlRadius
                         color: ev.modelData.enabled ? Theme.panel2 : "transparent"
                         border.color: Theme.border
                         opacity: ev.modelData.enabled ? 1.0 : 0.55
@@ -231,7 +228,7 @@ Rectangle {
                                             onClicked: scheduler.setEventEnabled(ev.index, !ev.modelData.enabled) }
                             }
                             Rectangle {     // hora
-                                Layout.preferredWidth: 62; Layout.preferredHeight: 26; radius: 6
+                                Layout.preferredWidth: 62; Layout.preferredHeight: 26; radius: Theme.controlRadius
                                 color: Theme.bg2; border.color: timeIn.activeFocus ? Theme.gold : Theme.border
                                 TextInput {
                                     id: timeIn
@@ -294,7 +291,7 @@ Rectangle {
             Rectangle {   // gran botón de encendido
                 Layout.fillWidth: true
                 Layout.preferredHeight: 52
-                radius: 10
+                radius: Theme.controlRadius
                 color: automix.enabled ? Qt.rgba(0.33, 0.88, 0.54, 0.18) : Theme.panel2
                 border.color: automix.enabled ? Theme.green : Theme.border
                 border.width: automix.enabled ? 2 : 1

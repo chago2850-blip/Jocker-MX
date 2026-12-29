@@ -12,7 +12,7 @@ Popup {
     property string device: mixer.deviceName
     property int period: mixer.audioPeriod
     onOpened: { device = mixer.deviceName; period = mixer.audioPeriod }
-    background: Rectangle { color: Theme.panel2; radius: 10; border.color: Theme.gold }
+    background: Rectangle { color: Theme.panel2; radius: Theme.controlRadius; border.color: Theme.gold }
     ColumnLayout {
         width: parent.width; spacing: 6
         Text { text: qsTr("SALIDA DE AUDIO"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }

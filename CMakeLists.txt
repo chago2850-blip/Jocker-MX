@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(JockerMX VERSION 1.2.1 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
-set(JOCKER_VERSION_STRING "1.2.1")
+project(JockerMX VERSION 1.3.0 DESCRIPTION "Software DJ libre" LANGUAGES C CXX)
+set(JOCKER_VERSION_STRING "1.3.0")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -255,6 +255,7 @@ qt_add_qml_module(jocker-mx
     src/app/Mixer.h src/app/Mixer.cpp
     src/app/LibraryModel.h src/app/LibraryModel.cpp
     src/ui/WaveformItem.h src/ui/WaveformItem.cpp
+    src/ui/TickRing.h src/ui/TickRing.cpp
     src/ui/CdgItem.h src/ui/CdgItem.cpp
     src/karaoke/Cdg.h src/karaoke/Cdg.cpp
     src/karaoke/Lrc.h src/karaoke/Lrc.cpp
@@ -338,6 +339,10 @@ qt_add_qml_module(jocker-mx
     qml/JxField.qml
     qml/Knob.qml
     qml/JxButton.qml
+    qml/JxPanel.qml
+    qml/JxWell.qml
+    qml/JxChip.qml
+    qml/FaderCap.qml
     qml/VuMeter.qml
     qml/DeckPanel.qml
     qml/JogWheel.qml
@@ -358,7 +363,18 @@ qt_add_qml_module(jocker-mx
   RESOURCES
     resources/icon-256.png
     resources/logo-3d-256.png
-    resources/fonts/Montserrat.ttf
+    resources/fonts/JockerSans-Medium.ttf
+    resources/fonts/JockerSans-SemiBold.ttf
+    resources/fonts/JockerSans-Bold.ttf
+    resources/fonts/JockerSans-Black.ttf
+    resources/ui/knob-base.png
+    resources/ui/knob-pointer.png
+    resources/ui/cap-v.png
+    resources/ui/cap-h.png
+    resources/ui/jog-base.png
+    resources/ui/jog-dots.png
+    resources/ui/meter-dots.png
+    resources/ui/meter-gaps.png
     resources/mapeos/ddj-400.json
     resources/mapeos/ddj-flx4.json
     resources/mapeos/ddj-200.json
@@ -435,7 +451,7 @@ if(ANDROID)
     QT_ANDROID_PACKAGE_NAME "org.jockermx.app"
     QT_ANDROID_APP_NAME "Jocker-MX"
     QT_ANDROID_VERSION_NAME "${JOCKER_VERSION_STRING}"
-    QT_ANDROID_VERSION_CODE 10
+    QT_ANDROID_VERSION_CODE 11
     QT_ANDROID_TARGET_SDK_VERSION 34
     QT_ANDROID_MIN_SDK_VERSION 28
     QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/android")

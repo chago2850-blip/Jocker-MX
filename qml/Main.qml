@@ -79,7 +79,7 @@ ApplicationWindow {
         anchors.centerIn: Overlay.overlay
         width: Math.min(win.width - 40, 760); padding: 18
         modal: true; focus: true
-        background: Rectangle { color: Theme.panel2; radius: 12; border.color: Theme.gold }
+        background: Rectangle { color: Theme.panel2; radius: Theme.panelRadius; border.color: Theme.gold }
         readonly property var rows: [
             ["Q / P", qsTr("Play / pausa del deck izquierdo / derecho")], ["W / O", qsTr("Sync")],
             ["1 2 3 4 / 7 8 9 0", qsTr("Hot cues 1-4 (o slicer)")], ["A / L", qsTr("Loop de 4 beats")],
@@ -119,7 +119,7 @@ ApplicationWindow {
 
     background: Rectangle {
         gradient: Gradient {
-            GradientStop { position: 0; color: "#120b20" }
+            GradientStop { position: 0; color: "#222325" }
             GradientStop { position: 1; color: Theme.bg }
         }
     }

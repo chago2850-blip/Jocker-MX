@@ -4,15 +4,13 @@ import QtQuick.Layouts
 import JockerMX
 
 // Panel de un deck: información, vista general, plato, pitch, transporte, hot cues y loops.
-Rectangle {
+JxPanel {
     id: root
     property var deck
     property bool mirrored: false
     readonly property color accent: Theme.deckColor(deck ? deck.index : 0)
 
-    color: Theme.panel
-    radius: 12
-    border.color: dropArea.containsDrag ? accent : Theme.border
+    border.color: dropArea.containsDrag ? accent : Theme.edge
     border.width: dropArea.containsDrag ? 2 : 1
 
     DropArea {
@@ -26,76 +24,85 @@ Rectangle {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 8
+        anchors.margins: 11
+        spacing: 7
 
         // ---------- Encabezado
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
             DeckSelector { deck: root.deck }   // con más de 2 decks: clic para elegir el deck de este lado
-            ColumnLayout {
+            JxWell {     // pantalla del deck: título, artista, tonalidad y tempo
                 Layout.fillWidth: true
-                spacing: 0
-                Text {
-                    Layout.fillWidth: true
-                    text: root.deck.loading ? qsTr("Analizando…") : (root.deck.loaded ? root.deck.title : qsTr("Arrastra una pista aquí"))
-                    color: root.deck.loaded ? Theme.text : Theme.faint
-                    font.pixelSize: 16; font.weight: Font.Bold
-                    elide: Text.ElideRight
-                }
-                Text {
-                    Layout.fillWidth: true
-                    text: root.deck.error.length ? root.deck.error : (root.deck.artist.length ? root.deck.artist : (root.deck.loaded ? qsTr("Artista desconocido") : qsTr("o usa los botones A / B del navegador")))
-                    color: root.deck.error.length ? Theme.red : Theme.dim
-                    font.pixelSize: 12
-                    elide: Text.ElideRight
-                }
-            }
-            Rectangle {     // video
-                visible: root.deck.hasVideo
-                width: 26; height: 22; radius: 5
-                color: Qt.rgba(0.25, 0.88, 1, 0.14); border.color: Theme.cyan
-                Text { anchors.centerIn: parent; text: "🎬"; font.pixelSize: 11 }
-            }
-            Rectangle {     // karaoke (CD+G / letra) y tono del cantante
-                visible: root.deck.hasCdg || root.deck.hasLyrics || root.deck.keyShift !== 0
-                width: kTxt.implicitWidth + 12; height: 22; radius: 5
-                color: Qt.rgba(1, 0.18, 0.55, 0.14); border.color: Theme.magenta
-                Text {
-                    id: kTxt
-                    anchors.centerIn: parent
-                    text: (root.deck.hasCdg || root.deck.hasLyrics ? "🎤" : "♪") +
-                          (root.deck.keyShift !== 0 ? " " + (root.deck.keyShift > 0 ? "+" : "") + root.deck.keyShift : "")
-                    color: Theme.magenta; font.pixelSize: 11; font.weight: Font.Bold
-                }
-            }
-            Rectangle {     // tonalidad (Camelot), verde si combina con el otro deck
-                visible: root.deck.musicalKey.length > 0
-                readonly property var other: mixer.decks[root.deck.index % 2 === 0 ? mixer.rightDeck : mixer.leftDeck]
-                readonly property bool compatible: other.loaded && other.keyCompatibleWith(root.deck.musicalKey)
-                width: keyTxt.implicitWidth + 16; height: 38; radius: 8
-                color: compatible ? Qt.rgba(0.33, 0.88, 0.54, 0.15) : Theme.panel2
-                border.color: compatible ? Theme.green : Theme.border
-                Column {
-                    anchors.centerIn: parent
-                    Text { id: keyTxt; anchors.horizontalCenter: parent.horizontalCenter; text: root.deck.musicalKey
-                           color: parent.parent.compatible ? Theme.green : Theme.cyan; font.pixelSize: 15; font.weight: Font.Black }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.deck.keyName; color: Theme.dim; font.pixelSize: 9 }
-                }
-            }
-            ColumnLayout {
-                spacing: 0
-                Text {
-                    Layout.alignment: Qt.AlignRight
-                    text: root.deck.bpm > 0 ? root.deck.bpm.toFixed(2) : "--.--"
-                    color: Theme.text; font.pixelSize: 22; font.weight: Font.Bold
-                }
-                Text {
-                    Layout.alignment: Qt.AlignRight
-                    text: qsTr("BPM  ") + (root.deck.pitchPercent >= 0 ? "+" : "") + root.deck.pitchPercent.toFixed(2) + " %"
-                    color: Math.abs(root.deck.pitchPercent) < 0.005 ? Theme.dim : Theme.gold
-                    font.pixelSize: 11; font.weight: Font.DemiBold
+                Layout.preferredHeight: 46
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10; anchors.rightMargin: 10
+                    spacing: 10
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.deck.loading ? qsTr("Analizando…") : (root.deck.loaded ? root.deck.title : qsTr("Arrastra una pista aquí"))
+                            color: root.deck.loaded ? Theme.text : Theme.faint
+                            font.pixelSize: 16; font.weight: Font.Bold
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.deck.error.length ? root.deck.error : (root.deck.artist.length ? root.deck.artist : (root.deck.loaded ? qsTr("Artista desconocido") : qsTr("o usa los botones A / B del navegador")))
+                            color: root.deck.error.length ? Theme.red : Theme.dim
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+                    }
+                    Rectangle {     // video
+                        visible: root.deck.hasVideo
+                        width: 26; height: 22; radius: Theme.controlRadius
+                        color: Qt.rgba(0.25, 0.88, 1, 0.14); border.color: Theme.cyan
+                        Text { anchors.centerIn: parent; text: "🎬"; color: Theme.cyan; font.pixelSize: 12 }
+                    }
+                    Rectangle {     // karaoke (CD+G / letra) y tono del cantante
+                        visible: root.deck.hasCdg || root.deck.hasLyrics || root.deck.keyShift !== 0
+                        width: kTxt.implicitWidth + 12; height: 22; radius: Theme.controlRadius
+                        color: Qt.rgba(1, 0.18, 0.55, 0.14); border.color: Theme.magenta
+                        Text {
+                            id: kTxt
+                            anchors.centerIn: parent
+                            text: (root.deck.hasCdg || root.deck.hasLyrics ? "🎤" : "♪") +
+                                  (root.deck.keyShift !== 0 ? " " + (root.deck.keyShift > 0 ? "+" : "") + root.deck.keyShift : "")
+                            color: Theme.magenta; font.pixelSize: 11; font.weight: Font.Bold
+                        }
+                    }
+                    Rectangle {     // tonalidad (Camelot), verde si combina con el otro deck
+                        visible: root.deck.musicalKey.length > 0
+                        readonly property var other: mixer.decks[root.deck.index % 2 === 0 ? mixer.rightDeck : mixer.leftDeck]
+                        readonly property bool compatible: other.loaded && other.keyCompatibleWith(root.deck.musicalKey)
+                        width: Math.max(keyTxt.implicitWidth, keyNm.implicitWidth) + 14; height: 36; radius: Theme.controlRadius
+                        color: compatible ? Qt.rgba(0.33, 0.88, 0.54, 0.15) : Theme.panel2
+                        border.color: compatible ? Theme.green : Theme.border
+                        Column {
+                            anchors.centerIn: parent
+                            Text { id: keyTxt; anchors.horizontalCenter: parent.horizontalCenter; text: root.deck.musicalKey
+                                   color: parent.parent.compatible ? Theme.green : Theme.cyan; font.pixelSize: 15; font.weight: Font.Black }
+                            Text { id: keyNm; anchors.horizontalCenter: parent.horizontalCenter; text: root.deck.keyName; color: Theme.dim; font.pixelSize: 9 }
+                        }
+                    }
+                    ColumnLayout {
+                        spacing: 0
+                        Text {
+                            Layout.alignment: Qt.AlignRight
+                            text: root.deck.bpm > 0 ? root.deck.bpm.toFixed(2) : "--.--"
+                            color: Theme.text; font.pixelSize: 22; font.weight: Font.Bold
+                        }
+                        Text {
+                            Layout.alignment: Qt.AlignRight
+                            text: qsTr("BPM  ") + (root.deck.pitchPercent >= 0 ? "+" : "") + root.deck.pitchPercent.toFixed(2) + " %"
+                            color: Math.abs(root.deck.pitchPercent) < 0.005 ? Theme.dim : Theme.gold
+                            font.pixelSize: 11; font.weight: Font.DemiBold
+                        }
+                    }
                 }
             }
             Grid {      // herramientas de beatgrid
@@ -122,7 +129,7 @@ Rectangle {
         // ---------- Tiempo + indicador de beat
         RowLayout {
             Layout.fillWidth: true
-            Text { text: Theme.formatTime(root.deck.position); color: Theme.text; font.pixelSize: 13; font.family: "monospace" }
+            Text { text: Theme.formatTime(root.deck.position); color: Theme.text; font.pixelSize: 15; font.weight: Font.DemiBold }
             Item { Layout.fillWidth: true
                 Text {     // sección actual (intro, cuerpo, break, drop, outro)
                     readonly property var sec: root.deck.sectionIndex >= 0 ? root.deck.sections[root.deck.sectionIndex] : null
@@ -141,22 +148,19 @@ Rectangle {
                         Rectangle {
                             width: 18; height: 5; radius: 2
                             readonly property bool lit: root.deck.trackBpm > 0 && ((root.deck.beatIndex % 4) + 4) % 4 === index
-                            color: lit ? (index === 0 ? root.accent : Theme.gold) : Theme.raised
+                            color: lit ? (index === 0 ? root.accent : Theme.gold) : "#141516"
                             opacity: lit && root.deck.playing ? (1.0 - root.deck.beatPhase * 0.6) : 1.0
                         }
                     }
                 }
             }
-            Text { text: "-" + Theme.formatTime(root.deck.duration - root.deck.position); color: (root.deck.loaded && root.deck.duration - root.deck.position < 30) ? Theme.red : Theme.dim; font.pixelSize: 13; font.family: "monospace" }
+            Text { text: "-" + Theme.formatTime(root.deck.duration - root.deck.position); color: (root.deck.loaded && root.deck.duration - root.deck.position < 30) ? Theme.red : Theme.dim; font.pixelSize: 15; font.weight: Font.DemiBold }
         }
 
         // ---------- Vista general
-        Rectangle {
+        JxWell {
             Layout.fillWidth: true
             Layout.preferredHeight: 46
-            radius: 6
-            color: Theme.bg2
-            border.color: Theme.border
             WaveformItem {
                 anchors.fill: parent; anchors.margins: 2
                 anchors.bottomMargin: root.deck.sections.length > 1 ? 9 : 2
@@ -202,16 +206,16 @@ Rectangle {
             ColumnLayout {   // transporte
                 spacing: 8
                 Layout.alignment: Qt.AlignBottom
-                JxButton { text: qsTr("CUE"); Layout.preferredWidth: 70; Layout.preferredHeight: 46; accent: Theme.gold; fontSize: 14
+                JxButton { text: qsTr("CUE"); Layout.preferredWidth: 72; Layout.preferredHeight: 50; accent: Theme.gold; fontSize: 15
                            active: root.deck.loaded && !root.deck.playing
                            onPressed: root.deck.cueDown(); onReleased: root.deck.cueUp() }
-                JxButton { text: root.deck.playing ? "❚❚" : "▶"; Layout.preferredWidth: 70; Layout.preferredHeight: 46; accent: Theme.green; fontSize: 18
+                JxButton { text: root.deck.playing ? "❚❚" : "▶"; Layout.preferredWidth: 72; Layout.preferredHeight: 50; accent: Theme.green; fontSize: 20
                            active: root.deck.playing; onClicked: root.deck.playPause() }
             }
             JogWheel {
                 deck: root.deck
                 accent: root.accent
-                Layout.preferredWidth: Math.min(230, parent.height)
+                Layout.preferredWidth: Math.min(236, parent.height)
                 Layout.preferredHeight: Layout.preferredWidth
                 Layout.alignment: Qt.AlignVCenter
             }
@@ -272,8 +276,8 @@ Rectangle {
             spacing: 6
             Text {   // clic = cambiar los pads entre hot cues y slicer
                 text: root.deck.padMode === 1 ? qsTr("SLICER") : qsTr("HOT CUE")
-                color: root.deck.padMode === 1 ? Theme.orange : Theme.faint
-                font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46
+                color: root.deck.padMode === 1 ? Theme.orange : Theme.dim
+                font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 0.5; Layout.preferredWidth: 46
                 font.underline: padModeArea.containsMouse
                 MouseArea { id: padModeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: root.deck.padMode = root.deck.padMode === 1 ? 0 : 1 }
@@ -327,7 +331,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Text { text: qsTr("LOOP"); color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46 }
+            Text { text: qsTr("LOOP"); color: Theme.dim; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 0.5; Layout.preferredWidth: 46 }
             Repeater {
                 model: [0.5, 1, 2, 4, 8, 16]
                 JxButton {
@@ -341,7 +345,7 @@ Rectangle {
             JxButton { Layout.preferredWidth: 34; Layout.preferredHeight: 28; text: "÷2"; bold: false; onClicked: root.deck.loopHalve() }
             JxButton { Layout.preferredWidth: 34; Layout.preferredHeight: 28; text: "×2"; bold: false; onClicked: root.deck.loopDouble() }
             JxButton {   // guardar el loop activo (POI)
-                Layout.preferredWidth: 30; Layout.preferredHeight: 28; text: "💾"; bold: false; fontSize: 11
+                Layout.preferredWidth: 30; Layout.preferredHeight: 28; text: "💾"; bold: false; fontSize: 13
                 enabledLook: root.deck.loopActive
                 onClicked: if (root.deck.loopActive) root.deck.saveCurrentLoop("")
             }
@@ -379,7 +383,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Text { text: qsTr("STEMS"); color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46 }
+            Text { text: qsTr("STEMS"); color: Theme.dim; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 0.5; Layout.preferredWidth: 46 }
             Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 28
@@ -412,13 +416,13 @@ Rectangle {
                 Rectangle {
                     visible: root.deck.loaded && root.deck.stemsState !== 2
                     anchors.fill: parent
-                    radius: 6
-                    color: Qt.rgba(0.04, 0.03, 0.07, 0.82)
+                    radius: Theme.controlRadius
+                    color: Qt.rgba(0.07, 0.07, 0.075, 0.86)
                     border.color: root.deck.stemsState === 3 ? Theme.red : Theme.border
                     Rectangle {
                         visible: root.deck.stemsState === 1
                         anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.margins: 1
-                        radius: 5
+                        radius: Theme.controlRadius
                         width: (parent.width - 2) * root.deck.stemsProgress
                         color: Qt.rgba(0.96, 0.73, 0.26, 0.25)
                     }
@@ -439,7 +443,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Text { text: qsTr("FX"); color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1; Layout.preferredWidth: 46 }
+            Text { text: qsTr("FX"); color: Theme.dim; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 0.5; Layout.preferredWidth: 46 }
             Repeater {
                 model: 6
                 JxButton {
@@ -463,7 +467,7 @@ Rectangle {
                    value: root.deck.fxWet; onMoved: function(v) { root.deck.fxWet = v } }
             JxButton {   // efecto CLAP de terceros
                 objectName: "pluginButton"
-                Layout.preferredWidth: 34; Layout.preferredHeight: 28; fontSize: 12
+                Layout.preferredWidth: 34; Layout.preferredHeight: 28; fontSize: 14
                 text: "🔌"; accent: Theme.orange; active: root.deck.pluginName.length > 0 && !root.deck.pluginBypass
                 tip: root.deck.pluginName.length ? qsTr("Plugin: ") + root.deck.pluginName : qsTr("Cargar un efecto CLAP")
                 onClicked: pluginPopup.open()

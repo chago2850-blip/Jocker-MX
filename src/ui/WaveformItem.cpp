@@ -8,9 +8,9 @@
 namespace jx {
 
 namespace {
-const QColor kLow(255, 45, 140);    // graves: magenta
-const QColor kMid(255, 186, 72);    // medios: oro
-const QColor kHigh(90, 228, 255);   // agudos: cian
+const QColor kLow(232, 48, 128);    // graves: magenta
+const QColor kMid(240, 172, 78);    // medios: oro
+const QColor kHigh(122, 214, 236);   // agudos: cian
 const QColor kCue(255, 255, 255);
 const QColor kHot[8] = {QColor(255, 70, 70), QColor(255, 160, 40), QColor(250, 230, 60), QColor(80, 230, 120),
                         QColor(60, 200, 255), QColor(90, 110, 255), QColor(190, 90, 255), QColor(255, 90, 200)};
@@ -92,7 +92,7 @@ void WaveformItem::paintOverview(QPainter* p, const Track* t) {
 
     const double prog = m_deck->progress();
     const double px = prog * W;
-    p->fillRect(QRectF(0, 0, px, H), QColor(8, 6, 16, 150));     // parte ya reproducida
+    p->fillRect(QRectF(0, 0, px, H), QColor(14, 15, 16, 150));     // parte ya reproducida
 
     const double sr = t->sampleRate, dur = static_cast<double>(t->frames);
     if (m_deck->loopActive()) {
@@ -165,7 +165,7 @@ void WaveformItem::paintScrolling(QPainter* p, const Track* t) {
         p->drawPolygon(tri);
         if (!label.isEmpty()) {
             p->fillRect(QRectF(x + 2, H - 15, 13, 14), c);
-            p->setPen(QColor(10, 8, 20));
+            p->setPen(QColor(14, 15, 16));
             QFont fnt = p->font(); fnt.setPixelSize(10); fnt.setBold(true); p->setFont(fnt);
             p->drawText(QRectF(x + 2, H - 15, 13, 14), Qt::AlignCenter, label);
         }

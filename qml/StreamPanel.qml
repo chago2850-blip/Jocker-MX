@@ -6,11 +6,8 @@ import QtQuick.Layouts
 
 // Video en vivo: YouTube, Facebook, Twitch o cualquier servidor RTMP.
 // Sale lo mismo que ve el público (karaoke, video con su efecto, visuales o espera) con la mezcla.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
     readonly property bool narrow: width < 700
     readonly property bool live: stream.state === 2
     readonly property bool locked: stream.onAir
@@ -132,7 +129,7 @@ Rectangle {
             Layout.fillWidth: root.narrow
             Layout.preferredHeight: (root.narrow ? root.width - 20 : Layout.preferredWidth) * 9 / 16
             Layout.alignment: Qt.AlignTop
-            radius: 8
+            radius: Theme.controlRadius
             color: "black"
             border.color: root.live ? Theme.red : Theme.border
             border.width: root.live ? 2 : 1
@@ -156,7 +153,7 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: uiPrefs.touch ? 60 : 50
-                radius: 10
+                radius: Theme.controlRadius
                 color: stream.onAir ? Qt.rgba(1, 0.25, 0.35, root.live ? 0.22 : 0.10) : Theme.panel2
                 border.color: stream.onAir ? Theme.red : Theme.border
                 border.width: root.live ? 2 : 1

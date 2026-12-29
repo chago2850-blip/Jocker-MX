@@ -5,11 +5,8 @@ import QtQuick.Layouts
 import QtQuick.Controls
 
 // Mezclador de 2 canales: gain, EQ de 3 bandas con kill, filtro, fader, PFL, crossfader y master.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
 
     component ChannelFader: Item {
         id: cf
@@ -17,21 +14,27 @@ Rectangle {
         property color accent: Theme.gold
         signal moved(real v)
         implicitWidth: 30
-        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 4; radius: 2; color: Theme.bg; border.color: Theme.border
-                    anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.topMargin: 9; anchors.bottomMargin: 9 }
+        Repeater {   // escala
+            model: 22
+            Rectangle {
+                readonly property int step: index >> 1
+                width: step % 5 === 0 ? 8 : 5; height: 1
+                x: index % 2 ? cf.width / 2 + 6 : cf.width / 2 - 6 - width
+                y: Math.round(9 + step * (cf.height - 18) / 10)
+                color: "#ffffff"; opacity: step % 5 === 0 ? 0.5 : 0.24
+            }
+        }
+        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 6; radius: 3; color: "#0a0b0c"; border.color: "#3a3c3f"
+                    anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.topMargin: 5; anchors.bottomMargin: 5 }
         Rectangle {   // relleno de nivel
-            anchors.horizontalCenter: parent.horizontalCenter; width: 4; radius: 2
-            color: cf.accent; opacity: 0.6
+            anchors.horizontalCenter: parent.horizontalCenter; width: 2; radius: 1
+            color: cf.accent; opacity: 0.9
             anchors.bottom: parent.bottom; anchors.bottomMargin: 9
             height: (cf.height - 18) * cf.value
         }
-        Rectangle {
-            id: capF
-            width: cf.width; height: 16; radius: 3
+        FaderCap {
+            width: cf.width; height: 26
             y: 9 + (1 - cf.value) * (cf.height - 18) - height / 2
-            gradient: Gradient { GradientStop { position: 0; color: "#5a4c80" } GradientStop { position: 1; color: "#2a2142" } }
-            border.color: Theme.faint
-            Rectangle { anchors.centerIn: parent; width: parent.width - 8; height: 2; color: Theme.text }
         }
         MouseArea {
             anchors.fill: parent
@@ -41,29 +44,66 @@ Rectangle {
         }
     }
 
-    component Strip: ColumnLayout {
+    // Textos de valor reales: los mismos cálculos que usa el motor (DeckController::knobToEqDb, AudioEngine::updateDsp)
+    function dbText(v) { var t = Math.abs(v).toFixed(1); return (Number(t) === 0 ? "" : (v > 0 ? "+" : "−")) + t + " dB" }
+    function eqText(v) { return v <= -0.97 ? "KILL" : dbText(v < 0 ? -26 * Math.pow(-v, 1.3) : 6 * v) }
+    function filterText(v) {
+        if (Math.abs(v) <= 0.02) return "OFF"
+        var f = v < 0 ? 20000 * Math.pow(0.0075, -v) : 20 * Math.pow(400, v)
+        return (v < 0 ? "LP " : "HP ") + (f >= 1000 ? (f / 1000).toFixed(1) + "k" : Math.round(f))
+    }
+
+    // Un canal: perillas por fuera, fader y medidor por dentro (hacia el master)
+    component Strip: RowLayout {
         id: st
         property var deck
+        property bool mirrored: false
         readonly property color accent: Theme.deckColor(deck.index)
-        spacing: 0
-        DeckSelector {   // con más de 2 decks: clic para elegir el deck de este lado
-            Layout.alignment: Qt.AlignHCenter
-            deck: st.deck; pixelSize: 15; implicitHeight: 26
-        }
-        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("GAIN"); value: st.deck.gain; accent: Theme.text; onMoved: function(v) { st.deck.gain = v } }
-        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("HIGH"); value: st.deck.eqHigh; accent: st.deck.eqHigh <= -0.97 ? Theme.red : Theme.cyan; onMoved: function(v) { st.deck.eqHigh = v } }
-        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("MID"); value: st.deck.eqMid; accent: st.deck.eqMid <= -0.97 ? Theme.red : Theme.gold; onMoved: function(v) { st.deck.eqMid = v } }
-        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("LOW"); value: st.deck.eqLow; accent: st.deck.eqLow <= -0.97 ? Theme.red : Theme.magenta; onMoved: function(v) { st.deck.eqLow = v } }
-        Knob { Layout.alignment: Qt.AlignHCenter; size: 35; label: qsTr("FILTER"); value: st.deck.filter; accent: Theme.green; onMoved: function(v) { st.deck.filter = v } }
-        JxButton { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 46; Layout.preferredHeight: 24; text: "🎧"; fontSize: 12
-                   accent: Theme.orange; active: st.deck.pfl; onClicked: st.deck.pfl = !st.deck.pfl }
-        RowLayout {
-            Layout.alignment: Qt.AlignHCenter
+        layoutDirection: mirrored ? Qt.RightToLeft : Qt.LeftToRight
+        spacing: 8
+        Item {
             Layout.fillHeight: true
-            Layout.minimumHeight: 60
-            spacing: 6
-            VuMeter { Layout.fillHeight: true; Layout.preferredWidth: 6; level: st.deck.level }
-            ChannelFader { Layout.fillHeight: true; Layout.preferredWidth: 30; value: st.deck.volume; accent: st.accent; onMoved: function(v) { st.deck.volume = v } }
+            Layout.preferredWidth: 52
+            Rectangle {   // banda que une las tres perillas del EQ
+                x: knobs.x + knobs.width / 2 - width / 2
+                y: knobs.y + eqHi.y + 12 + eqHi.size / 2
+                width: 22; height: eqLo.y - eqHi.y
+                color: "#3c3e41"
+            }
+            ColumnLayout {
+                id: knobs
+                anchors.fill: parent
+                spacing: 0
+                DeckSelector {   // con más de 2 decks: clic para elegir el deck de este lado
+                    Layout.alignment: Qt.AlignHCenter
+                    deck: st.deck; pixelSize: 15; implicitHeight: 26
+                }
+                Item { Layout.fillHeight: true }
+                Knob { Layout.alignment: Qt.AlignHCenter; size: 44; showValue: true; label: qsTr("GAIN"); value: st.deck.gain; valueText: root.dbText(12 * value); accent: Theme.text; onMoved: function(v) { st.deck.gain = v } }
+                Item { Layout.fillHeight: true }
+                Knob { id: eqHi; Layout.alignment: Qt.AlignHCenter; size: 44; showValue: true; label: qsTr("HIGH"); value: st.deck.eqHigh; valueText: root.eqText(value); accent: st.deck.eqHigh <= -0.97 ? Theme.red : Theme.gold; onMoved: function(v) { st.deck.eqHigh = v } }
+                Item { Layout.fillHeight: true }
+                Knob { Layout.alignment: Qt.AlignHCenter; size: 44; showValue: true; label: qsTr("MID"); value: st.deck.eqMid; valueText: root.eqText(value); accent: st.deck.eqMid <= -0.97 ? Theme.red : Theme.gold; onMoved: function(v) { st.deck.eqMid = v } }
+                Item { Layout.fillHeight: true }
+                Knob { id: eqLo; Layout.alignment: Qt.AlignHCenter; size: 44; showValue: true; label: qsTr("LOW"); value: st.deck.eqLow; valueText: root.eqText(value); accent: st.deck.eqLow <= -0.97 ? Theme.red : Theme.gold; onMoved: function(v) { st.deck.eqLow = v } }
+                Item { Layout.fillHeight: true }
+                Knob { Layout.alignment: Qt.AlignHCenter; size: 44; showValue: true; label: qsTr("FILTER"); value: st.deck.filter; valueText: root.filterText(value); accent: st.accent; onMoved: function(v) { st.deck.filter = v } }
+            }
+        }
+        ColumnLayout {
+            Layout.fillHeight: true
+            spacing: 8
+            JxButton { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 46; Layout.preferredHeight: 26; text: "🎧"; fontSize: 14
+                       accent: Theme.orange; active: st.deck.pfl; onClicked: st.deck.pfl = !st.deck.pfl }
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.fillHeight: true
+                Layout.minimumHeight: 60
+                layoutDirection: st.layoutDirection
+                spacing: 7
+                ChannelFader { Layout.fillHeight: true; Layout.preferredWidth: 36; value: st.deck.volume; accent: st.accent; onMoved: function(v) { st.deck.volume = v } }
+                VuMeter { Layout.fillHeight: true; Layout.topMargin: 7; Layout.bottomMargin: 7; Layout.preferredWidth: 6; level: st.deck.level }
+            }
         }
     }
 
@@ -76,53 +116,64 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 4
-            Strip { deck: mixer.decks[mixer.leftDeck]; Layout.fillHeight: true; Layout.fillWidth: true }
+            Strip { deck: mixer.decks[mixer.leftDeck]; Layout.fillHeight: true }
+            Item { Layout.fillWidth: true }
 
             ColumnLayout {      // master
                 Layout.fillHeight: true
-                Layout.preferredWidth: 70
-                spacing: 4
+                Layout.preferredWidth: 60; Layout.maximumWidth: 60
+                spacing: 5
                 Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("MASTER"); color: Theme.gold; font.pixelSize: 10; font.weight: Font.Black; font.letterSpacing: 1 }
-                Knob { Layout.alignment: Qt.AlignHCenter; size: 36; label: qsTr("VOL"); from: 0; to: 1; defaultValue: 0.85; value: mixer.masterVolume; accent: Theme.gold; onMoved: function(v) { mixer.masterVolume = v } }
-                Knob { Layout.alignment: Qt.AlignHCenter; label: qsTr("CUE/MST"); from: 0; to: 1; defaultValue: 0.5; bipolar: false; value: mixer.cueMix; accent: Theme.orange; size: 30; onMoved: function(v) { mixer.cueMix = v } }
-                Knob { Layout.alignment: Qt.AlignHCenter; label: qsTr("PHONES"); from: 0; to: 1; defaultValue: 0.8; value: mixer.headphoneVolume; accent: Theme.orange; size: 30; onMoved: function(v) { mixer.headphoneVolume = v } }
+                Knob { Layout.alignment: Qt.AlignHCenter; size: 46; showValue: true; label: qsTr("VOL"); from: 0; to: 1; defaultValue: 0.85; value: mixer.masterVolume; accent: Theme.gold; onMoved: function(v) { mixer.masterVolume = v } }
+                Knob { Layout.alignment: Qt.AlignHCenter; showValue: true; label: qsTr("CUE/MST"); from: 0; to: 1; defaultValue: 0.5; bipolar: false; value: mixer.cueMix; accent: Theme.orange; size: 34; onMoved: function(v) { mixer.cueMix = v } }
+                Knob { Layout.alignment: Qt.AlignHCenter; showValue: true; label: qsTr("PHONES"); from: 0; to: 1; defaultValue: 0.8; value: mixer.headphoneVolume; accent: Theme.orange; size: 34; onMoved: function(v) { mixer.headphoneVolume = v } }
                 JxButton { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 58; Layout.preferredHeight: 22; text: qsTr("SPLIT"); fontSize: 10
                            accent: Theme.orange; active: mixer.splitCue; onClicked: mixer.splitCue = !mixer.splitCue }
                 JxButton { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 58; Layout.preferredHeight: 22; text: qsTr("⚙ XFADER"); fontSize: 9
                            accent: Theme.gold; active: settings.opened; onClicked: settings.open() }
                 Rectangle {
                     Layout.alignment: Qt.AlignHCenter
-                    width: 52; height: 16; radius: 4
-                    color: mixer.limiting ? Theme.red : Theme.raised
+                    width: 58; height: 16; radius: 3
+                    color: mixer.limiting ? Theme.red : "#121314"; border.color: "#08090a"
                     Text { anchors.centerIn: parent; text: qsTr("LIMIT"); color: mixer.limiting ? "white" : Theme.faint; font.pixelSize: 9; font.weight: Font.Bold }
                 }
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.fillHeight: true
-                    spacing: 3
-                    VuMeter { Layout.fillHeight: true; Layout.preferredWidth: 8; level: mixer.levelL; segments: 22 }
-                    VuMeter { Layout.fillHeight: true; Layout.preferredWidth: 8; level: mixer.levelR; segments: 22 }
+                    Layout.topMargin: 4; Layout.bottomMargin: 7
+                    spacing: 6
+                    VuMeter { Layout.fillHeight: true; Layout.preferredWidth: 8; level: mixer.levelL }
+                    VuMeter { Layout.fillHeight: true; Layout.preferredWidth: 8; level: mixer.levelR }
                 }
             }
 
-            Strip { deck: mixer.decks[mixer.rightDeck]; Layout.fillHeight: true; Layout.fillWidth: true }
+            Item { Layout.fillWidth: true }
+            Strip { deck: mixer.decks[mixer.rightDeck]; mirrored: true; Layout.fillHeight: true }
         }
 
         // Crossfader
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: 34
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; x: 14; width: parent.width - 28; height: 4; radius: 2; color: Theme.bg; border.color: Theme.border }
-            Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: "A"; color: Theme.magenta; font.weight: Font.Black }
-            Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "B"; color: Theme.cyan; font.weight: Font.Black }
-            Rectangle {
+            Layout.preferredHeight: 38
+            Repeater {   // escala
+                model: 11
+                Rectangle {
+                    readonly property bool major: index % 5 === 0
+                    width: 1; height: major ? 26 : 16
+                    x: Math.round(14 + index * (parent.width - 28) / 10); anchors.verticalCenter: parent.verticalCenter
+                    color: index === 5 ? Theme.gold : "#ffffff"; opacity: index === 5 ? 1 : (major ? 0.5 : 0.24)
+                }
+            }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; x: 14; width: parent.width - 28; height: 6; radius: 3; color: "#0a0b0c"; border.color: "#3a3c3f" }
+            Text { anchors.left: parent.left; anchors.leftMargin: -4; anchors.verticalCenter: parent.verticalCenter; text: "A"; color: Theme.magenta; font.weight: Font.Black }
+            Text { anchors.right: parent.right; anchors.rightMargin: -4; anchors.verticalCenter: parent.verticalCenter; text: "B"; color: Theme.cyan; font.weight: Font.Black }
+            FaderCap {
                 id: xcap
-                width: 26; height: 30; radius: 4
+                vertical: false
+                width: 26; height: 36
                 anchors.verticalCenter: parent.verticalCenter
                 x: 14 + (mixer.crossfader + 1) / 2 * (parent.width - 28) - width / 2
-                gradient: Gradient { GradientStop { position: 0; color: "#5a4c80" } GradientStop { position: 1; color: "#2a2142" } }
-                border.color: Math.abs(mixer.crossfader) < 0.01 ? Theme.gold : Theme.faint
-                Rectangle { anchors.centerIn: parent; width: 2; height: parent.height - 8; color: Theme.text }
+                accent: Math.abs(mixer.crossfader) < 0.01 ? Theme.gold : "transparent"
             }
             MouseArea {
                 anchors.fill: parent
@@ -145,7 +196,7 @@ Rectangle {
         x: (root.width - width) / 2; y: 40
         width: 300; padding: 12
         modal: false; focus: true
-        background: Rectangle { color: Theme.panel2; radius: 10; border.color: Theme.gold }
+        background: Rectangle { color: Theme.panel2; radius: Theme.controlRadius; border.color: Theme.gold }
         ColumnLayout {
             width: parent.width; spacing: 6
             Text { text: qsTr("CURVA DEL CROSSFADER"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }

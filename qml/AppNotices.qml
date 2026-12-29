@@ -17,7 +17,7 @@ Item {
         anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 14
         width: Math.min(parent.width - 28, 420)
         height: col.implicitHeight + 20
-        radius: 12; color: Theme.panel2; border.color: Theme.green
+        radius: Theme.panelRadius; color: Theme.panel2; border.color: Theme.green
         QtObject { id: hideTimer; property bool dismissed: false }
         ColumnLayout {
             id: col
@@ -43,7 +43,7 @@ Item {
         width: Math.min(root.width - 40, 620); padding: 18
         modal: true; focus: true
         closePolicy: Popup.CloseOnEscape
-        background: Rectangle { color: Theme.panel; radius: 12; border.color: Theme.red }
+        background: Rectangle { color: Theme.panel; radius: Theme.panelRadius; border.color: Theme.red }
         onClosed: crashes.dismiss()
         ColumnLayout {
             width: parent.width; spacing: 10
@@ -53,7 +53,7 @@ Item {
                    text: qsTr("Se guardó un reporte en tu equipo (no se envió nada). Si nos lo mandas, podremos corregir el error: cópialo o ábrelo como «issue» en GitHub y cuenta qué estabas haciendo.") }
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 160
-                color: Theme.bg2; radius: 8; border.color: Theme.border
+                color: Theme.bg2; radius: Theme.controlRadius; border.color: Theme.border
                 Flickable {
                     anchors.fill: parent; anchors.margins: 8; clip: true
                     contentHeight: reportText.implicitHeight

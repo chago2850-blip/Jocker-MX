@@ -22,7 +22,7 @@ Popup {
     FileDialog { id: exportDialog; title: qsTr("Exportar mapeo MIDI"); fileMode: FileDialog.SaveFile; nameFilters: ["Mapeo de Jocker-MX (*.json)"]
                  onAccepted: midi.exportMapping(selectedFile.toString()) }
 
-    background: Rectangle { color: Theme.panel; radius: 14; border.color: Theme.gold; border.width: 1 }
+    background: Rectangle { color: Theme.panel; radius: Theme.panelRadius; border.color: Theme.gold; border.width: 1 }
     Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.6) }
 
     ColumnLayout {
@@ -42,6 +42,7 @@ Popup {
 
         StackLayout {
             Layout.fillWidth: true
+            Layout.preferredWidth: 1; Layout.minimumWidth: 0     // manda el ancho del cuadro, no el del contenido
             Layout.fillHeight: true
             currentIndex: root.tab
             ColumnLayout {
@@ -50,7 +51,7 @@ Popup {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: devCol.implicitHeight + 20
-            radius: 10; color: Theme.bg2; border.color: Theme.border
+            radius: Theme.controlRadius; color: Theme.bg2; border.color: Theme.border
             ColumnLayout {
                 id: devCol
                 anchors.fill: parent; anchors.margins: 10
@@ -79,7 +80,7 @@ Popup {
             Layout.fillWidth: true
             visible: hid.available
             Layout.preferredHeight: hidCol.implicitHeight + 16
-            radius: 10; color: Theme.bg2; border.color: Theme.border
+            radius: Theme.controlRadius; color: Theme.bg2; border.color: Theme.border
             ColumnLayout {
                 id: hidCol
                 anchors.fill: parent; anchors.margins: 8
@@ -109,7 +110,7 @@ Popup {
         Rectangle {
             Layout.fillWidth: true
             visible: midi.suggestedPreset.length > 0 && midi.mappingName.length === 0
-            Layout.preferredHeight: 40; radius: 8; color: Qt.rgba(0.25, 0.88, 1, 0.08); border.color: Theme.cyan
+            Layout.preferredHeight: 40; radius: Theme.controlRadius; color: Qt.rgba(0.25, 0.88, 1, 0.08); border.color: Theme.cyan
             RowLayout {
                 anchors.fill: parent; anchors.margins: 8
                 Text { Layout.fillWidth: true; text: qsTr("Detecté tu controlador. ¿Cargar su plantilla lista para usar?"); color: Theme.text; font.pixelSize: 13 }
@@ -120,10 +121,20 @@ Popup {
         RowLayout {
             Layout.fillWidth: true; spacing: 6
             Text { text: qsTr("PLANTILLA"); color: Theme.faint; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
-            Repeater {
-                model: midi.presets
-                JxButton { Layout.preferredHeight: 26; Layout.preferredWidth: Math.min(320, text.length * 7 + 28); fontSize: 11; text: modelData.name
-                           active: midi.mappingName === modelData.name; accent: Theme.cyan; onClicked: midi.loadPreset(modelData.id) }
+            JxButton {   // son muchas para una fila: se eligen en un menú
+                id: presetBtn
+                Layout.preferredHeight: 26; Layout.preferredWidth: 320; fontSize: 11; elideText: true; accent: Theme.cyan
+                active: midi.mappingName.length > 0
+                text: (midi.mappingName.length ? midi.mappingName : qsTr("Elegir plantilla…")) + "  ▾"
+                onClicked: presetMenu.popup(presetBtn, 0, presetBtn.height)
+                JxMenu {
+                    id: presetMenu
+                    width: 320
+                    Repeater {
+                        model: midi.presets
+                        JxMenuItem { text: (midi.mappingName === modelData.name ? "●  " : "○  ") + modelData.name; onTriggered: midi.loadPreset(modelData.id) }
+                    }
+                }
             }
             Item { Layout.fillWidth: true }
             JxButton { text: qsTr("Importar…"); Layout.preferredWidth: 90; Layout.preferredHeight: 26; fontSize: 11; onClicked: importDialog.open() }
@@ -179,7 +190,7 @@ Popup {
             delegate: Rectangle {
                 width: list.width - 12
                 height: 32
-                radius: 6
+                radius: Theme.controlRadius
                 readonly property bool isLearning: midi.learning === modelData.id
                 readonly property string bound: midi.bindings[modelData.id] || ""
                 color: isLearning ? Qt.rgba(0.96, 0.73, 0.26, 0.18) : (index % 2 ? "transparent" : Qt.rgba(1, 1, 1, 0.03))

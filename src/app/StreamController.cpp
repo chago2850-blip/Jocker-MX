@@ -289,7 +289,7 @@ void StreamController::drawKaraoke(QPainter* p, const QRectF& r, DeckController*
     const QStringList lines = d->lyricsLines();
     const int cur = d->lyricLine();
     const double h = r.height();
-    QFont f(QStringLiteral("Montserrat"));
+    QFont f(QStringLiteral("Jocker Sans"));
     auto line = [&](const QString& t, double y, double px, QColor c, bool bold) {
         f.setPixelSize(int(px));
         f.setWeight(bold ? QFont::Bold : QFont::Medium);
@@ -330,7 +330,7 @@ void StreamController::drawIdle(QPainter* p, const QRectF& r) {
         p->setRenderHint(QPainter::SmoothPixmapTransform, true);
         p->drawImage(QRectF(r.center().x() - s / 2, r.center().y() - s * 0.75, s, s), m_logo);
     }
-    QFont f(QStringLiteral("Montserrat"));
+    QFont f(QStringLiteral("Jocker Sans"));
     f.setWeight(QFont::Bold);
     f.setPixelSize(int(h * 0.07));
     p->setFont(f);

@@ -13,64 +13,48 @@ Item {
     readonly property real secondsPerTurn: 1.8          // 33⅓ RPM
     readonly property real angle: deck ? (deck.position / secondsPerTurn * 360) % 360 : 0
 
-    // Aro exterior con brillo de acento
+    readonly property string art: "qrc:/JockerMX/resources/ui/"
+
+    // Base fija: aro metálico y vinilo (el reflejo de la luz no gira con el disco)
+    Image { anchors.fill: parent; source: root.art + "jog-base.png"; smooth: true; mipmap: true }
+    // Puntos estroboscópicos: giran con la pista
+    Image { anchors.fill: parent; source: root.art + "jog-dots.png"; smooth: true; mipmap: true; rotation: root.angle }
+    // Anillo luminoso del color del deck
     Rectangle {
-        anchors.fill: parent
-        radius: width / 2
-        color: "#0d0a16"
-        border.width: 2
-        border.color: deck && deck.playing ? root.accent : Theme.border
-        Behavior on border.color { ColorAnimation { duration: 200 } }
+        anchors.centerIn: parent
+        width: parent.width * 0.806; height: width; radius: width / 2
+        color: "transparent"
+        border.width: 5; border.color: root.accent
+        opacity: root.deck && root.deck.playing ? 0.22 : 0
+        Behavior on opacity { NumberAnimation { duration: 200 } }
     }
-    // Marcas del aro (giran con la pista)
+    Rectangle {
+        anchors.centerIn: parent
+        width: parent.width * 0.792; height: width; radius: width / 2
+        color: "transparent"
+        border.width: 2; border.color: root.accent
+        opacity: root.deck && root.deck.playing ? 1 : 0.28
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+    }
+    // Lo que gira con el disco: etiqueta y marca de posición
     Item {
-        anchors.fill: parent
-        rotation: root.angle
-        Repeater {
-            model: 36
-            Rectangle {
-                width: 2; height: index % 9 === 0 ? 10 : 5
-                radius: 1
-                color: index % 9 === 0 ? root.accent : Theme.faint
-                x: root.width / 2 - 1
-                y: 4
-                transform: Rotation { origin.x: 1; origin.y: root.height / 2 - 4; angle: index * 10 }
-            }
-        }
-    }
-    // Disco central con etiqueta (logo)
-    Rectangle {
         id: platter
         anchors.centerIn: parent
-        width: parent.width * 0.78; height: width; radius: width / 2
+        width: parent.width * 0.775; height: width
         rotation: root.angle
-        gradient: Gradient {
-            GradientStop { position: 0; color: "#24202e" }
-            GradientStop { position: 1; color: "#09080d" }
-        }
-        border.color: "#3a3150"
-        Repeater {   // surcos
-            model: 6
-            Rectangle {
-                anchors.centerIn: parent
-                width: platter.width * (0.92 - index * 0.07); height: width; radius: width / 2
-                color: "transparent"
-                border.color: Qt.rgba(1, 1, 1, 0.04 + (index % 2) * 0.02)
-            }
-        }
         Image {
             anchors.centerIn: parent
-            width: parent.width * 0.62; height: width
+            width: parent.width * 0.58; height: width
             source: "qrc:/JockerMX/resources/logo-3d-256.png"
             smooth: true
             mipmap: true
-            opacity: 0.95
         }
         Rectangle {   // marca de posición
-            width: 4; height: platter.height * 0.16; radius: 2
+            width: 4; height: platter.height * 0.15; radius: 2
+            antialiasing: true
             color: root.accent
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 6
+            y: platter.height * 0.045
         }
     }
 

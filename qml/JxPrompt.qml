@@ -16,7 +16,7 @@ Popup {
     anchors.centerIn: Overlay.overlay
     width: 360
     padding: 16
-    background: Rectangle { color: Theme.panel; radius: 12; border.color: Theme.gold }
+    background: Rectangle { color: Theme.panel; radius: Theme.panelRadius; border.color: Theme.gold }
     onOpened: { input.text = value; input.selectAll(); input.forceActiveFocus() }
 
     function ask(t, v, ok) { title = t; value = v || ""; okText = ok || "Aceptar"; open() }
@@ -27,7 +27,7 @@ Popup {
         spacing: 12
         Text { text: pop.title; color: Theme.gold; font.pixelSize: 14; font.weight: Font.Bold }
         Rectangle {
-            width: parent.width; height: 34; radius: 8
+            width: parent.width; height: 34; radius: Theme.controlRadius
             color: Theme.bg2; border.color: input.activeFocus ? Theme.gold : Theme.border
             TextInput {
                 id: input

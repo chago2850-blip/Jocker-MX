@@ -5,11 +5,8 @@ import JockerMX
 
 // Sampler táctil: 8 pads grandes. Tocar = disparar (en modo HOLD suena mientras se mantiene);
 // mantener pulsado un pad cambia su modo (ONE → LOOP → HOLD).
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
     readonly property var modeNames: ["UNA VEZ", "BUCLE", "MANTENER"]
     readonly property var colors: ["#ff2d8c", "#f5b942", "#3fe0ff", "#55e08a", "#a77bff", "#ff7a45", "#2ee6c5", "#ffd84d"]
 

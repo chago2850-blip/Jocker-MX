@@ -5,11 +5,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // Transmisión en vivo a Icecast / SHOUTcast.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
     readonly property bool live: broadcast.state === 2
     readonly property bool locked: broadcast.onAir          // no cambiar la configuración en vivo
 
@@ -136,7 +133,7 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 56
-                radius: 10
+                radius: Theme.controlRadius
                 color: broadcast.onAir ? Qt.rgba(1, 0.25, 0.35, root.live ? 0.22 : 0.10) : Theme.panel2
                 border.color: broadcast.onAir ? Theme.red : Theme.border
                 border.width: root.live ? 2 : 1

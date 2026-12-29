@@ -20,7 +20,7 @@ MenuItem {
         text: "▸"; color: Theme.dim; font.pixelSize: 12
     }
     background: Rectangle {
-        radius: 5
+        radius: Theme.controlRadius
         color: item.highlighted ? Theme.raised : "transparent"
     }
 }

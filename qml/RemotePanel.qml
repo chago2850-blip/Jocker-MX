@@ -5,11 +5,8 @@ import JockerMX
 
 // Control remoto: maneja los decks, el mezclador, el Automix y el sampler desde el celular o una tableta,
 // por la Wi-Fi del lugar y sin instalar nada. Se entra escaneando el QR (lleva el PIN).
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
     readonly property bool wide: width > 640
 
     GridLayout {
@@ -65,7 +62,7 @@ Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: root.wide ? parent.width : 200
                 Layout.preferredHeight: Layout.preferredWidth
-                radius: 12
+                radius: Theme.panelRadius
                 color: remote.running ? "white" : Theme.bg2
                 border.color: remote.running ? Theme.cyan : Theme.border
                 QrItem { anchors.fill: parent; anchors.margins: 6; visible: remote.running; text: remote.url }

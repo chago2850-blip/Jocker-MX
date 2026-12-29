@@ -4,11 +4,8 @@ import QtQuick.Layouts
 import JockerMX
 
 // Asistente Jocker: qué tocar después (armonía, tempo, género y energía, sin internet) y letras sincronizadas para karaoke.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
     readonly property bool wide: width > 720
     Component.onCompleted: assistant.refresh()
 
@@ -95,7 +92,7 @@ Rectangle {
                     readonly property var s: modelData
                     width: list.width
                     height: 54
-                    radius: 8
+                    radius: Theme.controlRadius
                     color: index === 0 ? Theme.panel2 : Theme.bg2
                     border.color: index === 0 ? Theme.gold : Theme.border
                     RowLayout {

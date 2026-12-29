@@ -5,11 +5,8 @@ import JockerMX
 
 // Sincronía y luces: Ableton Link (tempo compartido con otras apps), OS2L (programas de iluminación)
 // y DMX por Art-Net (focos RGB directamente), todo al ritmo del deck que más suena.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
     readonly property bool wide: width > 700
 
     Flickable {

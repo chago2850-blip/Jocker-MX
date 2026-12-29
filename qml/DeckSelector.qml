@@ -14,10 +14,14 @@ Rectangle {
     readonly property bool choosable: others.length > 1
     readonly property color accent: deck ? Theme.deckColor(deck.index) : Theme.text
     implicitWidth: Math.max(38, nameTxt.implicitWidth + 16); implicitHeight: 38
-    radius: 8
-    color: Qt.rgba(accent.r, accent.g, accent.b, 0.18)
-    border.color: accent
-    Text { id: nameTxt; anchors.centerIn: parent; text: sel.deck ? sel.deck.name : ""; color: sel.accent; font.pixelSize: sel.pixelSize; font.weight: Font.Black }
+    radius: Theme.controlRadius
+    border.color: Theme.edge
+    gradient: Gradient {
+        GradientStop { position: 0; color: Qt.lighter(sel.accent, 1.08) }
+        GradientStop { position: 1; color: Qt.darker(sel.accent, 1.35) }
+    }
+    Rectangle { x: sel.radius; y: 1; width: sel.width - 2 * sel.radius; height: 1; color: "#66ffffff" }
+    Text { id: nameTxt; anchors.centerIn: parent; text: sel.deck ? sel.deck.name : ""; color: "#141516"; font.pixelSize: sel.pixelSize; font.weight: Font.Black }
     Rectangle {     // cuántos decks hay en este lado y si alguno suena escondido
         visible: sel.choosable
         anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: -5

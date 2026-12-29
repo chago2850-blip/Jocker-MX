@@ -14,8 +14,7 @@ Item {
     StackLayout {
         anchors.fill: parent
         currentIndex: root.sub
-        Rectangle {
-            color: Theme.panel; radius: 12; border.color: Theme.border
+        JxPanel {
             GridLayout {
                 id: grid
                 anchors.fill: parent

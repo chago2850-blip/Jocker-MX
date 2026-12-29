@@ -5,11 +5,8 @@ import QtQuick.Layouts
 import JockerMX
 
 // Micrófono del DJ: abrir, voz y talkover (la música baja mientras hablas). Atajo: Ctrl+T.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
     readonly property bool narrow: width < 700
     readonly property int bh: uiPrefs.touch ? 40 : 26
     readonly property int fs: uiPrefs.touch ? 14 : 11
@@ -23,8 +20,8 @@ Rectangle {
         property color tint: Theme.green
         spacing: 3
         Rectangle {
-            width: parent.width; height: 10; radius: 5; color: Theme.bg2; border.color: Theme.border
-            Rectangle { width: parent.width * Math.max(0, Math.min(1, parent.parent.value)); height: parent.height; radius: 5; color: parent.parent.tint }
+            width: parent.width; height: 10; radius: Theme.controlRadius; color: Theme.bg2; border.color: Theme.border
+            Rectangle { width: parent.width * Math.max(0, Math.min(1, parent.parent.value)); height: parent.height; radius: Theme.controlRadius; color: parent.parent.tint }
         }
         Text { text: parent.name; color: Theme.faint; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1 }
     }
@@ -55,7 +52,7 @@ Rectangle {
                 Column {
                     anchors.centerIn: parent
                     spacing: 2
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "🎤"; font.pixelSize: big.width * 0.32 }
+                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "🎤"; color: mic.on ? Theme.red : Theme.text; font.pixelSize: big.width * 0.32 }
                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: mic.on ? (mic.talking ? qsTr("HABLANDO") : qsTr("ABIERTO")) : qsTr("MIC")
                            color: mic.on ? Theme.red : Theme.text; font.pixelSize: 13; font.weight: Font.Black; font.letterSpacing: 1.5 }
                 }
@@ -96,7 +93,7 @@ Rectangle {
                     Choice { width: 120; text: qsTr("La del sistema"); accent: Theme.cyan; active: mic.device < 0; onClicked: mic.device = -1 }
                     Repeater {
                         model: mic.devices
-                        Choice { width: Math.min(260, Math.max(120, modelData.length * 7 + 20)); text: modelData; accent: Theme.cyan
+                        Choice { width: Math.min(260, Math.max(120, modelData.length * 7 + 20)); text: modelData; elideText: true; accent: Theme.cyan
                                  active: mic.device === index; onClicked: mic.device = index }
                     }
                 }

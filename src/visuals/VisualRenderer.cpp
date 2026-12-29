@@ -194,7 +194,7 @@ void VisualRenderer::drawTitle(QPainter* p, const QRectF& area, const QString& t
     if (title.isEmpty() && dj.isEmpty()) return;
     p->save();
     const double h = area.height();
-    QFont f(QStringLiteral("Montserrat"));
+    QFont f(QStringLiteral("Jocker Sans"));
     f.setWeight(QFont::Bold);
     f.setPixelSize(int(std::max(12.0, h * 0.045)));
     p->setFont(f);

@@ -114,9 +114,14 @@ int main(int argc, char* argv[]) {
                     optVisual, optFx, optAudience, optStream, optStreamUrl, optStreamKey, optStreamRecord, optStreamQuality, optCamera, optMic, optRequests, optDvs, optImport, optRemote});
     cli.process(app);
 
-    const int fontId = QFontDatabase::addApplicationFont(QStringLiteral(":/JockerMX/resources/fonts/Montserrat.ttf"));
-    if (fontId >= 0) {
-        QFont f(QFontDatabase::applicationFontFamilies(fontId).value(0));
+    // Tipografía propia (Montserrat fija + iconos; ver tools/build_ui_font.py)
+    QString uiFamily;
+    for (const char* w : {"Medium", "SemiBold", "Bold", "Black"}) {
+        const int id = QFontDatabase::addApplicationFont(QStringLiteral(":/JockerMX/resources/fonts/JockerSans-%1.ttf").arg(QLatin1String(w)));
+        if (id >= 0 && uiFamily.isEmpty()) uiFamily = QFontDatabase::applicationFontFamilies(id).value(0);
+    }
+    if (!uiFamily.isEmpty()) {
+        QFont f(uiFamily);
         f.setPixelSize(13);
         f.setWeight(QFont::Medium);
         QGuiApplication::setFont(f);

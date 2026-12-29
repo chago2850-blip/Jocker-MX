@@ -11,35 +11,31 @@ Item {
     implicitWidth: 34
     implicitHeight: 200
 
-    Rectangle {   // riel
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: 4; radius: 2
-        anchors.top: parent.top; anchors.bottom: parent.bottom
-        anchors.topMargin: 10; anchors.bottomMargin: 10
-        color: Theme.bg
-        border.color: Theme.border
-    }
-    Repeater {     // marcas
-        model: 9
+    Repeater {     // marcas a los dos lados del riel
+        model: 34
         Rectangle {
-            x: index === 4 ? 2 : 8
-            width: index === 4 ? root.width - 4 : root.width - 16
-            height: 1
-            y: 10 + index * (root.height - 20) / 8
-            color: index === 4 ? Theme.gold : Theme.faint
-            opacity: index === 4 ? 0.9 : 0.5
+            readonly property int step: index >> 1
+            readonly property bool major: step % 4 === 0
+            width: major ? 9 : 5; height: 1
+            x: index % 2 ? root.width / 2 + 5 : root.width / 2 - 5 - width
+            y: Math.round(10 + step * (root.height - 20) / 16)
+            color: step === 8 ? Theme.gold : "#ffffff"
+            opacity: step === 8 ? 1 : (major ? 0.5 : 0.24)
         }
     }
-    Rectangle {    // perilla
+    Rectangle {   // riel hundido
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: 6; radius: 3
+        anchors.top: parent.top; anchors.bottom: parent.bottom
+        anchors.topMargin: 6; anchors.bottomMargin: 6
+        color: "#0a0b0c"
+        border.color: "#3a3c3f"
+    }
+    FaderCap {
         id: cap
-        width: root.width; height: 18; radius: 4
+        width: root.width; height: 24
         y: 10 + (root.value + 1) / 2 * (root.height - 20) - height / 2
-        gradient: Gradient {
-            GradientStop { position: 0; color: "#4a3d6b" }
-            GradientStop { position: 1; color: "#251c3a" }
-        }
-        border.color: Math.abs(root.value) < 0.001 ? root.accent : Theme.faint
-        Rectangle { anchors.centerIn: parent; width: parent.width - 8; height: 2; color: root.accent }
+        accent: Math.abs(root.value) < 0.001 ? Theme.gold : root.accent
     }
     MouseArea {
         anchors.fill: parent

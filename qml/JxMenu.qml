@@ -11,7 +11,7 @@ Menu {
     background: Rectangle {
         implicitWidth: 230
         color: Theme.panel2
-        radius: 8
+        radius: Theme.controlRadius
         border.color: Theme.border
     }
     delegate: JxMenuItem {}

@@ -5,11 +5,8 @@ import QtQuick.Layouts
 
 // Video y visuales: vista previa de lo que verá el público, mezcla de video de los dos decks,
 // visuales que siguen a la música y efectos de video.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
     readonly property bool narrow: width < 640
     readonly property int bh: uiPrefs.touch ? 40 : 26          // alto de botón
     readonly property int fs: uiPrefs.touch ? 14 : 11
@@ -49,7 +46,7 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 8
+                radius: Theme.controlRadius
                 color: "black"
                 border.color: Theme.border
                 clip: true
@@ -134,7 +131,7 @@ Rectangle {
                                 model: [deckA, deckB]
                                 Rectangle {
                                     width: (stack.width - 6) / 2; height: width * 9 / 16
-                                    radius: 6
+                                    radius: Theme.controlRadius
                                     color: "black"
                                     border.color: modelData.hasVideo ? Theme.deckColor(index) : Theme.border
                                     clip: true

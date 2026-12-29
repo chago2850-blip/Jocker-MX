@@ -6,11 +6,8 @@ import QtQuick.Layouts
 import QtQuick.Dialogs
 
 // Navegador de música: vistas, carpeta, búsqueda, columnas ordenables y carga a decks.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
 
     function loadToFreeDeck(path) {
         if (!deckA.loaded || !deckA.playing) deckA.load(path)
@@ -197,7 +194,7 @@ Rectangle {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 26
-                    radius: 6
+                    radius: Theme.controlRadius
                     color: library.view === modelData.v ? Qt.rgba(0.96, 0.73, 0.26, 0.15) : (ma.containsMouse ? Theme.panel2 : "transparent")
                     border.color: library.view === modelData.v ? Theme.gold : "transparent"
                     Text { anchors.verticalCenter: parent.verticalCenter; x: 10; text: modelData.t; color: library.view === modelData.v ? Theme.gold : Theme.text; font.pixelSize: 13 }
@@ -225,7 +222,7 @@ Rectangle {
                     id: plRow
                     width: plList.width
                     height: 26
-                    radius: 6
+                    radius: Theme.controlRadius
                     readonly property bool current: library.view === 4 && library.playlistId === modelData.id
                     color: plDrop.containsDrag ? Qt.rgba(0.33, 0.88, 0.54, 0.18)
                            : current ? Qt.rgba(0.96, 0.73, 0.26, 0.15) : (plMa.containsMouse ? Theme.panel2 : "transparent")
@@ -262,7 +259,7 @@ Rectangle {
                     id: sfRow
                     Layout.fillWidth: true
                     Layout.preferredHeight: 24
-                    radius: 6
+                    radius: Theme.controlRadius
                     readonly property bool current: library.view === 5 && library.smartFolderId === modelData.id
                     color: current ? Qt.rgba(0.96, 0.73, 0.26, 0.15) : (sfMa.containsMouse ? Theme.panel2 : "transparent")
                     border.color: current ? Theme.gold : "transparent"
@@ -334,8 +331,8 @@ Rectangle {
                 spacing: 8
                 Rectangle {
                     Layout.fillWidth: true; Layout.preferredHeight: 32
-                    radius: 16; color: Theme.bg2; border.color: search.activeFocus ? Theme.gold : Theme.border
-                    Text { anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: "🔍"; font.pixelSize: 13 }
+                    radius: Theme.controlRadius; color: Theme.bg2; border.color: search.activeFocus ? Theme.gold : Theme.border
+                    Text { anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: "🔍"; color: Theme.dim; font.pixelSize: 14 }
                     TextInput {
                         id: search
                         anchors.fill: parent; anchors.leftMargin: 34; anchors.rightMargin: 12
@@ -391,7 +388,7 @@ Rectangle {
                     id: row
                     width: ListView.view.width - 10
                     height: 30
-                    radius: 6
+                    radius: Theme.controlRadius
                     readonly property bool onA: deckA.filePath === model.path
                     readonly property bool onB: deckB.filePath === model.path
                     color: ListView.isCurrentItem ? Theme.raised : (index % 2 ? "transparent" : Qt.rgba(1, 1, 1, 0.025))

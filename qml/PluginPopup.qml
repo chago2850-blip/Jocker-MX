@@ -16,7 +16,7 @@ Popup {
     height: Math.min(parent ? parent.height - 60 : 560, 560)
     padding: 16
     onOpened: found = mixer.scanPlugins()
-    background: Rectangle { color: Theme.panel; radius: 14; border.color: Theme.orange; border.width: 1 }
+    background: Rectangle { color: Theme.panel; radius: Theme.panelRadius; border.color: Theme.orange; border.width: 1 }
     Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.6) }
     FolderDialog { id: folderDialog; title: qsTr("Carpeta con plugins CLAP"); onAccepted: pop.found = mixer.scanPlugins(selectedFolder.toString()) }
 
@@ -33,7 +33,7 @@ Popup {
             Layout.fillWidth: true
             visible: pop.deck && pop.deck.pluginName.length > 0
             Layout.preferredHeight: loadedCol.implicitHeight + 16
-            radius: 10; color: Theme.bg2; border.color: Theme.orange
+            radius: Theme.controlRadius; color: Theme.bg2; border.color: Theme.orange
             ColumnLayout {
                 id: loadedCol
                 anchors.fill: parent; anchors.margins: 8; spacing: 6
@@ -66,7 +66,7 @@ Popup {
             clip: true; spacing: 4
             model: pop.found
             delegate: Rectangle {
-                width: ListView.view.width; height: 34; radius: 6; color: index % 2 ? "transparent" : Qt.rgba(1, 1, 1, 0.03)
+                width: ListView.view.width; height: 34; radius: Theme.controlRadius; color: index % 2 ? "transparent" : Qt.rgba(1, 1, 1, 0.03)
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 4
                     Text { Layout.fillWidth: true; text: modelData.name + (modelData.vendor.length ? "  ·  " + modelData.vendor : ""); color: Theme.text; font.pixelSize: 13; elide: Text.ElideRight }

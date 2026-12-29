@@ -5,7 +5,7 @@ import JockerMX
 
 // Deck para pantallas táctiles: título, forma de onda (arrastrar = scratch), transporte grande,
 // hot cues, loop y tempo. Se compacta solo cuando hay poca altura (teléfono en horizontal).
-Rectangle {
+JxPanel {
     id: root
     property var deck
     property int index: 0
@@ -13,9 +13,7 @@ Rectangle {
     readonly property bool tight: height < 300
     signal openLibrary()
 
-    radius: 12
-    color: Theme.panel
-    border.color: deck.playing ? accent : Theme.border
+    border.color: deck.playing ? accent : Theme.edge
 
     ColumnLayout {
         anchors.fill: parent
@@ -56,7 +54,7 @@ Rectangle {
                 Text {
                     Layout.alignment: Qt.AlignRight
                     text: root.deck.loaded ? "-" + Theme.formatTime(Math.max(0, root.deck.duration - root.deck.position)).slice(0, 5) : ""
-                    color: Theme.dim; font.pixelSize: 12; font.family: "monospace"
+                    color: Theme.dim; font.pixelSize: 12; font.weight: Font.DemiBold
                 }
             }
             TouchButton {   // tempo variable: tocar = BPM Stabilizer, mantener = rejilla fija / fluida
@@ -70,12 +68,10 @@ Rectangle {
         }
 
         // ---- Forma de onda (arrastrar = scratch) y vista general (tocar = ir ahí)
-        Rectangle {
+        JxWell {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumHeight: 44
-            radius: 8
-            color: Theme.bg2
             clip: true
             WaveformItem {
                 id: wf

@@ -4,11 +4,8 @@ import QtQuick.Layouts
 import JockerMX
 
 // Pide-MX: el público escanea el QR, busca en tu música desde el celular y pide canciones; tú decides qué suena.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
     readonly property bool wide: width > 720
 
     GridLayout {
@@ -104,7 +101,7 @@ Rectangle {
                     readonly property bool live: r.status === 0 || r.status === 1
                     width: list.width
                     height: 54
-                    radius: 8
+                    radius: Theme.controlRadius
                     color: r.status === 0 ? Theme.panel2 : Theme.bg2
                     border.color: r.status === 0 ? Theme.magenta : r.status === 1 ? Theme.green : Theme.border
                     opacity: live ? 1 : 0.55
@@ -152,7 +149,7 @@ Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: root.wide ? parent.width : 200
                 Layout.preferredHeight: Layout.preferredWidth
-                radius: 12
+                radius: Theme.panelRadius
                 color: requests.running ? "white" : Theme.bg2
                 border.color: requests.running ? Theme.magenta : Theme.border
                 QrItem { anchors.fill: parent; anchors.margins: 6; visible: requests.running; text: requests.url }

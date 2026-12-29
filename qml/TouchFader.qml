@@ -22,41 +22,47 @@ Item {
     activeFocusOnTab: true
     readonly property real frac: (value - from) / (to - from)
 
-    Rectangle {   // carril
+    Rectangle {   // carril hundido
         anchors.centerIn: parent
         width: f.vertical ? 8 : parent.width - 20
         height: f.vertical ? parent.height - 20 : 8
         radius: 4
-        color: Theme.bg2
-        border.color: f.activeFocus ? "#ffffff" : Theme.border
+        color: "#0a0b0c"
+        border.color: f.activeFocus ? "#ffffff" : "#3a3c3f"
         Rectangle {   // relleno
-            color: Qt.rgba(f.accent.r, f.accent.g, f.accent.b, 0.55)
-            radius: 4
-            x: 0
-            width: f.vertical ? parent.width : parent.width * f.frac
-            height: f.vertical ? parent.height * f.frac : parent.height
-            y: f.vertical ? parent.height - height : 0
+            color: Qt.rgba(f.accent.r, f.accent.g, f.accent.b, 0.75)
+            radius: 2
+            x: 2
+            width: f.vertical ? parent.width - 4 : (parent.width - 4) * f.frac
+            height: f.vertical ? (parent.height - 4) * f.frac : parent.height - 4
+            y: f.vertical ? parent.height - 2 - height : 2
             visible: !f.centerMark
         }
-        Rectangle {   // marca central
-            visible: f.centerMark
-            color: Theme.faint
-            width: f.vertical ? parent.width + 10 : 2
-            height: f.vertical ? 2 : parent.height + 10
-            anchors.centerIn: parent
+        Repeater {   // marcas del recorrido (la central, dorada)
+            model: 11
+            Rectangle {
+                readonly property bool mid: index === 5
+                color: mid && f.centerMark ? Theme.gold : "#ffffff"
+                opacity: mid && f.centerMark ? 1 : (index % 5 === 0 ? 0.42 : 0.20)
+                width: f.vertical ? 7 : 1
+                height: f.vertical ? 1 : 7
+                x: f.vertical ? parent.width + 4 : Math.round(index * (parent.width - 1) / 10)
+                y: f.vertical ? Math.round(index * (parent.height - 1) / 10) : parent.height + 4
+            }
         }
     }
-    Rectangle {   // tirador
-        width: f.vertical ? 40 : 26
-        height: f.vertical ? 26 : 40
-        radius: 7
+    FaderCap {
+        vertical: f.vertical
+        width: f.vertical ? 40 : 28
+        height: f.vertical ? 28 : 40
         x: f.vertical ? (f.width - width) / 2 : 10 + (f.width - 20) * f.frac - width / 2
         y: f.vertical ? 10 + (f.height - 20) * (1 - f.frac) - height / 2 : (f.height - height) / 2
-        color: area.pressed ? f.accent : Theme.raised
-        border.color: f.activeFocus ? "#ffffff" : f.accent
-        border.width: f.activeFocus ? 2.5 : 1.5
-        Rectangle { anchors.centerIn: parent; color: f.accent
-                    width: f.vertical ? parent.width - 12 : 2; height: f.vertical ? 2 : parent.height - 12 }
+        accent: f.accent
+        Rectangle {   // foco del control remoto / toque
+            visible: f.activeFocus || area.pressed
+            anchors.fill: parent; anchors.margins: -1; radius: 4
+            color: "transparent"; border.width: 2; border.color: f.activeFocus ? "#ffffff" : f.accent
+        }
     }
     Text {
         visible: f.label.length > 0

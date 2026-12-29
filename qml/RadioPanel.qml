@@ -4,11 +4,8 @@ import QtQuick.Layouts
 import JockerMX
 
 // Radio local: los asistentes escanean el QR con el celular (misma Wi-Fi) y escuchan la mezcla.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
     readonly property bool wide: width > 560
 
     function hms(s) {
@@ -84,7 +81,7 @@ Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: Math.min(parent.width, Math.max(120, root.wide ? root.height - 70 : 260))
                 Layout.preferredHeight: Layout.preferredWidth
-                radius: 12
+                radius: Theme.panelRadius
                 color: radio.running ? "white" : Theme.bg2
                 border.color: radio.running ? Theme.green : Theme.border
                 QrItem {

@@ -255,6 +255,7 @@ qt_add_qml_module(jocker-mx
     src/app/Mixer.h src/app/Mixer.cpp
     src/app/LibraryModel.h src/app/LibraryModel.cpp
     src/ui/WaveformItem.h src/ui/WaveformItem.cpp
+    src/ui/TickRing.h src/ui/TickRing.cpp
     src/ui/CdgItem.h src/ui/CdgItem.cpp
     src/karaoke/Cdg.h src/karaoke/Cdg.cpp
     src/karaoke/Lrc.h src/karaoke/Lrc.cpp
@@ -338,6 +339,10 @@ qt_add_qml_module(jocker-mx
     qml/JxField.qml
     qml/Knob.qml
     qml/JxButton.qml
+    qml/JxPanel.qml
+    qml/JxWell.qml
+    qml/JxChip.qml
+    qml/FaderCap.qml
     qml/VuMeter.qml
     qml/DeckPanel.qml
     qml/JogWheel.qml
@@ -358,7 +363,18 @@ qt_add_qml_module(jocker-mx
   RESOURCES
     resources/icon-256.png
     resources/logo-3d-256.png
-    resources/fonts/Montserrat.ttf
+    resources/fonts/JockerSans-Medium.ttf
+    resources/fonts/JockerSans-SemiBold.ttf
+    resources/fonts/JockerSans-Bold.ttf
+    resources/fonts/JockerSans-Black.ttf
+    resources/ui/knob-base.png
+    resources/ui/knob-pointer.png
+    resources/ui/cap-v.png
+    resources/ui/cap-h.png
+    resources/ui/jog-base.png
+    resources/ui/jog-dots.png
+    resources/ui/meter-dots.png
+    resources/ui/meter-gaps.png
     resources/mapeos/ddj-400.json
     resources/mapeos/ddj-flx4.json
     resources/mapeos/ddj-200.json

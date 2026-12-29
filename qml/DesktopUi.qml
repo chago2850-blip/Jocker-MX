@@ -50,14 +50,12 @@ Item {
         TopBar { Layout.fillWidth: true; onOpenMidi: desktop.openMidi() }
 
         // Formas de onda desplazables (A arriba, B abajo)
-        Rectangle {
+        JxWell {
             Layout.fillWidth: true
             Layout.preferredHeight: 128
             Layout.margins: 10
             Layout.bottomMargin: 0
-            radius: 12
-            color: Theme.bg2
-            border.color: Theme.border
+            radius: Theme.panelRadius
             clip: true
             Column {
                 anchors.fill: parent
@@ -114,7 +112,7 @@ Item {
             Layout.margins: 10
             spacing: 10
             DeckPanel { deck: mixer.decks[mixer.leftDeck]; Layout.fillWidth: true; Layout.fillHeight: true }
-            MixerPanel { Layout.preferredWidth: 300; Layout.fillHeight: true }
+            MixerPanel { Layout.preferredWidth: 320; Layout.fillHeight: true }
             DeckPanel { deck: mixer.decks[mixer.rightDeck]; mirrored: true; Layout.fillWidth: true; Layout.fillHeight: true }
         }
 
@@ -126,13 +124,12 @@ Item {
             spacing: 6
             Repeater {
                 model: [qsTr("🎵  Biblioteca"), qsTr("🥁  Sampler"), qsTr("🔁  Automix"), qsTr("🎤  Karaoke"), qsTr("🎬  Video"), qsTr("📡  En vivo"), qsTr("📻  Radio"), qsTr("🙋  Pide-MX"), qsTr("📹  Video en vivo"), qsTr("🎤  Micrófono"), qsTr("🤖  Asistente"), qsTr("📱  Control remoto"), qsTr("💡  Link y luces")]
-                Rectangle {
-                    width: Math.max(108, tabTxt.implicitWidth + 24); height: 26; radius: 6
-                    color: bottomTabs.currentIndex === index ? Theme.panel : "transparent"
-                    border.color: bottomTabs.currentIndex === index ? Theme.gold : Theme.border
+                JxChip {
+                    width: Math.max(88, tabTxt.implicitWidth + 20); height: 28
+                    lit: bottomTabs.currentIndex === index; hovered: tabMa.containsMouse
                     Text { id: tabTxt; anchors.centerIn: parent; text: modelData; font.pixelSize: 12; font.weight: Font.DemiBold
-                           color: bottomTabs.currentIndex === index ? Theme.gold : Theme.dim }
-                    MouseArea { anchors.fill: parent; onClicked: bottomTabs.currentIndex = index }
+                           color: parent.lit ? "#ffffff" : Theme.dim }
+                    MouseArea { id: tabMa; anchors.fill: parent; hoverEnabled: true; onClicked: bottomTabs.currentIndex = index }
                 }
             }
         }

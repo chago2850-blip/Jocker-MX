@@ -18,7 +18,7 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: 28
-        radius: 6
+        radius: Theme.controlRadius
         color: Theme.bg2
         border.color: input.activeFocus ? Theme.gold : Theme.border
         opacity: f.enabledField ? 1 : 0.5

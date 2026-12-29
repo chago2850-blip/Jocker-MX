@@ -8,8 +8,11 @@ Rectangle {
     id: root
     signal openMidi()
     implicitHeight: 48
-    color: Theme.bg2
-    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
+    gradient: Gradient {
+        GradientStop { position: 0; color: "#393b3d" }
+        GradientStop { position: 1; color: "#28292b" }
+    }
+    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.edge }
     AudioSettings { id: audioPopup; x: root.width - width - 10; y: root.height + 4 }
     Component.onCompleted: if (startupPanel === "audio") { mixer.refreshAudioDevices(); audioPopup.open() }
 
@@ -38,12 +41,10 @@ Rectangle {
         }
         Item { Layout.fillWidth: true }
 
-        Rectangle {     // Ableton Link
+        JxChip {     // Ableton Link
             visible: abletonLink.enabled
             Layout.preferredHeight: 28; Layout.preferredWidth: lkTxt.implicitWidth + 20
-            radius: 6
-            color: abletonLink.peers > 0 ? Qt.rgba(0.36, 0.78, 1, 0.16) : "transparent"
-            border.color: Theme.cyan
+            lit: abletonLink.peers > 0; tint: Theme.cyan
             Text {
                 id: lkTxt; anchors.centerIn: parent
                 text: qsTr("🔗 LINK · ") + abletonLink.tempo.toFixed(1) + " · " + (abletonLink.mode === 0 ? qsTr("MANDO") : qsTr("SIGO"))
@@ -59,50 +60,41 @@ Rectangle {
                 JxMenuItem { text: qsTr("Apagar Link"); onTriggered: abletonLink.enabled = false }
             }
         }
-        Rectangle {     // Radio local
+        JxChip {     // Radio local
             visible: radio.running
             Layout.preferredHeight: 28; Layout.preferredWidth: rTxt.implicitWidth + 20
-            radius: 6
-            color: Qt.rgba(0.33, 0.88, 0.54, 0.15); border.color: Theme.green
+            lit: true; tint: Theme.green
             Text { id: rTxt; anchors.centerIn: parent; text: qsTr("📻 RADIO · ") + radio.listeners; color: Theme.green; font.pixelSize: 11; font.weight: Font.Black }
         }
-        Rectangle {     // Pide-MX: peticiones del público esperando
+        JxChip {     // Pide-MX: peticiones del público esperando
             visible: requests.running
             Layout.preferredHeight: 28; Layout.preferredWidth: pTxt.implicitWidth + 20
-            radius: 6
-            color: requests.pendingCount > 0 ? Qt.rgba(1, 0.18, 0.55, 0.18) : "transparent"
-            border.color: Theme.magenta
+            lit: requests.pendingCount > 0; tint: Theme.magenta
             Text { id: pTxt; anchors.centerIn: parent; text: qsTr("🙋 PIDE · ") + requests.pendingCount; color: Theme.magenta; font.pixelSize: 11; font.weight: Font.Black }
             ToolTip.visible: pMa.containsMouse && requests.lastText.length > 0
             ToolTip.text: "Última: " + requests.lastText
             MouseArea { id: pMa; anchors.fill: parent; hoverEnabled: true }
         }
-        Rectangle {     // Micrófono (clic: abrir/cerrar)
+        JxChip {     // Micrófono (clic: abrir/cerrar)
             Layout.preferredHeight: 28; Layout.preferredWidth: micTxt.implicitWidth + 20
-            radius: 6
-            color: mic.on ? Qt.rgba(1, 0.25, 0.35, 0.15 + (mic.talking ? 0.25 : 0)) : (micMa.containsMouse ? Theme.panel2 : "transparent")
-            border.color: mic.on ? Theme.red : Theme.border
+            lit: mic.on; tint: Theme.red; hovered: micMa.containsMouse
             Text { id: micTxt; anchors.centerIn: parent; text: mic.on ? (mic.talking ? qsTr("🎤 HABLANDO") : qsTr("🎤 MIC ABIERTO")) : qsTr("🎤 MIC")
                    color: mic.on ? Theme.red : Theme.dim; font.pixelSize: 11; font.weight: Font.Black }
             MouseArea { id: micMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mic.toggle() }
         }
-        Rectangle {     // Video en vivo (YouTube, Facebook…)
+        JxChip {     // Video en vivo (YouTube, Facebook…)
             visible: stream.onAir
             Layout.preferredHeight: 28; Layout.preferredWidth: vTxt.implicitWidth + 20
-            radius: 6
             readonly property bool live: stream.state === 2
-            color: live ? Qt.rgba(1, 0.25, 0.35, 0.18) : "transparent"
-            border.color: live ? Theme.red : Theme.gold
+            lit: live; tint: Theme.red
             Text { id: vTxt; anchors.centerIn: parent; text: stream.recordingOnly ? qsTr("⏺ GRABANDO VIDEO") : (parent.live ? qsTr("📹 VIDEO EN VIVO") : "📹 " + stream.stateText.toUpperCase())
                    color: parent.live ? Theme.red : Theme.gold; font.pixelSize: 11; font.weight: Font.Black }
         }
-        Rectangle {     // Transmisión en vivo
+        JxChip {     // Transmisión en vivo
             visible: broadcast.onAir
             Layout.preferredHeight: 28; Layout.preferredWidth: liveTxt.implicitWidth + 34
-            radius: 6
             readonly property bool live: broadcast.state === 2
-            color: live ? Qt.rgba(1, 0.25, 0.35, 0.18) : "transparent"
-            border.color: live ? Theme.red : Theme.gold
+            lit: live; tint: Theme.red
             Rectangle {
                 id: liveDot
                 width: 10; height: 10; radius: 5
@@ -119,11 +111,9 @@ Rectangle {
                 font.pixelSize: 11; font.weight: Font.Black
             }
         }
-        Rectangle {     // Automix
+        JxChip {     // Automix
             Layout.preferredHeight: 28; Layout.preferredWidth: amTxt.implicitWidth + 34
-            radius: 6
-            color: automix.enabled ? Qt.rgba(0.33, 0.88, 0.54, 0.15) : (amMa.containsMouse ? Theme.panel2 : "transparent")
-            border.color: automix.enabled ? Theme.green : Theme.border
+            lit: automix.enabled; tint: Theme.green; hovered: amMa.containsMouse
             Rectangle {
                 id: amDot
                 width: 10; height: 10; radius: 5
@@ -140,11 +130,9 @@ Rectangle {
             }
             MouseArea { id: amMa; anchors.fill: parent; hoverEnabled: true; onClicked: automix.toggle() }
         }
-        Rectangle {     // Sandbox: ensayar en audífonos sin que lo oiga el público
+        JxChip {     // Sandbox: ensayar en audífonos sin que lo oiga el público
             Layout.preferredHeight: 28; Layout.preferredWidth: sbTxt.implicitWidth + 34
-            radius: 6
-            color: sandbox.active ? Qt.rgba(0.36, 0.78, 1, 0.16) : (sbMa.containsMouse ? Theme.panel2 : "transparent")
-            border.color: sandbox.active ? Theme.cyan : Theme.border
+            lit: sandbox.active; tint: Theme.cyan; hovered: sbMa.containsMouse
             Rectangle {
                 id: sbDot
                 width: 10; height: 10; radius: 3
@@ -163,11 +151,9 @@ Rectangle {
             ToolTip.delay: 600
             ToolTip.text: qsTr("Ensaya la próxima mezcla en audífonos: el público sigue oyendo la de ahora. Al salir, todo vuelve a como suena.")
         }
-        Rectangle {     // Grabación
+        JxChip {     // Grabación
             Layout.preferredHeight: 28; Layout.preferredWidth: recTxt.implicitWidth + 34
-            radius: 6
-            color: recorder.recording ? Qt.rgba(1, 0.3, 0.37, 0.18) : (recMa.containsMouse ? Theme.panel2 : "transparent")
-            border.color: recorder.recording ? Theme.red : Theme.border
+            lit: recorder.recording; tint: Theme.red; hovered: recMa.containsMouse
             Rectangle {
                 id: recDot
                 width: 10; height: 10; radius: 5
@@ -188,28 +174,22 @@ Rectangle {
             }
             MouseArea { id: recMa; anchors.fill: parent; hoverEnabled: true; onClicked: recorder.toggle() }
         }
-        Rectangle {     // Idioma: español / inglés
+        JxChip {     // Idioma: español / inglés
             Layout.preferredHeight: 28; Layout.preferredWidth: 40
-            radius: 6
-            color: lMa.containsMouse ? Theme.panel2 : "transparent"
-            border.color: Theme.border
+            lit: false; tint: Theme.border; hovered: lMa.containsMouse
             Text { anchors.centerIn: parent; text: i18n.current === "en" ? "EN" : "ES"; color: Theme.dim; font.pixelSize: 11; font.weight: Font.Bold }
             MouseArea { id: lMa; anchors.fill: parent; hoverEnabled: true; onClicked: i18n.cycle() }
         }
-        Rectangle {     // Cambiar a la interfaz táctil
+        JxChip {     // Cambiar a la interfaz táctil
             Layout.preferredHeight: 28; Layout.preferredWidth: tTxt.implicitWidth + 20
-            radius: 6
-            color: tMa.containsMouse ? Theme.panel2 : "transparent"
-            border.color: Theme.border
+            lit: false; tint: Theme.border; hovered: tMa.containsMouse
             Text { id: tTxt; anchors.centerIn: parent; text: qsTr("📱 TÁCTIL"); color: Theme.dim; font.pixelSize: 11; font.weight: Font.Bold }
             MouseArea { id: tMa; anchors.fill: parent; hoverEnabled: true; onClicked: uiPrefs.touch = true }
         }
-        Rectangle {     // MIDI: dispositivos y actividad
+        JxChip {     // MIDI: dispositivos y actividad
             id: midiBtn
             Layout.preferredHeight: 28; Layout.preferredWidth: midiTxt.implicitWidth + 30
-            radius: 6
-            color: midiMa.containsMouse ? Theme.panel2 : "transparent"
-            border.color: midi.devices.length ? Theme.green : Theme.border
+            lit: false; tint: Theme.green; hovered: midiMa.containsMouse
             Rectangle {
                 id: led
                 width: 8; height: 8; radius: 4
@@ -227,7 +207,7 @@ Rectangle {
         }
         Rectangle {
             visible: mixer.noAudioDevice
-            radius: 6; color: Qt.rgba(1, 0.3, 0.37, 0.15); border.color: Theme.red
+            radius: Theme.controlRadius; color: Qt.rgba(1, 0.3, 0.37, 0.15); border.color: Theme.red
             Layout.preferredHeight: 26; Layout.preferredWidth: noDev.implicitWidth + 20
             Text { id: noDev; anchors.centerIn: parent; text: qsTr("Sin dispositivo de audio"); color: Theme.red; font.pixelSize: 11; font.weight: Font.DemiBold }
         }
@@ -240,19 +220,19 @@ Rectangle {
         }
         Rectangle { width: 1; Layout.preferredHeight: 24; color: Theme.border }
         Column {     // VU maestro horizontal compacto
-            spacing: 3
+            spacing: 4
             Repeater {
                 model: 2
-                Item {
-                    width: 120; height: 6
+                JxWell {
+                    id: mst
+                    width: 128; height: 12; radius: 3
                     readonly property real lvl: index === 0 ? mixer.levelL : mixer.levelR
                     readonly property real db: lvl > 0.00001 ? 20 * Math.log(lvl) / Math.LN10 : -90
-                    Rectangle { anchors.fill: parent; radius: 3; color: Theme.raised }
-                    Rectangle {
-                        height: parent.height; radius: 3
-                        width: parent.width * Math.max(0, Math.min(1, (parent.db + 48) / 48))
-                        gradient: Gradient { orientation: Gradient.Horizontal
-                            GradientStop { position: 0; color: Theme.green } GradientStop { position: 0.8; color: Theme.gold } GradientStop { position: 1; color: Theme.red } }
+                    Image { x: 4; y: 1; width: 120; height: 10; source: "qrc:/JockerMX/resources/ui/meter-dots.png"; smooth: true; mipmap: true; opacity: 0.16 }
+                    Item {
+                        x: 4; y: 1; height: 10; clip: true
+                        width: 120 * Math.max(0, Math.min(1, (mst.db + 48) / 48))
+                        Image { width: 120; height: 10; source: "qrc:/JockerMX/resources/ui/meter-dots.png"; smooth: true; mipmap: true }
                     }
                 }
             }

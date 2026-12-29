@@ -5,11 +5,8 @@ import QtQuick.Layouts
 import JockerMX
 
 // Karaoke táctil: vista previa, tono grande, siguiente cantante, pantalla del público y rotación.
-Rectangle {
+JxPanel {
     id: root
-    color: Theme.panel
-    radius: 12
-    border.color: Theme.border
     readonly property bool wide: width > 640
     readonly property var kd: Stage.karaokeDeck() || (karaoke.karaokeDeck === 1 ? deckB : deckA)
     property int renameRow: -1
@@ -34,7 +31,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: 110
-                radius: 10
+                radius: Theme.controlRadius
                 deck: root.kd
                 scale: 0.9
             }
@@ -101,7 +98,7 @@ Rectangle {
                     required property var modelData
                     width: sl.width - 10
                     height: 52
-                    radius: 10
+                    radius: Theme.controlRadius
                     color: index === 0 ? Qt.rgba(1, 0.18, 0.55, 0.12) : (index % 2 ? Theme.bg2 : Qt.rgba(1, 1, 1, 0.03))
                     RowLayout {
                         anchors.fill: parent
